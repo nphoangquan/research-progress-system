@@ -1,9 +1,13 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../lib/axios';
+import { queryClient } from '../lib/queryClient';
 import type { LoginRequest, RegisterRequest, AuthResponse, User } from '../types/auth';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../utils/errorUtils';
+
+// Tells WebSocketProvider in this tab that the stored token changed ('storage' only fires in other tabs)
+const notifyAuthChanged = () => window.dispatchEvent(new Event('auth-changed'));
 
 // Use sessionStorage instead of localStorage for temporary flag
 // sessionStorage automatically clears when tab closes, preventing stale flags
@@ -24,6 +28,8 @@ export const useAuth = () => {
       
       localStorage.setItem('token', result.token);
       localStorage.setItem('user', JSON.stringify(result.user));
+      queryClient.clear(); // never show the previous user's cached data
+      notifyAuthChanged();
       toast.success('Đăng nhập thành công!');
       navigate('/dashboard');
       return { success: true };
@@ -71,6 +77,8 @@ export const useAuth = () => {
       
       localStorage.setItem('token', result.token);
       localStorage.setItem('user', JSON.stringify(result.user));
+      queryClient.clear();
+      notifyAuthChanged();
       toast.success('Đăng ký thành công!');
       navigate('/dashboard');
     } catch (error: any) {
@@ -98,8 +106,14 @@ export const useAuth = () => {
     // Set flag to prevent duplicate calls
     sessionStorage.setItem(LOGOUT_FLAG_KEY, 'true');
     
+    // End the session on the server too; the header is explicit because the token is removed right below
+    api.post('/auth/logout', null, {
+      headers: { Authorization: `Bearer ${localStorage.getItem('token')}` },
+    }).catch(() => {});
+
     localStorage.removeItem('token');
     localStorage.removeItem('user');
+    notifyAuthChanged();
     toast.success('Đăng xuất thành công');
     navigate('/login');
     

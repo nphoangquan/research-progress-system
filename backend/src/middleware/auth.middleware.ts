@@ -63,7 +63,7 @@ export const verifyToken = async (req: Request, res: Response, next: NextFunctio
     // Check if user is still active
     const user = await prisma.user.findUnique({
       where: { id: decoded.userId },
-      select: { isActive: true },
+      select: { isActive: true, role: true },
     });
 
     if (!user || !user.isActive) {
@@ -79,7 +79,7 @@ export const verifyToken = async (req: Request, res: Response, next: NextFunctio
     // Attach user info to request
     req.user = {
       userId: decoded.userId,
-      role: decoded.role,
+      role: user.role, // from the DB, so a role change applies to tokens already issued
       email: decoded.email
     };
     

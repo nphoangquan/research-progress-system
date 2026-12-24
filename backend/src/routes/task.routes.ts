@@ -17,8 +17,8 @@ import {
   addLabelToTask,
   removeLabelFromTask
 } from '../controllers/label.controller';
-import { verifyToken } from '../middleware/auth.middleware';
-import { uploadMultiple, handleUploadError } from '../middleware/upload.middleware';
+import { verifyToken, requireLecturer } from '../middleware/auth.middleware';
+import { uploadMultiple, handleUploadError, cleanupFilesAfterResponse } from '../middleware/upload.middleware';
 import { validate, taskSchemas } from '../middleware/validation.middleware';
 
 const router = Router();
@@ -44,11 +44,11 @@ router.get('/', getTasks);
 
 /**
  * @route   POST /api/tasks/submit
- * @desc    Submit task completion by student
+ * @desc    Submit work for lecturer review; needs content or files
  * @access  Private (Student)
- * @body    { taskId, content, files? }
+ * @body    { taskId, content?, files? }
  */
-router.post('/submit', uploadMultiple.array('files', 10), handleUploadError, validate(taskSchemas.submit), submitTask);
+router.post('/submit', uploadMultiple.array('files', 10), handleUploadError, cleanupFilesAfterResponse, validate(taskSchemas.submit), submitTask);
 
 /**
  * @route   GET /api/tasks/:taskId/grade
@@ -103,7 +103,7 @@ router.get('/:id', getTaskById);
 /**
  * @route   PUT /api/tasks/:id
  * @desc    Update task
- * @access  Private (Project member)
+ * @access  Private (Project member; students may only change status, not approve)
  * @body    { title?, description?, status?, priority?, dueDate?, assigneeId? }
  */
 router.put('/:id', validate(taskSchemas.update), updateTask);
@@ -111,8 +111,8 @@ router.put('/:id', validate(taskSchemas.update), updateTask);
 /**
  * @route   DELETE /api/tasks/:id
  * @desc    Delete task
- * @access  Private (Project member)
+ * @access  Private (Admin, Lecturer)
  */
-router.delete('/:id', deleteTask);
+router.delete('/:id', requireLecturer, deleteTask);
 
 export default router;

@@ -39,8 +39,12 @@ services:
     image: nphoangquan/research-progress-backend:1.0.0
     env_file:
       - .env.docker
+    environment:
+      # Số proxy đứng trước backend: nginx của service web = 1; thêm 1 nếu có Cloudflare/nginx ngoài
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
     ports:
-      - "3000:3000"
+      # Chỉ mở cho máy chủ: gọi thẳng cổng này từ ngoài sẽ giả được IP qua X-Forwarded-For
+      - "127.0.0.1:3000:3000"
     volumes:
       - backend_uploads:/app/uploads
       - backend_logs:/app/logs

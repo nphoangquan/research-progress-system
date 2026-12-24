@@ -28,7 +28,7 @@ export const register = async (req: Request, res: Response) => {
       });
     }
 
-    const { email, password, fullName, role = 'STUDENT', studentId } = req.body;
+    const { email, password, fullName, studentId } = req.body;
 
     // Check if user already exists
     const existingUser = await prisma.user.findUnique({ 
@@ -69,7 +69,7 @@ export const register = async (req: Request, res: Response) => {
         email: email.toLowerCase(),
         passwordHash,
         fullName,
-        role,
+        role: 'STUDENT', // public sign-up never picks a role; admins create the others
         studentId: studentId || null,
         emailVerified: false, // New users need to verify email
       },

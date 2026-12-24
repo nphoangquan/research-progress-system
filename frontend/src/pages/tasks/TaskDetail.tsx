@@ -8,6 +8,7 @@ import TaskAttachments from "../../components/features/TaskAttachments";
 import TaskInfoSidebar from "../../components/features/TaskInfoSidebar";
 import TaskAttachmentUploadModal from "../../components/features/TaskAttachmentUploadModal";
 import TaskGradeSummary from "../../components/features/TaskGradeSummary";
+import TaskReviewActions from "../../components/features/TaskReviewActions";
 import TaskGradeModal from "../../components/features/TaskGradeModal";
 import {
   getStatusColor,
@@ -427,6 +428,13 @@ export default function TaskDetail() {
               formatDateTime={formatDateTime}
             />
 
+            {canManageGrade && !isEditing && task.status === "REVIEW" && (
+              <TaskReviewActions
+                disabled={updateTaskMutation.isPending}
+                onReview={(status) => updateTaskMutation.mutate({ status })}
+              />
+            )}
+
             {/* Task Details */}
             <div className="card">
               <div className="card-header">
@@ -474,7 +482,7 @@ export default function TaskDetail() {
             </div>
 
             {/* Task Submission Display (for Admin/Lecturer) */}
-            {task.submissionContent && (
+            {task.submittedAt && (
               <div className="card">
                 <div className="card-header">
                   <h3 className="text-lg font-semibold text-gray-900 flex items-center">
@@ -494,7 +502,7 @@ export default function TaskDetail() {
                     <div className="prose prose-sm max-w-none">
                       <div
                         dangerouslySetInnerHTML={{
-                          __html: sanitizedSubmissionContent,
+                          __html: sanitizedSubmissionContent || "Chỉ nộp tệp, không có nội dung.",
                         }}
                       />
                     </div>
@@ -512,6 +520,13 @@ export default function TaskDetail() {
               onUploadClick={() => setShowUploadModal(true)}
               onDownload={handleDownloadFile}
               onDelete={handleDeleteAttachment}
+              taskStatus={task.status}
+              taskSubmission={{
+                content: task.submissionContent,
+                submittedAt: task.submittedAt,
+                submittedBy: task.submittedBy,
+              }}
+              taskDueDate={task.dueDate}
             />
           </div>
 

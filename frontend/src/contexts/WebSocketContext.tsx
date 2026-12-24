@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useEffect, useState, ReactNode, useCallback, useMemo, useRef } from 'react';
+import React, { createContext, useContext, useEffect, useState, ReactNode, useCallback, useMemo, useSyncExternalStore } from 'react';
 import { io, Socket } from 'socket.io-client';
 
 interface WebSocketContextType {
@@ -8,6 +8,16 @@ interface WebSocketContextType {
   joinProject: (projectId: string) => void;
   leaveProject: (projectId: string) => void;
 }
+
+const subscribeToToken = (onChange: () => void) => {
+  window.addEventListener('auth-changed', onChange);
+  window.addEventListener('storage', onChange);
+  return () => {
+    window.removeEventListener('auth-changed', onChange);
+    window.removeEventListener('storage', onChange);
+  };
+};
+const readToken = () => localStorage.getItem('token');
 
 const WebSocketContext = createContext<WebSocketContextType | undefined>(undefined);
 
@@ -19,25 +29,16 @@ export const WebSocketProvider: React.FC<WebSocketProviderProps> = ({ children }
   const [socket, setSocket] = useState<Socket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
   const [connectedUsers, setConnectedUsers] = useState<string[]>([]);
-  const socketRef = useRef<Socket | null>(null);
-  const isInitializing = useRef(false);
+  const token = useSyncExternalStore(subscribeToToken, readToken);
 
-  // Initialize socket only once
+  // One connection per login: it closes on logout and never outlives its user
   useEffect(() => {
-    // Guard against multiple initialization
-    if (isInitializing.current || socketRef.current) {
-      console.log('WebSocket already initialized, skipping...');
-      return;
-    }
-
-    const token = localStorage.getItem('token');
     if (!token) {
       console.log('No token found, skipping WebSocket initialization');
       return;
     }
 
     console.log('Initializing WebSocket connection...');
-    isInitializing.current = true;
 
     const rawWs = import.meta.env.VITE_WS_URL as string | undefined;
     const wsBase =
@@ -54,8 +55,6 @@ export const WebSocketProvider: React.FC<WebSocketProviderProps> = ({ children }
       reconnectionAttempts: 5,
       reconnectionDelay: 1000
     });
-
-    socketRef.current = newSocket;
 
     // Connection events
     newSocket.on('connect', () => {
@@ -94,17 +93,13 @@ export const WebSocketProvider: React.FC<WebSocketProviderProps> = ({ children }
     // Cleanup on unmount
     return () => {
       console.log('Cleaning up WebSocket connection...');
-      isInitializing.current = false;
-      if (socketRef.current) {
-        socketRef.current.removeAllListeners();
-        socketRef.current.close();
-        socketRef.current = null;
-      }
+      newSocket.removeAllListeners();
+      newSocket.close();
       setSocket(null);
       setIsConnected(false);
       setConnectedUsers([]);
     };
-  }, []); // Empty dependency array - only run once
+  }, [token]);
 
   const joinProject = useCallback((projectId: string) => {
     if (socket && isConnected) {

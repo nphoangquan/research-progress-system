@@ -53,9 +53,15 @@ export const formatDateTime = (dateString: string): string => {
   });
 };
 
+// Due dates are calendar days: the whole day counts, in the viewer's time zone
+export const getDueDateEnd = (dueDate: string): Date => {
+  const [year, month, day] = dueDate.slice(0, 10).split('-').map(Number);
+  return new Date(year, month - 1, day, 23, 59, 59, 999);
+};
+
 export const isOverdue = (dueDate: string | null, status: string): boolean => {
   if (!dueDate || status === 'COMPLETED') return false;
-  return new Date(dueDate) < new Date();
+  return getDueDateEnd(dueDate) < new Date();
 };
 
 export const formatFileSize = (bytes: number): string => {

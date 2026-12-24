@@ -10,6 +10,8 @@ import api from '../../lib/axios';
 import type { Label } from '../../types/label';
 import toast from "react-hot-toast";
 import { getErrorMessage } from '../../utils/errorUtils';
+import { sanitizeHTML } from '../../utils/sanitize';
+import { isOverdue } from '../../utils/taskUtils';
 import {
   Plus,
   Search,
@@ -123,8 +125,13 @@ export default function TaskKanban() {
         filters.labelIds.forEach(labelId => params.append('labelIds', labelId));
       }
 
-      const response = await api.get(`/tasks?${params.toString()}`);
-      return response.data.tasks;
+      // A board needs every task: when the first page is not enough, ask again for the full count
+      const load = async (limit: number) => {
+        params.set("limit", String(limit));
+        return (await api.get(`/tasks?${params.toString()}`)).data;
+      };
+      const firstPage = await load(200);
+      return (firstPage.pagination.hasNext ? await load(firstPage.pagination.totalCount) : firstPage).tasks;
     },
   });
 
@@ -181,11 +188,6 @@ export default function TaskKanban() {
       day: '2-digit',
       month: '2-digit'
     });
-  };
-
-  const isOverdue = (dueDate: string | null, status: string) => {
-    if (!dueDate || status === "COMPLETED") return false;
-    return new Date(dueDate) < new Date();
   };
 
   const handleDragStart = (e: React.DragEvent, task: Task) => {
@@ -466,7 +468,7 @@ export default function TaskKanban() {
 
                       {task.description && (
                         <div className="text-gray-600 text-xs mb-2 line-clamp-2 prose prose-sm max-w-none" title={task.description}>
-                          <div dangerouslySetInnerHTML={{ __html: task.description }} />
+                          <div dangerouslySetInnerHTML={{ __html: sanitizeHTML(task.description) }} />
                         </div>
                       )}
 

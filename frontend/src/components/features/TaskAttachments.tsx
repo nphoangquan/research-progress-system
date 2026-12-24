@@ -27,6 +27,7 @@ interface TaskAttachmentsProps {
   onUploadClick: () => void;
   onDownload: (fileUrl: string, fileName: string) => void;
   onDelete: (attachmentId: string) => void;
+  taskStatus: string;
   taskSubmission?: {
     content: string | null;
     submittedAt: string | null;
@@ -44,6 +45,7 @@ export default function TaskAttachments({
   onUploadClick,
   onDownload,
   onDelete,
+  taskStatus,
   taskSubmission,
   taskDueDate,
   onSubmissionSuccess,
@@ -67,7 +69,7 @@ export default function TaskAttachments({
       </div>
       <div className="card-body">
         {/* Task Submission for Students */}
-        {userRole === 'STUDENT' && (
+        {userRole === 'STUDENT' && taskStatus !== 'COMPLETED' && (
           <div className="mb-6">
             <TaskSubmission 
               taskId={taskId} 

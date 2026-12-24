@@ -1,7 +1,7 @@
 import React from "react";
 import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../hooks/useAuth";
 import MultiSelectDropdown from "../../components/ui/MultiSelectDropdown";
 import SelectDropdown from "../../components/ui/SelectDropdown";
@@ -38,6 +38,12 @@ interface ProjectSettingsForm {
 export default function ProjectSettings() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const refreshProject = () => {
+    queryClient.invalidateQueries({ queryKey: ["project", id] });
+    queryClient.invalidateQueries({ queryKey: ["project-members", id] });
+    queryClient.invalidateQueries({ queryKey: ["projects"] });
+  };
   const { getCurrentUser } = useAuth();
   const user = getCurrentUser();
 
@@ -100,6 +106,7 @@ export default function ProjectSettings() {
       return response.data;
     },
     onSuccess: () => {
+      refreshProject();
       toast.success("Cập nhật cài đặt dự án thành công!");
       navigate(`/projects/${id}`);
     },
@@ -117,6 +124,7 @@ export default function ProjectSettings() {
       return response.data;
     },
     onSuccess: () => {
+      refreshProject();
       toast.success("Lưu trữ dự án thành công!");
       navigate("/projects");
     },
@@ -134,6 +142,7 @@ export default function ProjectSettings() {
       return response.data;
     },
     onSuccess: () => {
+      refreshProject();
       toast.success("Khôi phục dự án thành công!");
       navigate(`/projects/${id}`);
     },

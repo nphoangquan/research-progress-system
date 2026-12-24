@@ -6,6 +6,7 @@ import api from '../../lib/axios';
 import toast from 'react-hot-toast';
 import { sanitizeHTML } from '../../utils/sanitize';
 import { getErrorMessage } from '../../utils/errorUtils';
+import { getDueDateEnd } from '../../utils/taskUtils';
 import { useStorageSettings } from '../../hooks/useStorageSettings';
 import { 
   Upload, 
@@ -27,7 +28,7 @@ interface TaskSubmissionProps {
   taskDueDate?: string | null;
 }
 
-const MAX_FILES = 20; // Maximum number of files
+const MAX_FILES = 10; // Same limit as POST /tasks/submit
 
 export default function TaskSubmission({ taskId, onSubmissionSuccess, currentSubmission, taskDueDate }: TaskSubmissionProps) {
   const [submissionContent, setSubmissionContent] = useState('');
@@ -56,8 +57,9 @@ export default function TaskSubmission({ taskId, onSubmissionSuccess, currentSub
       return response.data;
     },
     onSuccess: () => {
-      toast.success('Đã nộp nhiệm vụ thành công!');
+      toast.success('Đã nộp bài, đang chờ giảng viên duyệt!');
       queryClient.invalidateQueries({ queryKey: ['task', taskId] });
+      queryClient.invalidateQueries({ queryKey: ['task-attachments', taskId] });
       setSubmissionContent('');
       setSubmissionFiles([]);
       onSubmissionSuccess?.();
@@ -179,7 +181,7 @@ export default function TaskSubmission({ taskId, onSubmissionSuccess, currentSub
 
     // Check due date validation
     if (taskDueDate) {
-      const dueDate = new Date(taskDueDate);
+      const dueDate = getDueDateEnd(taskDueDate);
       const now = new Date();
       if (now > dueDate) {
         toast.error('Hạn nộp bài đã qua. Bạn không thể nộp nhiệm vụ này nữa.');
@@ -219,7 +221,7 @@ export default function TaskSubmission({ taskId, onSubmissionSuccess, currentSub
     <div className="space-y-6">
       {/* Due Date Warning */}
       {taskDueDate && (() => {
-        const dueDate = new Date(taskDueDate);
+        const dueDate = getDueDateEnd(taskDueDate);
         const now = new Date();
         const isOverdue = now > dueDate;
         
@@ -261,7 +263,7 @@ export default function TaskSubmission({ taskId, onSubmissionSuccess, currentSub
       })()}
 
       {/* Current Submission Info */}
-      {sanitizedCurrentSubmission && (
+      {currentSubmission?.submittedAt && (
         <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
           <div className="flex items-center space-x-2 mb-3">
             <CheckCircle className="w-5 h-5 text-blue-600" />
@@ -270,12 +272,14 @@ export default function TaskSubmission({ taskId, onSubmissionSuccess, currentSub
           <div className="text-sm text-blue-800 mb-2">
             Đã nộp vào: {currentSubmission?.submittedAt ? new Date(currentSubmission.submittedAt).toLocaleString('vi-VN') : 'Không xác định'}
           </div>
-          <div className="bg-white border border-blue-200 rounded p-3 max-h-32 overflow-hidden">
-            <div 
-              className="text-sm text-gray-700 prose prose-sm max-w-none"
-              dangerouslySetInnerHTML={{ __html: sanitizedCurrentSubmission }}
-            />
-          </div>
+          {sanitizedCurrentSubmission && (
+            <div className="bg-white border border-blue-200 rounded p-3 max-h-32 overflow-hidden">
+              <div 
+                className="text-sm text-gray-700 prose prose-sm max-w-none"
+                dangerouslySetInnerHTML={{ __html: sanitizedCurrentSubmission }}
+              />
+            </div>
+          )}
         </div>
       )}
 
@@ -408,7 +412,7 @@ export default function TaskSubmission({ taskId, onSubmissionSuccess, currentSub
       {/* Submit Button */}
       <div className="flex justify-end">
         {(() => {
-          const isOverdue = Boolean(taskDueDate && new Date(taskDueDate) < new Date());
+          const isOverdue = Boolean(taskDueDate && getDueDateEnd(taskDueDate) < new Date());
           
           return (
             <button
@@ -447,8 +451,8 @@ export default function TaskSubmission({ taskId, onSubmissionSuccess, currentSub
             <ul className="text-sm text-blue-800 space-y-1">
               <li>• Cung cấp mô tả chi tiết về công việc và kết quả của bạn</li>
               <li>• Bao gồm tất cả các tệp và tài liệu hỗ trợ liên quan</li>
-              <li>• Sau khi nộp, trạng thái nhiệm vụ sẽ thay đổi thành "Hoàn thành"</li>
-              <li>• Bạn vẫn có thể chỉnh sửa bài nộp cho đến khi được xem xét</li>
+              <li>• Sau khi nộp, nhiệm vụ chuyển sang "Đang xem xét" để chờ giảng viên duyệt</li>
+              <li>• Bạn có thể nộp lại cho đến khi bài được duyệt; nội dung mới sẽ thay nội dung cũ</li>
             </ul>
           </div>
         </div>

@@ -19,7 +19,6 @@ export interface RegisterRequest {
   email: string;
   password: string;
   fullName: string;
-  role?: 'ADMIN' | 'LECTURER' | 'STUDENT';
   studentId?: string;
 }
 

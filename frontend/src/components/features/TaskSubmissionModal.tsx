@@ -19,6 +19,7 @@ interface TaskSubmissionModalProps {
   isOpen: boolean;
   onClose: () => void;
   submissionContent: string;
+  isApproved: boolean;
   submittedByUser?: {
     fullName: string;
   } | null;
@@ -31,6 +32,7 @@ export default function TaskSubmissionModal({
   isOpen,
   onClose,
   submissionContent,
+  isApproved,
   submittedByUser,
   submittedAt,
   attachments,
@@ -78,7 +80,7 @@ export default function TaskSubmissionModal({
     try {
       // Create a temporary element to extract text from HTML
       const temp = document.createElement('div');
-      temp.innerHTML = submissionContent;
+      temp.innerHTML = sanitizedContent;
       const textContent = temp.textContent || temp.innerText || '';
       
       await navigator.clipboard.writeText(textContent);
@@ -88,7 +90,7 @@ export default function TaskSubmissionModal({
     } catch (error) {
       toast.error('Không thể sao chép nội dung');
     }
-  }, [submissionContent]);
+  }, [sanitizedContent]);
 
   if (!isOpen) return null;
 
@@ -124,7 +126,7 @@ export default function TaskSubmissionModal({
               <div className="flex items-center space-x-2">
                 <CheckCircle className="w-4 h-4 text-green-500" />
                 <span className="text-sm text-gray-700">
-                  <strong>Trạng thái:</strong> Hoàn thành
+                  <strong>Trạng thái:</strong> {isApproved ? 'Đã duyệt' : 'Chưa duyệt'}
                 </span>
               </div>
               <div className="flex items-center space-x-2">
@@ -161,7 +163,7 @@ export default function TaskSubmissionModal({
             <div className="border border-gray-200 rounded-lg p-6 bg-white">
               <div 
                 className="prose prose-sm max-w-none"
-                dangerouslySetInnerHTML={{ __html: sanitizedContent }}
+                dangerouslySetInnerHTML={{ __html: sanitizedContent || 'Chỉ nộp tệp, không có nội dung.' }}
               />
             </div>
           </div>

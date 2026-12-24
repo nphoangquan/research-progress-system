@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../../hooks/useAuth";
 import api from "../../lib/axios";
+import { isOverdue } from "../../utils/taskUtils";
 import {
   ArrowLeft,
   AlertCircle,
@@ -217,11 +218,7 @@ export default function ProjectProgress() {
       }
 
       // Check if overdue
-      if (
-        task.dueDate &&
-        new Date(task.dueDate) < new Date() &&
-        task.status !== "COMPLETED"
-      ) {
+      if (isOverdue(task.dueDate, task.status)) {
         stats.overdue++;
       }
     });

@@ -1,3 +1,4 @@
+import { ProjectStatus } from '@prisma/client';
 import { Request, Response, NextFunction } from 'express';
 import { z, ZodSchema } from 'zod';
 
@@ -33,7 +34,6 @@ export const authSchemas = {
     email: z.string().email('Địa chỉ email không hợp lệ'),
     password: z.string().min(6, 'Mật khẩu phải có ít nhất 6 ký tự'),
     fullName: z.string().min(2, 'Họ tên phải có ít nhất 2 ký tự').max(100, 'Họ tên quá dài'),
-    role: z.enum(['ADMIN', 'LECTURER', 'STUDENT']).optional(),
     studentId: z.string().optional(),
   }),
 
@@ -73,7 +73,10 @@ export const projectSchemas = {
   update: z.object({
     title: z.string().min(1, 'Tiêu đề dự án là bắt buộc').max(200, 'Tiêu đề dự án không được vượt quá 200 ký tự').optional(),
     description: z.string().max(5000, 'Mô tả dự án không được vượt quá 5000 ký tự').optional(),
-    status: z.enum(['IN_PROGRESS', 'COMPLETED', 'ARCHIVED']).optional(),
+    status: z.nativeEnum(ProjectStatus).optional(),
+    studentIds: z.array(z.string().uuid('ID sinh viên không hợp lệ')).min(1, 'Vui lòng chọn ít nhất một sinh viên').optional(),
+    lecturerId: z.string().uuid('ID giảng viên không hợp lệ').optional(),
+    startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày bắt đầu phải có định dạng YYYY-MM-DD').optional(),
     progress: z.number().min(0, 'Tiến độ phải từ 0 đến 100').max(100, 'Tiến độ phải từ 0 đến 100').optional(),
     endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày kết thúc phải có định dạng YYYY-MM-DD').optional().or(z.literal('')),
   }),
@@ -103,7 +106,7 @@ export const taskSchemas = {
 
   submit: z.object({
     taskId: z.string().uuid('ID nhiệm vụ không hợp lệ'),
-    content: z.string().min(1, 'Nội dung nộp bài là bắt buộc').max(10000, 'Nội dung nộp bài không được vượt quá 10000 ký tự'),
+    content: z.string().max(10000, 'Nội dung nộp bài không được vượt quá 10000 ký tự').optional(),
   }),
 
   grade: z.object({

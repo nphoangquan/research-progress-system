@@ -3,10 +3,23 @@ import { PrismaClient } from '@prisma/client';
 import { wsService } from '../index';
 import ActivityService from '../services/activity.service';
 import { createNotification, createNotificationsForUsers } from '../services/notification.service';
+import { uploadFile, deleteFile } from '../utils/cloudinary';
 import embeddingService from '../services/embedding.service';
 import logger from '../utils/logger';
 
 const prisma = new PrismaClient();
+
+const recalculateProjectProgress = async (projectId: string) => {
+  const [completedTasks, totalTasks] = await Promise.all([
+    prisma.task.count({ where: { projectId, status: 'COMPLETED' } }),
+    prisma.task.count({ where: { projectId } })
+  ]);
+
+  await prisma.project.update({
+    where: { id: projectId },
+    data: { progress: totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0 }
+  });
+};
 
 /**
  * Create a new task
@@ -141,24 +154,7 @@ export const createTask = async (req: Request, res: Response) => {
       }
     });
 
-    // Recalculate project progress
-    const completedTasks = await prisma.task.count({
-      where: { 
-        projectId,
-        status: 'COMPLETED'
-      }
-    });
-    
-    const totalTasks = await prisma.task.count({
-      where: { projectId }
-    });
-    
-    const newProgress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
-    
-    await prisma.project.update({
-      where: { id: projectId },
-      data: { progress: newProgress }
-    });
+    await recalculateProjectProgress(projectId);
 
     // Create notification for assignee (if different from creator)
     if (finalAssigneeId !== currentUserId) {
@@ -311,6 +307,7 @@ export const getTasks = async (req: Request, res: Response) => {
           switch (dueDate) {
             case 'overdue':
               filters.dueDate = { lt: today };
+              filters.NOT = { status: 'COMPLETED' };
               break;
             case 'today':
               filters.dueDate = { gte: today, lt: tomorrow };
@@ -781,6 +778,16 @@ export const updateTask = async (req: Request, res: Response) => {
             error: 'Access denied to this task' 
           });
         }
+        if (Object.keys(req.body).some((field) => field !== 'status')) {
+          return res.status(403).json({ 
+            error: 'Students can only change task status' 
+          });
+        }
+        if (status !== existingTask.status && [status, existingTask.status].includes('COMPLETED')) {
+          return res.status(403).json({ 
+            error: 'Chỉ giảng viên mới được duyệt hoặc mở lại nhiệm vụ' 
+          });
+        }
       }
 
       if (currentUserRole === 'LECTURER' && existingTask.project.lecturerId !== currentUserId) {
@@ -826,7 +833,7 @@ export const updateTask = async (req: Request, res: Response) => {
     // Set completedAt if status is COMPLETED
     if (status === 'COMPLETED' && existingTask.status !== 'COMPLETED') {
       updateData.completedAt = new Date();
-    } else if (status !== 'COMPLETED' && existingTask.status === 'COMPLETED') {
+    } else if (status && status !== 'COMPLETED' && existingTask.status === 'COMPLETED') {
       updateData.completedAt = null;
     }
 
@@ -852,23 +859,7 @@ export const updateTask = async (req: Request, res: Response) => {
 
     // Recalculate project progress if task status changed
     if (status && status !== existingTask.status) {
-      const completedTasks = await prisma.task.count({
-        where: { 
-          projectId: existingTask.projectId,
-          status: 'COMPLETED'
-        }
-      });
-      
-      const totalTasks = await prisma.task.count({
-        where: { projectId: existingTask.projectId }
-      });
-      
-      const newProgress = totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0;
-      
-      await prisma.project.update({
-        where: { id: existingTask.projectId },
-        data: { progress: newProgress }
-      });
+      await recalculateProjectProgress(existingTask.projectId);
 
       // Create notification when task is completed
       if (status === 'COMPLETED' && existingTask.status !== 'COMPLETED') {
@@ -909,6 +900,20 @@ export const updateTask = async (req: Request, res: Response) => {
             });
           }
         }
+      }
+
+      // Tell the student the review result
+      if (existingTask.status === 'REVIEW' && currentUserRole !== 'STUDENT' && existingTask.assigneeId !== currentUserId) {
+        const approved = status === 'COMPLETED';
+        await createNotification({
+          userId: existingTask.assigneeId,
+          projectId: existingTask.projectId,
+          type: approved ? 'TASK_COMPLETED' : 'PROJECT_STATUS_CHANGED',
+          title: approved ? 'Bài nộp đã được duyệt' : 'Bài nộp cần chỉnh sửa',
+          message: approved
+            ? `Task "${existingTask.title}" đã được duyệt`
+            : `Giảng viên yêu cầu chỉnh sửa bài nộp của task "${existingTask.title}"`,
+        });
       }
 
       // Emit WebSocket event for status change
@@ -1051,6 +1056,8 @@ export const deleteTask = async (req: Request, res: Response) => {
       where: { id }
     });
 
+    await recalculateProjectProgress(existingTask.projectId);
+
     // Emit WebSocket event for task deletion
     wsService.emitTaskDeleted(id, existingTask.projectId);
 
@@ -1067,11 +1074,11 @@ export const deleteTask = async (req: Request, res: Response) => {
 };
 
 /**
- * Submit task completion by student
+ * Submit work for review; the lecturer then approves it or sends it back
  */
 export const submitTask = async (req: Request, res: Response) => {
   try {
-    const { taskId, content } = req.body;
+    const { taskId } = req.body;
     const currentUserId = req.user!.userId;
     const currentUserRole = req.user!.role;
 
@@ -1121,78 +1128,91 @@ export const submitTask = async (req: Request, res: Response) => {
       });
     }
 
-    // Handle file uploads if any
-    const uploadedFiles = [];
-    if (req.files && Array.isArray(req.files)) {
-      for (const file of req.files) {
-        // Here you would upload to Cloudinary or your file storage
-        // For now, we'll just store the file info
-        uploadedFiles.push({
-          fileName: file.originalname,
-          fileSize: file.size,
-          mimeType: file.mimetype,
-          uploadedBy: currentUserId
-        });
-      }
+    if (task.status === 'COMPLETED') {
+      return res.status(409).json({ 
+        error: 'Nhiệm vụ đã được duyệt, không thể nộp lại' 
+      });
     }
 
-    // Update task with submission
-    const updatedTask = await prisma.task.update({
-      where: { id: taskId },
-      data: {
-        status: 'COMPLETED',
-        submissionContent: content,
-        submittedAt: new Date(),
-        submittedBy: currentUserId
-      },
-      include: {
-        assignee: {
-          select: {
-            id: true,
-            fullName: true,
-            email: true
+    const files = Array.isArray(req.files) ? req.files : [];
+    const content = req.body.content === '<p></p>' ? '' : req.body.content?.trim() || ''; // <p></p> = empty editor
+    if (!content && files.length === 0) {
+      return res.status(400).json({ 
+        error: 'Vui lòng nhập nội dung hoặc đính kèm tệp' 
+      });
+    }
+
+    // Store every file before touching the task: a submission is saved whole or not at all
+    const uploads = await Promise.allSettled(files.map((file) => uploadFile(file)));
+    const stored = uploads.flatMap((upload) => upload.status === 'fulfilled' ? [upload.value] : []);
+    const removeStoredFiles = () => Promise.allSettled(
+      stored.map((file) => deleteFile(file.public_id, file.resource_type))
+    );
+    if (stored.length < files.length) {
+      await removeStoredFiles();
+      return res.status(502).json({ 
+        error: 'Không thể tải tệp lên. Bài chưa được nộp, vui lòng thử lại' 
+      });
+    }
+
+    let updatedTask;
+    try {
+      updatedTask = await prisma.task.update({
+        where: { id: taskId },
+        data: {
+          status: 'REVIEW',
+          submissionContent: content,
+          submittedAt: new Date(),
+          submittedBy: currentUserId,
+          attachments: {
+            create: files.map((file, i) => ({
+              fileName: file.originalname,
+              fileUrl: stored[i].secure_url,
+              fileSize: file.size,
+              mimeType: file.mimetype,
+              uploadedBy: currentUserId,
+              description: 'Tệp nộp bài'
+            }))
           }
         },
-        project: {
-          select: {
-            id: true,
-            title: true,
-            lecturerId: true,
-            students: {
-              select: {
-                studentId: true,
-              },
-            },
-          }
-        }
-      }
-    });
-
-    // Create notifications for task completion
-    if (task.status !== 'COMPLETED') {
-      const userIdsToNotify: string[] = [];
-      
-      // Notify lecturer
-      if (updatedTask.project.lecturerId !== currentUserId) {
-        userIdsToNotify.push(updatedTask.project.lecturerId);
-      }
-
-      // Notify other students in project
-      updatedTask.project.students.forEach((ps) => {
-        if (ps.studentId !== currentUserId && ps.studentId !== task.assigneeId) {
-          userIdsToNotify.push(ps.studentId);
+        include: {
+          assignee: {
+            select: {
+              id: true,
+              fullName: true,
+              email: true
+            }
+          },
+          project: {
+            select: {
+              id: true,
+              title: true
+            }
+          },
+          attachments: true
         }
       });
-
-      if (userIdsToNotify.length > 0) {
-        await createNotificationsForUsers(userIdsToNotify, {
-          projectId: task.projectId,
-          type: 'TASK_COMPLETED',
-          title: 'Task đã hoàn thành',
-          message: `${task.assignee?.fullName || updatedTask.assignee?.fullName || 'Ai đó'} đã hoàn thành task "${task.title}"`,
-        });
-      }
+    } catch (dbError) {
+      await removeStoredFiles();
+      throw dbError;
     }
+
+    const submitter = await prisma.user.findUnique({
+      where: { id: currentUserId },
+      select: { fullName: true },
+    });
+    await createNotification({
+      userId: task.project.lecturerId,
+      projectId: task.projectId,
+      type: 'PROJECT_STATUS_CHANGED',
+      title: 'Bài nộp chờ duyệt',
+      message: `${submitter?.fullName || 'Ai đó'} đã nộp bài cho task "${task.title}"`,
+    });
+
+    if (task.status !== 'REVIEW') {
+      wsService.emitTaskStatusChanged(updatedTask, task.projectId, task.status, 'REVIEW');
+    }
+    wsService.emitTaskUpdated(updatedTask, task.projectId, {});
 
     // Log activity
     await ActivityService.logActivity({
@@ -1205,14 +1225,13 @@ export const submitTask = async (req: Request, res: Response) => {
         taskTitle: task.title,
         projectTitle: task.project.title,
         submissionContent: content.substring(0, 100) + (content.length > 100 ? '...' : ''),
-        filesUploaded: uploadedFiles.length
+        filesUploaded: files.length
       }
     });
 
     res.json({
       message: 'Task submitted successfully',
-      task: updatedTask,
-      uploadedFiles
+      task: updatedTask
     });
 
   } catch (error) {

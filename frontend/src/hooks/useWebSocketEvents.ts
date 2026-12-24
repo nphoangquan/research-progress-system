@@ -45,6 +45,7 @@ export const useWebSocketEvents = ({
       // Invalidate queries to refresh data
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['projects'] });
+      queryClient.invalidateQueries({ queryKey: ['project'] });
       queryClient.invalidateQueries({ queryKey: ['task'] });
       
       // Show notification
@@ -61,6 +62,7 @@ export const useWebSocketEvents = ({
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['task'] });
       queryClient.invalidateQueries({ queryKey: ['projects'] });
+      queryClient.invalidateQueries({ queryKey: ['project'] });
       
       // Show notification for significant changes
       if (data.changes?.title || data.changes?.assigneeId) {
@@ -78,6 +80,7 @@ export const useWebSocketEvents = ({
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['task'] });
       queryClient.invalidateQueries({ queryKey: ['projects'] });
+      queryClient.invalidateQueries({ queryKey: ['project'] });
       
       // Show notification
       toast.success(`Task status changed to ${data.newStatus}`, {
@@ -93,6 +96,7 @@ export const useWebSocketEvents = ({
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['task'] });
       queryClient.invalidateQueries({ queryKey: ['projects'] });
+      queryClient.invalidateQueries({ queryKey: ['project'] });
       
       // Show notification
       toast.success('Task deleted!', {
