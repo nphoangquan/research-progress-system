@@ -571,6 +571,7 @@ export const getDocumentById = async (req: Request, res: Response) => {
             id: true,
             title: true,
             lecturerId: true,
+            isSystemProject: true,
             students: {
               select: {
                 studentId: true
@@ -594,8 +595,8 @@ export const getDocumentById = async (req: Request, res: Response) => {
       });
     }
 
-    // Check permissions
-    if (userRole === 'STUDENT') {
+    // Check permissions (everyone can read the public library)
+    if (userRole === 'STUDENT' && !document.project.isSystemProject) {
       const isStudentInProject = document.project.students.some(
         (ps: any) => ps.studentId === userId
       );
@@ -606,7 +607,7 @@ export const getDocumentById = async (req: Request, res: Response) => {
       }
     }
 
-    if (userRole === 'LECTURER' && document.project.lecturerId !== userId) {
+    if (userRole === 'LECTURER' && !document.project.isSystemProject && document.project.lecturerId !== userId) {
       return res.status(403).json({ 
         error: 'Access denied to this document' 
       });

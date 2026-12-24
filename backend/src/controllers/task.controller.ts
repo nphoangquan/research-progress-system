@@ -827,7 +827,7 @@ export const updateTask = async (req: Request, res: Response) => {
     if (description !== undefined) updateData.description = description;
     if (status) updateData.status = status;
     if (priority) updateData.priority = priority;
-    if (dueDate) updateData.dueDate = new Date(dueDate);
+    if (dueDate !== undefined) updateData.dueDate = dueDate ? new Date(dueDate) : null;
     if (assigneeId) updateData.assigneeId = assigneeId;
 
     // Set completedAt if status is COMPLETED
@@ -942,7 +942,7 @@ export const updateTask = async (req: Request, res: Response) => {
       description: description !== undefined ? { old: existingTask.description, new: description } : undefined,
       status: status ? { old: existingTask.status, new: status } : undefined,
       priority: priority ? { old: existingTask.priority, new: priority } : undefined,
-      dueDate: dueDate ? { old: existingTask.dueDate, new: dueDate } : undefined,
+      dueDate: dueDate !== undefined ? { old: existingTask.dueDate, new: dueDate || null } : undefined,
       assigneeId: assigneeId ? { old: existingTask.assigneeId, new: assigneeId } : undefined
     };
     

@@ -26,7 +26,7 @@ export const useAuth = () => {
       // Clear any stale logout flag when logging in
       sessionStorage.removeItem(LOGOUT_FLAG_KEY);
       
-      localStorage.setItem('token', result.token);
+      localStorage.setItem('token', result.token!);
       localStorage.setItem('user', JSON.stringify(result.user));
       queryClient.clear(); // never show the previous user's cached data
       notifyAuthChanged();
@@ -71,7 +71,13 @@ export const useAuth = () => {
     try {
       const response = await api.post('/auth/register', data);
       const result: AuthResponse = response.data;
-      
+
+      if (!result.token) {
+        toast.success('Đăng ký thành công! Vui lòng xác thực email rồi đăng nhập.', { duration: 6000 });
+        navigate('/login');
+        return;
+      }
+
       // Clear any stale logout flag when registering
       sessionStorage.removeItem(LOGOUT_FLAG_KEY);
       

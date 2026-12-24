@@ -39,6 +39,8 @@ interface DocumentData {
   project: {
     id: string;
     title: string;
+    lecturerId: string;
+    isSystemProject: boolean;
   };
 }
 
@@ -187,12 +189,16 @@ export default function DocumentDetail() {
   }, [document, deleteDocumentMutation]);
 
   const handleNavigateBack = useCallback(() => {
+    if (document?.project.isSystemProject) {
+      navigate("/library");
+      return;
+    }
     navigate(
       document?.projectId
         ? `/projects/${document.projectId}/documents`
         : "/documents"
     );
-  }, [navigate, document?.projectId]);
+  }, [navigate, document]);
 
   const handleNavigateEdit = useCallback(() => {
     if (!document) return;
@@ -451,7 +457,8 @@ export default function DocumentDetail() {
           </div>
 
           {/* Admin Actions */}
-          {(user.role === "ADMIN" || user.role === "LECTURER") && (
+          {(user.role === "ADMIN" ||
+            (user.role === "LECTURER" && document.project.lecturerId === user.id)) && (
             <div className="card">
               <div className="card-body">
                 <h3 className="text-lg font-medium text-gray-900 mb-4">

@@ -25,5 +25,5 @@ export interface RegisterRequest {
 export interface AuthResponse {
   message: string;
   user: User;
-  token: string;
+  token?: string; // missing after sign-up when the email must be verified first
 }
