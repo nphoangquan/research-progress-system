@@ -102,7 +102,7 @@ Rate limiting từ OpenAI:
 
 **Chuẩn bị**
 
-1. `backend/.env`: `DATABASE_URL` (với Docker DB trên máy dùng `127.0.0.1:5432`), `OPENAI_API_KEY`.
+1. `backend/.env`: `DATABASE_URL` (với Docker DB trên máy dùng `127.0.0.1:5432`), `OPENAI_API_KEY` (thiếu thì chỉ đo phần tìm theo từ).
 2. Dữ liệu đã có embedding: `yarn sync-embeddings` (nếu chưa).
 3. **Lấy **UUID admin****
    - `yarn eval-list-ids` — in sẵn `defaultUserId` + bảng `id` + tiêu đề (project / task / document) để copy vào JSON.
@@ -121,7 +121,7 @@ yarn eval-search ./prisma/eval/semantic-search-qrels.json
 yarn eval-search ./prisma/eval/semantic-search-qrels.json --verbose
 ```
 
-Script in ra **P@K, R@K, nDCG@K** theo từng loại (project/task/document) và **MRR**. Thứ tự xếp hạng lấy **thật** từ Postgres (cùng SQL semantic như production).
+Script in ra **P@K, R@K, nDCG@K** theo từng loại (project/task/document) và **MRR**. Thứ tự xếp hạng dùng đúng hàm của API tìm kiếm (`hybridSearch`).
 
 ---
 

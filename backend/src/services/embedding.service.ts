@@ -12,6 +12,9 @@ class EmbeddingService {
   private readonly MAX_RETRIES = 3;
   private readonly RETRY_DELAY_MS = 1000;
   private readonly BATCH_SIZE = 100;
+  private readonly QUERY_TIMEOUT_MS = 3000;
+  private readonly QUERY_CACHE_SIZE = 500;
+  private readonly queryCache = new Map<string, number[]>();
 
   constructor() {
     this.initializeClient();
@@ -102,6 +105,29 @@ class EmbeddingService {
     throw createError.internal('Không thể tạo embedding. Vui lòng thử lại sau.', {
       originalError: lastError?.message,
     });
+  }
+
+  /**
+   * Embedding for a search box query: cached, one quick attempt, throws when the API fails.
+   * @returns null if service unavailable
+   */
+  async embedQuery(query: string): Promise<number[] | null> {
+    if (!this.openai) return null;
+
+    const key = this.cleanText(query).toLowerCase();
+    const cached = this.queryCache.get(key);
+    if (cached) return cached;
+
+    const response = await this.openai.embeddings.create(
+      { model: this.MODEL, input: key, dimensions: EMBEDDING_DIMENSIONS },
+      { timeout: this.QUERY_TIMEOUT_MS, maxRetries: 0 },
+    );
+    const { embedding } = response.data[0];
+    if (this.queryCache.size >= this.QUERY_CACHE_SIZE) {
+      this.queryCache.delete(this.queryCache.keys().next().value!);
+    }
+    this.queryCache.set(key, embedding);
+    return embedding;
   }
 
   /**
