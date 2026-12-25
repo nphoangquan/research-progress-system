@@ -9,6 +9,7 @@ Thư mục này chứa các script tiện ích để quản lý và bảo trì h
 Script đồng bộ embeddings cho dữ liệu có sẵn trong database.
 
 **Công dụng:**
+
 - Generate embeddings cho projects, tasks, documents chưa có embeddings
 - Sử dụng khi:
   - Vừa enable tính năng semantic search
@@ -17,6 +18,7 @@ Script đồng bộ embeddings cho dữ liệu có sẵn trong database.
   - Cần re-index toàn bộ dữ liệu
 
 **Yêu cầu:**
+
 - OPENAI_API_KEY phải được cấu hình trong .env
 - Database phải có sẵn dữ liệu
 - Kết nối internet để gọi OpenAI API
@@ -66,6 +68,7 @@ Thời gian thực hiện: 12.34s
 ```
 
 **Lưu ý:**
+
 - Script xử lý theo batch (20 items/lần) để tránh rate limiting
 - Có thể mất vài phút nếu có nhiều dữ liệu
 - Chi phí OpenAI API phụ thuộc vào số lượng text cần embedding
@@ -74,18 +77,22 @@ Thời gian thực hiện: 12.34s
 **Troubleshooting:**
 
 Lỗi: "OPENAI_API_KEY chưa được cấu hình"
+
 - Kiểm tra file .env có OPENAI_API_KEY=sk-...
 - Đảm bảo API key hợp lệ và còn credit
 
 Lỗi: "Embedding sync đã đang chạy"
+
 - Có một instance khác đang chạy
 - Đợi hoàn tất hoặc restart server
 
 Lỗi kết nối database:
+
 - Kiểm tra DATABASE_URL trong .env
 - Đảm bảo PostgreSQL đang chạy
 
 Rate limiting từ OpenAI:
+
 - Script tự động xử lý theo batch
 - Nếu vẫn bị, giảm BATCH_SIZE trong embeddingSync.service.ts
 
@@ -106,7 +113,7 @@ Rate limiting từ OpenAI:
 6. Copy `prisma/eval/semantic-search-qrels.example.json` → `prisma/eval/semantic-search-qrels.json`, sửa:
    - `defaultUserId`
    - Mỗi `case`: `query` + `relevant.project` / `task` / `document` (id **đúng** bạn chọn làm đáp án).
-**Chạy**
+     **Chạy**
 
 ```bash
 cd backend
@@ -126,9 +133,9 @@ Khi tạo script mới, tuân theo template:
 #!/usr/bin/env ts-node
 /**
  * Script Name
- * 
+ *
  * Brief description of what this script does.
- * 
+ *
  * Usage:
  *   npm run script-name
  */

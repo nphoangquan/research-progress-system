@@ -10,8 +10,6 @@ export default function EmptyState() {
         <h3 className="text-lg font-medium text-gray-900">Không có dữ liệu phân tích</h3>
         <p className="text-gray-600">Dữ liệu phân tích hiện không khả dụng.</p>
       </div>
-
-      </div>
-    );
+    </div>
+  );
 }
-

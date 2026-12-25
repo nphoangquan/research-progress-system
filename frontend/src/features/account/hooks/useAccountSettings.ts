@@ -39,13 +39,13 @@ export interface UserProfileData {
 const DEFAULT_PROFILE_FORM: ProfileFormState = {
   fullName: '',
   email: '',
-  studentId: ''
+  studentId: '',
 };
 
 const DEFAULT_PASSWORD_FORM: PasswordFormState = {
   currentPassword: '',
   newPassword: '',
-  confirmPassword: ''
+  confirmPassword: '',
 };
 
 export interface UserPreferencesResponse {
@@ -56,7 +56,7 @@ export interface UserPreferencesResponse {
 const DEFAULT_PREFERENCES_FORM: PreferencesFormState = {
   timezone: 'Asia/Ho_Chi_Minh',
   language: 'vi',
-  theme: 'light'
+  theme: 'light',
 };
 
 export type ProfileErrors = Partial<Record<keyof ProfileFormState, string>>;
@@ -74,51 +74,47 @@ export const useAccountSettings = () => {
 
   const [profileForm, setProfileForm] = useState<ProfileFormState>(DEFAULT_PROFILE_FORM);
   const [passwordForm, setPasswordForm] = useState<PasswordFormState>(DEFAULT_PASSWORD_FORM);
-  const [preferencesForm, setPreferencesForm] = useState<PreferencesFormState>(DEFAULT_PREFERENCES_FORM);
+  const [preferencesForm, setPreferencesForm] =
+    useState<PreferencesFormState>(DEFAULT_PREFERENCES_FORM);
 
   const [profileErrors, setProfileErrors] = useState<ProfileErrors>({});
   const [passwordErrors, setPasswordErrors] = useState<PasswordErrors>({});
 
-  const {
-    data: userProfile,
-    isLoading: isLoadingProfile
-  } = useQuery<UserProfileData>({
+  const { data: userProfile, isLoading: isLoadingProfile } = useQuery<UserProfileData>({
     queryKey: ['userProfile', user?.id],
     queryFn: async () => {
       const response = await api.get(`/users/${user?.id}`);
       return response.data.user as UserProfileData;
     },
-    enabled: !!user?.id
+    enabled: !!user?.id,
   });
 
-  const {
-    data: userPreferences,
-    isLoading: isLoadingPreferences
-  } = useQuery<UserPreferencesResponse>({
-    queryKey: ['userPreferences', user?.id],
-    queryFn: async () => {
-      const response = await api.get(`/users/${user?.id}/preferences`);
-      return response.data as UserPreferencesResponse;
-    },
-    enabled: !!user?.id
-  });
+  const { data: userPreferences, isLoading: isLoadingPreferences } =
+    useQuery<UserPreferencesResponse>({
+      queryKey: ['userPreferences', user?.id],
+      queryFn: async () => {
+        const response = await api.get(`/users/${user?.id}/preferences`);
+        return response.data as UserPreferencesResponse;
+      },
+      enabled: !!user?.id,
+    });
 
   useEffect(() => {
     if (userProfile) {
       setProfileForm({
         fullName: userProfile.fullName || '',
         email: userProfile.email || '',
-        studentId: userProfile.studentId || ''
+        studentId: userProfile.studentId || '',
       });
     }
   }, [userProfile]);
 
   useEffect(() => {
     if (userPreferences?.preferences) {
-      setPreferencesForm(prev => ({
+      setPreferencesForm((prev) => ({
         ...prev,
         ...DEFAULT_PREFERENCES_FORM,
-        ...userPreferences.preferences
+        ...userPreferences.preferences,
       }));
     }
   }, [userPreferences]);
@@ -138,7 +134,7 @@ export const useAccountSettings = () => {
       if (error.response?.data?.errors) {
         setProfileErrors(error.response.data.errors);
       }
-    }
+    },
   });
 
   const changePasswordMutation = useMutation({
@@ -156,7 +152,7 @@ export const useAccountSettings = () => {
       if (error.response?.data?.errors) {
         setPasswordErrors(error.response.data.errors);
       }
-    }
+    },
   });
 
   const uploadAvatarMutation = useMutation({
@@ -166,8 +162,8 @@ export const useAccountSettings = () => {
 
       const response = await api.post(`/users/${user?.id}/avatar`, formData, {
         headers: {
-          'Content-Type': 'multipart/form-data'
-        }
+          'Content-Type': 'multipart/form-data',
+        },
       });
       return response.data;
     },
@@ -177,34 +173,34 @@ export const useAccountSettings = () => {
     },
     onError: (error: any) => {
       toast.error(getErrorMessage(error, 'Tải lên ảnh đại diện thất bại'));
-    }
+    },
   });
 
   const handleProfileChange = useCallback(
     (field: keyof ProfileFormState, value: string) => {
-      setProfileForm(prev => ({ ...prev, [field]: value }));
+      setProfileForm((prev) => ({ ...prev, [field]: value }));
       if (profileErrors[field]) {
-        setProfileErrors(prev => ({ ...prev, [field]: undefined }));
+        setProfileErrors((prev) => ({ ...prev, [field]: undefined }));
       }
     },
-    [profileErrors]
+    [profileErrors],
   );
 
   const handlePasswordChange = useCallback(
     (field: keyof PasswordFormState, value: string) => {
-      setPasswordForm(prev => ({ ...prev, [field]: value }));
+      setPasswordForm((prev) => ({ ...prev, [field]: value }));
       if (passwordErrors[field]) {
-        setPasswordErrors(prev => ({ ...prev, [field]: undefined }));
+        setPasswordErrors((prev) => ({ ...prev, [field]: undefined }));
       }
     },
-    [passwordErrors]
+    [passwordErrors],
   );
 
   const handlePreferencesChange = useCallback(
     (field: keyof PreferencesFormState, value: string) => {
-      setPreferencesForm(prev => ({ ...prev, [field]: value }));
+      setPreferencesForm((prev) => ({ ...prev, [field]: value }));
     },
-    []
+    [],
   );
 
   const validateProfileForm = useCallback(() => {
@@ -256,11 +252,11 @@ export const useAccountSettings = () => {
         updateProfileMutation.mutate({
           fullName: profileForm.fullName.trim(),
           email: profileForm.email.trim(),
-          studentId: profileForm.studentId.trim()
+          studentId: profileForm.studentId.trim(),
         });
       }
     },
-    [profileForm, updateProfileMutation, validateProfileForm]
+    [profileForm, updateProfileMutation, validateProfileForm],
   );
 
   const handlePasswordSubmit = useCallback(
@@ -269,17 +265,17 @@ export const useAccountSettings = () => {
       if (validatePasswordForm()) {
         changePasswordMutation.mutate({
           currentPassword: passwordForm.currentPassword,
-          newPassword: passwordForm.newPassword
+          newPassword: passwordForm.newPassword,
         });
       }
     },
-    [changePasswordMutation, passwordForm, validatePasswordForm]
+    [changePasswordMutation, passwordForm, validatePasswordForm],
   );
 
   const updatePreferencesMutation = useMutation({
     mutationFn: async (data: PreferencesFormState) => {
       const response = await api.put(`/users/${user?.id}/preferences`, {
-        preferences: data
+        preferences: data,
       });
       return response.data as UserPreferencesResponse;
     },
@@ -289,7 +285,7 @@ export const useAccountSettings = () => {
     },
     onError: (error: any) => {
       toast.error(getErrorMessage(error, 'Cập nhật tùy chọn thất bại'));
-    }
+    },
   });
 
   const handlePreferencesSubmit = useCallback(
@@ -297,19 +293,22 @@ export const useAccountSettings = () => {
       e.preventDefault();
       updatePreferencesMutation.mutate(preferencesForm);
     },
-    [preferencesForm, updatePreferencesMutation]
+    [preferencesForm, updatePreferencesMutation],
   );
 
   const handleAvatarChange = useCallback(
     (file: File) => {
       uploadAvatarMutation.mutate(file);
     },
-    [uploadAvatarMutation]
+    [uploadAvatarMutation],
   );
 
-  const togglePasswordVisibility = useCallback(() => setShowPassword(prev => !prev), []);
-  const toggleNewPasswordVisibility = useCallback(() => setShowNewPassword(prev => !prev), []);
-  const toggleConfirmPasswordVisibility = useCallback(() => setShowConfirmPassword(prev => !prev), []);
+  const togglePasswordVisibility = useCallback(() => setShowPassword((prev) => !prev), []);
+  const toggleNewPasswordVisibility = useCallback(() => setShowNewPassword((prev) => !prev), []);
+  const toggleConfirmPasswordVisibility = useCallback(
+    () => setShowConfirmPassword((prev) => !prev),
+    [],
+  );
 
   return {
     user,
@@ -338,6 +337,6 @@ export const useAccountSettings = () => {
     toggleNewPasswordVisibility,
     toggleConfirmPasswordVisibility,
     changePasswordPending: changePasswordMutation.isPending,
-    updateProfilePending: updateProfileMutation.isPending
+    updateProfilePending: updateProfileMutation.isPending,
   };
 };

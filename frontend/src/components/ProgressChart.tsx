@@ -14,12 +14,16 @@ interface ProgressChartProps {
   showTasks?: boolean;
 }
 
-export default function ProgressChart({ data, height = 200, showTasks = true }: ProgressChartProps) {
+export default function ProgressChart({
+  data,
+  height = 200,
+  showTasks = true,
+}: ProgressChartProps) {
   const chartData = useMemo(() => {
     if (!data || data.length === 0) return null;
 
-    const maxProgress = Math.max(...data.map(d => d.progress), 0);
-    const maxTasks = Math.max(...data.map(d => d.tasksTotal), 0);
+    const maxProgress = Math.max(...data.map((d) => d.progress), 0);
+    const maxTasks = Math.max(...data.map((d) => d.tasksTotal), 0);
     const denominator = data.length > 1 ? data.length - 1 : 1;
 
     return {
@@ -32,8 +36,8 @@ export default function ProgressChart({ data, height = 200, showTasks = true }: 
         date: item.date,
         progressValue: item.progress,
         tasksValue: item.tasksCompleted,
-        tasksTotal: item.tasksTotal
-      }))
+        tasksTotal: item.tasksTotal,
+      })),
     };
   }, [data]);
 
@@ -52,14 +56,14 @@ export default function ProgressChart({ data, height = 200, showTasks = true }: 
 
   const createPath = useCallback((points: ChartPoint[], key: 'progress' | 'tasks') => {
     if (points.length === 0) return '';
-    
+
     let path = `M ${points[0].x} ${100 - points[0][key]}`;
-    
+
     for (let i = 1; i < points.length; i++) {
       const point = points[i];
       path += ` L ${point.x} ${100 - point[key]}`;
     }
-    
+
     return path;
   }, []);
 
@@ -73,7 +77,7 @@ export default function ProgressChart({ data, height = 200, showTasks = true }: 
     return parsedDate.toLocaleDateString('vi-VN', {
       day: '2-digit',
       month: '2-digit',
-      year: 'numeric'
+      year: 'numeric',
     });
   }, []);
 
@@ -106,11 +110,11 @@ export default function ProgressChart({ data, height = 200, showTasks = true }: 
           {/* Grid lines */}
           <defs>
             <pattern id="grid" width="10" height="10" patternUnits="userSpaceOnUse">
-              <path d="M 10 0 L 0 0 0 10" fill="none" stroke="#f3f4f6" strokeWidth="0.5"/>
+              <path d="M 10 0 L 0 0 0 10" fill="none" stroke="#f3f4f6" strokeWidth="0.5" />
             </pattern>
           </defs>
           <rect width="100" height="100" fill="url(#grid)" />
-          
+
           {/* Y-axis labels */}
           <text x="2" y="5" fontSize="2" fill="#6b7280" textAnchor="start">
             {chartData.maxProgress}%
@@ -121,7 +125,7 @@ export default function ProgressChart({ data, height = 200, showTasks = true }: 
           <text x="2" y="95" fontSize="2" fill="#6b7280" textAnchor="start">
             0%
           </text>
-          
+
           {/* Progress line */}
           <path
             d={progressPath}
@@ -131,7 +135,7 @@ export default function ProgressChart({ data, height = 200, showTasks = true }: 
             strokeLinecap="round"
             strokeLinejoin="round"
           />
-          
+
           {/* Tasks line */}
           {showTasks && (
             <path
@@ -144,7 +148,7 @@ export default function ProgressChart({ data, height = 200, showTasks = true }: 
               strokeDasharray="1,1"
             />
           )}
-          
+
           {/* Data points */}
           {chartData.points.map((point, index) => (
             <g key={index}>

@@ -19,19 +19,22 @@ const PRESET_OPTIONS = [
   { id: 'next_week', label: 'Tuần sau' },
   { id: 'this_month', label: 'Tháng này' },
   { id: 'no_due_date', label: 'Không có hạn chót' },
-  { id: 'custom', label: 'Tùy chỉnh...' }
+  { id: 'custom', label: 'Tùy chỉnh...' },
 ] as const;
 
 export default function DueDateFilter({
   value,
   onChange,
-  placeholder = "Tất cả hạn chót",
-  className = "",
-  label
+  placeholder = 'Tất cả hạn chót',
+  className = '',
+  label,
 }: DueDateFilterProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [filterMode, setFilterMode] = useState<'preset' | 'custom'>('preset');
-  const [customDateRange, setCustomDateRange] = useState<{ startDate: string | null; endDate: string | null } | null>(null);
+  const [customDateRange, setCustomDateRange] = useState<{
+    startDate: string | null;
+    endDate: string | null;
+  } | null>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   // Close dropdown when clicking outside or pressing Escape
@@ -60,9 +63,9 @@ export default function DueDateFilter({
 
   // Determine if current value is a preset or custom date range
   useEffect(() => {
-    const isPreset = PRESET_OPTIONS.some(opt => opt.id === value && opt.id !== 'custom');
-    const isCustom = value.startsWith('custom:') || (customDateRange !== null);
-    
+    const isPreset = PRESET_OPTIONS.some((opt) => opt.id === value && opt.id !== 'custom');
+    const isCustom = value.startsWith('custom:') || customDateRange !== null;
+
     if (isCustom) {
       setFilterMode('custom');
       // Parse custom date range from value if it exists
@@ -71,7 +74,7 @@ export default function DueDateFilter({
         if (start && end) {
           setCustomDateRange({
             startDate: start !== 'null' ? start : null,
-            endDate: end !== 'null' ? end : null
+            endDate: end !== 'null' ? end : null,
           });
         }
       }
@@ -94,31 +97,37 @@ export default function DueDateFilter({
         return `Đến ${new Date(customDateRange.endDate).toLocaleDateString('vi-VN')}`;
       }
     }
-    
-    const selectedPreset = PRESET_OPTIONS.find(opt => opt.id === value);
+
+    const selectedPreset = PRESET_OPTIONS.find((opt) => opt.id === value);
     return selectedPreset ? selectedPreset.label : placeholder;
   }, [filterMode, customDateRange, value, placeholder]);
 
-  const handlePresetSelect = useCallback((presetId: string) => {
-    if (presetId === 'custom') {
-      setFilterMode('custom');
-      setCustomDateRange(null);
-    } else {
-      setFilterMode('preset');
-      onChange(presetId);
-      setIsOpen(false);
-    }
-  }, [onChange]);
+  const handlePresetSelect = useCallback(
+    (presetId: string) => {
+      if (presetId === 'custom') {
+        setFilterMode('custom');
+        setCustomDateRange(null);
+      } else {
+        setFilterMode('preset');
+        onChange(presetId);
+        setIsOpen(false);
+      }
+    },
+    [onChange],
+  );
 
-  const handleCustomDateRangeChange = useCallback((range: { startDate: string | null; endDate: string | null } | null) => {
-    setCustomDateRange(range);
-    if (range) {
-      const valueStr = `custom:${range.startDate || 'null'}|${range.endDate || 'null'}`;
-      onChange(valueStr);
-    } else {
-      onChange('');
-    }
-  }, [onChange]);
+  const handleCustomDateRangeChange = useCallback(
+    (range: { startDate: string | null; endDate: string | null } | null) => {
+      setCustomDateRange(range);
+      if (range) {
+        const valueStr = `custom:${range.startDate || 'null'}|${range.endDate || 'null'}`;
+        onChange(valueStr);
+      } else {
+        onChange('');
+      }
+    },
+    [onChange],
+  );
 
   const handleClear = useCallback(() => {
     setFilterMode('preset');
@@ -134,11 +143,7 @@ export default function DueDateFilter({
 
   return (
     <div className={`relative ${className}`} ref={dropdownRef}>
-      {label && (
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          {label}
-        </label>
-      )}
+      {label && <label className="block text-sm font-medium text-gray-700 mb-2">{label}</label>}
       {/* Trigger Button */}
       <button
         type="button"
@@ -148,7 +153,9 @@ export default function DueDateFilter({
         <span className={`text-sm ${!value || value === '' ? 'text-gray-500' : 'text-gray-900'}`}>
           {displayValue}
         </span>
-        <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${isOpen ? 'transform rotate-180' : ''}`} />
+        <ChevronDown
+          className={`w-4 h-4 text-gray-400 transition-transform ${isOpen ? 'transform rotate-180' : ''}`}
+        />
       </button>
 
       {/* Dropdown */}
@@ -210,4 +217,3 @@ export default function DueDateFilter({
     </div>
   );
 }
-

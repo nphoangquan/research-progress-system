@@ -11,7 +11,7 @@ export interface PasswordValidationResult {
  */
 export async function validatePassword(password: string): Promise<PasswordValidationResult> {
   const errors: string[] = [];
-  
+
   // Check if password is provided
   if (!password || typeof password !== 'string') {
     errors.push('Mật khẩu là bắt buộc');
@@ -20,35 +20,38 @@ export async function validatePassword(password: string): Promise<PasswordValida
       errors,
     };
   }
-  
+
   try {
     const securitySettings = await getSecuritySettings();
-    
+
     // Check minimum length
     if (password.length < securitySettings.passwordMinLength) {
       errors.push(`Mật khẩu phải có ít nhất ${securitySettings.passwordMinLength} ký tự`);
     }
-    
+
     // Check uppercase requirement
     if (securitySettings.passwordRequireUppercase && !/[A-Z]/.test(password)) {
       errors.push('Mật khẩu phải chứa ít nhất một chữ cái viết hoa');
     }
-    
+
     // Check lowercase requirement
     if (securitySettings.passwordRequireLowercase && !/[a-z]/.test(password)) {
       errors.push('Mật khẩu phải chứa ít nhất một chữ cái viết thường');
     }
-    
+
     // Check numbers requirement
     if (securitySettings.passwordRequireNumbers && !/[0-9]/.test(password)) {
       errors.push('Mật khẩu phải chứa ít nhất một chữ số');
     }
-    
+
     // Check special characters requirement
-    if (securitySettings.passwordRequireSpecialChars && !/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) {
+    if (
+      securitySettings.passwordRequireSpecialChars &&
+      !/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)
+    ) {
       errors.push('Mật khẩu phải chứa ít nhất một ký tự đặc biệt');
     }
-    
+
     return {
       isValid: errors.length === 0,
       errors,
@@ -71,24 +74,24 @@ export async function validatePassword(password: string): Promise<PasswordValida
  */
 export async function getPasswordRequirements(): Promise<string[]> {
   const requirements: string[] = [];
-  
+
   try {
     const securitySettings = await getSecuritySettings();
-    
+
     requirements.push(`Độ dài tối thiểu: ${securitySettings.passwordMinLength} ký tự`);
-    
+
     if (securitySettings.passwordRequireUppercase) {
       requirements.push('Chứa ít nhất một chữ cái viết hoa (A-Z)');
     }
-    
+
     if (securitySettings.passwordRequireLowercase) {
       requirements.push('Chứa ít nhất một chữ cái viết thường (a-z)');
     }
-    
+
     if (securitySettings.passwordRequireNumbers) {
       requirements.push('Chứa ít nhất một chữ số (0-9)');
     }
-    
+
     if (securitySettings.passwordRequireSpecialChars) {
       requirements.push('Chứa ít nhất một ký tự đặc biệt (!@#$%^&*...)');
     }
@@ -96,7 +99,6 @@ export async function getPasswordRequirements(): Promise<string[]> {
     logger.error('Error getting password requirements:', error);
     requirements.push('Độ dài tối thiểu: 6 ký tự');
   }
-  
+
   return requirements;
 }
-

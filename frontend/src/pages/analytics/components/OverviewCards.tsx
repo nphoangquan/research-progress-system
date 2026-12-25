@@ -59,8 +59,6 @@ export default function OverviewCards({ analytics }: OverviewCardsProps) {
           </div>
         </div>
       </div>
-
-      </div>
-    );
+    </div>
+  );
 }
-

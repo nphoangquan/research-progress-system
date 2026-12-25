@@ -19,7 +19,7 @@ import embeddingService from '../services/embedding.service';
 import {
   rankProjectIdsByEmbedding,
   rankTaskIdsByEmbedding,
-  rankDocumentIdsByEmbedding
+  rankDocumentIdsByEmbedding,
 } from '../services/searchVector.service';
 
 dotenv.config({ path: path.resolve(process.cwd(), '.env') });
@@ -99,7 +99,7 @@ async function rankForType(
   embedding: number[],
   userId: string,
   role: string,
-  limit: number
+  limit: number,
 ): Promise<string[]> {
   if (entity === 'project') {
     const r = await rankProjectIdsByEmbedding(prisma, embedding, userId, role, { limit });
@@ -128,7 +128,10 @@ function meanAgg(a: Agg): number {
 async function main() {
   const args = process.argv.slice(2).filter((a) => a !== '--verbose');
   const verbose = process.argv.includes('--verbose');
-  const qrelsPath = path.resolve(process.cwd(), args[0] || 'prisma/eval/semantic-search-qrels.json');
+  const qrelsPath = path.resolve(
+    process.cwd(),
+    args[0] || 'prisma/eval/semantic-search-qrels.json',
+  );
 
   if (!fs.existsSync(qrelsPath)) {
     console.error(`Không thấy file qrels: ${qrelsPath}`);
@@ -137,11 +140,11 @@ async function main() {
       console.error(
         `Có file starter: ${starter}\n` +
           '  → Copy/rename thành semantic-search-qrels.json, hoặc chạy:\n' +
-          `  npm run eval-search -- ./prisma/eval/semantic-search-qrels.starter.json`
+          `  npm run eval-search -- ./prisma/eval/semantic-search-qrels.starter.json`,
       );
     } else {
       console.error(
-        'Tạo file: npm run eval-starter-qrels  hoặc copy semantic-search-qrels.example.json → semantic-search-qrels.json'
+        'Tạo file: npm run eval-starter-qrels  hoặc copy semantic-search-qrels.example.json → semantic-search-qrels.json',
       );
     }
     process.exit(1);
@@ -197,12 +200,15 @@ async function main() {
       const ranked = await rankForType(entity, emb, userId, role, rankLimit);
 
       if (verbose) {
-        console.log(`  [${entity}] top ${Math.min(5, ranked.length)}: ${ranked.slice(0, 5).join(', ')}`);
+        console.log(
+          `  [${entity}] top ${Math.min(5, ranked.length)}: ${ranked.slice(0, 5).join(', ')}`,
+        );
         console.log(`  [${entity}] relevant (${relevant.size}): ${[...relevant].join(', ')}`);
       }
 
       if (relevant.size === 0) {
-        if (verbose) console.log(`  [${entity}] bỏ qua metric — relevant rỗng (cần id đúng trong qrels)`);
+        if (verbose)
+          console.log(`  [${entity}] bỏ qua metric — relevant rỗng (cần id đúng trong qrels)`);
         continue;
       }
 
@@ -219,7 +225,9 @@ async function main() {
   console.log('\n========== Semantic search — đánh giá theo qrels ==========');
   console.log(`File: ${qrelsPath}`);
   console.log(`Số case: ${raw.cases.length}, K: ${kValues.join(', ')}`);
-  console.log('(Trung bình macro qua các cặp (case × loại) có đủ dữ liệu; recall/nDCG/MRR bỏ qua khi relevant rỗng.)\n');
+  console.log(
+    '(Trung bình macro qua các cặp (case × loại) có đủ dữ liệu; recall/nDCG/MRR bỏ qua khi relevant rỗng.)\n',
+  );
 
   for (const e of entities) {
     console.log(`--- ${e.toUpperCase()} ---`);
@@ -228,7 +236,7 @@ async function main() {
       const rk = meanAgg(rAt[`${e}@R${k}`]);
       const nk = meanAgg(ndcgAt[`${e}@nDCG${k}`]);
       console.log(
-        `  P@${k}=${pk.toFixed(4)}  R@${k}=${Number.isFinite(rk) ? rk.toFixed(4) : 'n/a'}  nDCG@${k}=${Number.isFinite(nk) ? nk.toFixed(4) : 'n/a'}`
+        `  P@${k}=${pk.toFixed(4)}  R@${k}=${Number.isFinite(rk) ? rk.toFixed(4) : 'n/a'}  nDCG@${k}=${Number.isFinite(nk) ? nk.toFixed(4) : 'n/a'}`,
       );
     }
   }

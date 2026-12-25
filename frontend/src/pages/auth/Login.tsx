@@ -14,11 +14,12 @@ export default function Login() {
     password: '',
   });
   const [errors, setErrors] = useState<{ email?: string; password?: string }>({});
-  
+
   const systemName = (generalSettings as any)?.systemName || 'Hệ thống Quản lý Tiến độ Nghiên cứu';
   const logoUrl = (generalSettings as any)?.logoUrl;
   const isMaintenanceMode = (maintenanceStatus as any)?.isActive || false;
-  const maintenanceMessage = (maintenanceStatus as any)?.message || 'Hệ thống đang bảo trì. Vui lòng quay lại sau.';
+  const maintenanceMessage =
+    (maintenanceStatus as any)?.message || 'Hệ thống đang bảo trì. Vui lòng quay lại sau.';
   const scheduledStart = (maintenanceStatus as any)?.scheduledStart;
   const scheduledEnd = (maintenanceStatus as any)?.scheduledEnd;
   const duration = (maintenanceStatus as any)?.duration;
@@ -26,39 +27,39 @@ export default function Login() {
   // Format maintenance time info for display
   const getMaintenanceTimeInfo = () => {
     if (!isMaintenanceMode) return '';
-    
+
     const parts: string[] = [];
-    
+
     if (scheduledStart) {
       const startDate = new Date(scheduledStart);
       parts.push(`từ ${startDate.toLocaleString('vi-VN')}`);
     }
-    
+
     if (duration && duration > 0) {
       parts.push(`trong ${duration} phút`);
     } else if (scheduledEnd) {
       const endDate = new Date(scheduledEnd);
       parts.push(`đến ${endDate.toLocaleString('vi-VN')}`);
     }
-    
+
     return parts.length > 0 ? ` (${parts.join(', ')})` : '';
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target;
-    setFormData(prev => ({ ...prev, [name]: value }));
+    setFormData((prev) => ({ ...prev, [name]: value }));
     // Clear error when user starts typing
     if (errors[name as keyof typeof errors]) {
-      setErrors(prev => ({ ...prev, [name]: undefined }));
+      setErrors((prev) => ({ ...prev, [name]: undefined }));
     }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     // Clear previous errors
     setErrors({});
-    
+
     // Client-side validation
     const newErrors: { email?: string; password?: string } = {};
     if (!formData.email) {
@@ -84,7 +85,7 @@ export default function Login() {
     }
 
     const result = await login(formData);
-    
+
     if (!result.success && result.error) {
       // Check if this is a maintenance mode error
       const responseData = result.error?.response?.data;
@@ -97,7 +98,7 @@ export default function Login() {
 
       // Handle API errors
       const errorCode = responseData?.error?.code;
-      
+
       if (errorCode === 'INVALID_EMAIL') {
         setErrors({ email: 'Email không tồn tại trong hệ thống' });
       } else if (errorCode === 'INVALID_PASSWORD') {
@@ -134,8 +135,8 @@ export default function Login() {
         <div className="text-center">
           <div className="flex items-center justify-center mx-auto mb-6">
             {logoUrl ? (
-              <img 
-                src={logoUrl} 
+              <img
+                src={logoUrl}
                 alt={systemName}
                 className="w-12 h-12 object-contain"
                 onError={(e) => {
@@ -147,12 +148,8 @@ export default function Login() {
             ) : null}
             <GraduationCap className={`w-12 h-12 text-gray-900 ${logoUrl ? 'hidden' : ''}`} />
           </div>
-          <h2 className="text-3xl font-bold text-gray-900">
-            Chào mừng trở lại
-          </h2>
-          <p className="mt-2 text-gray-600">
-            Đăng nhập vào tài khoản {systemName}
-          </p>
+          <h2 className="text-3xl font-bold text-gray-900">Chào mừng trở lại</h2>
+          <p className="mt-2 text-gray-600">Đăng nhập vào tài khoản {systemName}</p>
         </div>
 
         {/* Maintenance Mode Warning */}
@@ -161,11 +158,10 @@ export default function Login() {
             <div className="flex items-start">
               <AlertCircle className="w-5 h-5 text-yellow-600 mt-0.5 mr-2 flex-shrink-0" />
               <div>
-                <p className="text-sm font-semibold text-yellow-800">
-                  Hệ thống đang bảo trì
-                </p>
+                <p className="text-sm font-semibold text-yellow-800">Hệ thống đang bảo trì</p>
                 <p className="text-sm text-yellow-700 mt-1">
-                  {maintenanceMessage}{getMaintenanceTimeInfo()}
+                  {maintenanceMessage}
+                  {getMaintenanceTimeInfo()}
                 </p>
                 <p className="text-xs text-yellow-600 mt-2">
                   Chỉ quản trị viên mới có thể đăng nhập trong thời gian này
@@ -235,11 +231,7 @@ export default function Login() {
 
           {/* Submit Button */}
           <div>
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full btn btn-primary"
-            >
+            <button type="submit" disabled={isLoading} className="w-full btn btn-primary">
               {isLoading ? 'Đang đăng nhập...' : 'Đăng nhập'}
             </button>
           </div>
@@ -257,7 +249,10 @@ export default function Login() {
             <div>
               <p className="text-sm text-gray-600">
                 Chưa có tài khoản?{' '}
-                <Link to="/register" className="font-medium text-primary-600 hover:text-primary-500">
+                <Link
+                  to="/register"
+                  className="font-medium text-primary-600 hover:text-primary-500"
+                >
                   Đăng ký
                 </Link>
               </p>
@@ -265,7 +260,6 @@ export default function Login() {
           </div>
         </form>
       </div>
-
-      </div>
-    );
+    </div>
+  );
 }

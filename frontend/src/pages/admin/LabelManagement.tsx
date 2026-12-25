@@ -45,13 +45,15 @@ export default function LabelManagement() {
 
   // Filter labels
   const filteredLabels = labels.filter((label) => {
-    const matchesSearch = search === '' || 
+    const matchesSearch =
+      search === '' ||
       label.name.toLowerCase().includes(search.toLowerCase()) ||
       label.creator.fullName.toLowerCase().includes(search.toLowerCase()) ||
       (label.project && label.project.title.toLowerCase().includes(search.toLowerCase()));
-    
+
     // Filter by projects: empty = all (including global), otherwise only show selected projects
-    const matchesProject = selectedProjects.length === 0 || 
+    const matchesProject =
+      selectedProjects.length === 0 ||
       (label.projectId !== null && selectedProjects.includes(label.projectId));
 
     return matchesSearch && matchesProject;
@@ -62,33 +64,33 @@ export default function LabelManagement() {
   const projectLabels = filteredLabels.filter((l) => l.projectId !== null);
 
   // Group project labels by project
-  const labelsByProject = projectLabels.reduce((acc, label) => {
-    const projectId = label.projectId || 'unknown';
-    if (!acc[projectId]) {
-      acc[projectId] = {
-        project: label.project!,
-        labels: [],
-      };
-    }
-    acc[projectId].labels.push(label);
-    return acc;
-  }, {} as Record<string, { project: { id: string; title: string }; labels: Label[] }>);
+  const labelsByProject = projectLabels.reduce(
+    (acc, label) => {
+      const projectId = label.projectId || 'unknown';
+      if (!acc[projectId]) {
+        acc[projectId] = {
+          project: label.project!,
+          labels: [],
+        };
+      }
+      acc[projectId].labels.push(label);
+      return acc;
+    },
+    {} as Record<string, { project: { id: string; title: string }; labels: Label[] }>,
+  );
 
   // Calculate user's label count for selected project
   // Admin also has limit of 5 labels per project, but unlimited global labels
   const MAX_LABELS_PER_PROJECT = 5;
   const userLabelCount = newLabelProjectId
-    ? labels.filter(
-        (l) =>
-          l.projectId === newLabelProjectId &&
-          l.createdBy === user?.id
-      ).length
+    ? labels.filter((l) => l.projectId === newLabelProjectId && l.createdBy === user?.id).length
     : 0;
   // For project labels: all users (including Admin) have 5 label limit
   // For global labels: only Admin can create, unlimited
-  const canCreateMoreLabels = newLabelProjectId === null
-    ? user?.role === 'ADMIN' // Only Admin can create global labels
-    : userLabelCount < MAX_LABELS_PER_PROJECT; // All users have 5 label limit per project
+  const canCreateMoreLabels =
+    newLabelProjectId === null
+      ? user?.role === 'ADMIN' // Only Admin can create global labels
+      : userLabelCount < MAX_LABELS_PER_PROJECT; // All users have 5 label limit per project
 
   // Create label mutation
   const createMutation = useMutation({
@@ -108,8 +110,7 @@ export default function LabelManagement() {
 
   // Update label mutation
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: UpdateLabelRequest }) =>
-      updateLabel(id, data),
+    mutationFn: ({ id, data }: { id: string; data: UpdateLabelRequest }) => updateLabel(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['labels'] });
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
@@ -153,7 +154,7 @@ export default function LabelManagement() {
   const handleCreate = () => {
     const trimmedName = newLabelName.trim();
     const error = validateLabelName(trimmedName);
-    
+
     if (error) {
       setNewLabelNameError(error);
       return;
@@ -175,7 +176,7 @@ export default function LabelManagement() {
   const handleUpdate = (id: string) => {
     const trimmedName = editLabelName.trim();
     const error = validateLabelName(trimmedName);
-    
+
     if (error) {
       setEditLabelNameError(error);
       return;
@@ -191,7 +192,11 @@ export default function LabelManagement() {
   };
 
   const handleDelete = (id: string) => {
-    if (window.confirm('Bạn có chắc chắn muốn xóa nhãn này? Điều này sẽ xóa nhãn khỏi tất cả nhiệm vụ.')) {
+    if (
+      window.confirm(
+        'Bạn có chắc chắn muốn xóa nhãn này? Điều này sẽ xóa nhãn khỏi tất cả nhiệm vụ.',
+      )
+    ) {
       deleteMutation.mutate(id);
     }
   };
@@ -236,9 +241,7 @@ export default function LabelManagement() {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {/* Search */}
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Tìm kiếm
-              </label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Tìm kiếm</label>
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
                 <input
@@ -341,16 +344,16 @@ export default function LabelManagement() {
                     ...projects.map((p: Project) => ({ id: p.id, fullName: p.title })),
                   ]}
                   value={newLabelProjectId || 'null'}
-                  onChange={(value: string) => setNewLabelProjectId(value === 'null' ? null : value)}
+                  onChange={(value: string) =>
+                    setNewLabelProjectId(value === 'null' ? null : value)
+                  }
                   placeholder="Chọn dự án (hoặc để trống cho nhãn toàn cục)"
                 />
                 {newLabelProjectId && (
                   <p className="text-xs text-gray-600 mt-1">
                     Bạn đã tạo {userLabelCount}/{MAX_LABELS_PER_PROJECT} nhãn cho dự án này
                     {!canCreateMoreLabels && (
-                      <span className="text-error-600 ml-1">
-                        (Đã đạt giới hạn)
-                      </span>
+                      <span className="text-error-600 ml-1">(Đã đạt giới hạn)</span>
                     )}
                   </p>
                 )}
@@ -592,9 +595,7 @@ function LabelItem({
       <div className="flex items-center gap-3 flex-1 min-w-0">
         <LabelChip label={label} size="md" />
         <div className="flex-1 min-w-0">
-          <p className="text-sm text-gray-600 truncate">
-            Tạo bởi: {label.creator.fullName}
-          </p>
+          <p className="text-sm text-gray-600 truncate">Tạo bởi: {label.creator.fullName}</p>
           <p className="text-xs text-gray-500">
             {new Date(label.createdAt).toLocaleDateString('vi-VN')}
           </p>
@@ -626,4 +627,3 @@ function LabelItem({
     </div>
   );
 }
-

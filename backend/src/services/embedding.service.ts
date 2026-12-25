@@ -75,7 +75,7 @@ class EmbeddingService {
         const embedding = response.data[0].embedding;
         if (!embedding || embedding.length !== EMBEDDING_DIMENSIONS) {
           throw new Error(
-            `OpenAI embedding length ${embedding?.length ?? 0} !== ${EMBEDDING_DIMENSIONS}`
+            `OpenAI embedding length ${embedding?.length ?? 0} !== ${EMBEDDING_DIMENSIONS}`,
           );
         }
         logger.debug(`Generated embedding for text (length: ${cleanText.length})`);
@@ -132,7 +132,9 @@ class EmbeddingService {
       }
     }
 
-    logger.info(`Generated ${results.filter((r) => r !== null).length}/${texts.length} embeddings successfully`);
+    logger.info(
+      `Generated ${results.filter((r) => r !== null).length}/${texts.length} embeddings successfully`,
+    );
     return results;
   }
 
@@ -160,11 +162,13 @@ class EmbeddingService {
         for (const emb of embeddings) {
           if (!emb || emb.length !== EMBEDDING_DIMENSIONS) {
             throw new Error(
-              `OpenAI batch embedding invalid length (expected ${EMBEDDING_DIMENSIONS})`
+              `OpenAI batch embedding invalid length (expected ${EMBEDDING_DIMENSIONS})`,
             );
           }
         }
-        logger.debug(`Generated batch embeddings: ${embeddings.length} items (starting at index ${startIndex})`);
+        logger.debug(
+          `Generated batch embeddings: ${embeddings.length} items (starting at index ${startIndex})`,
+        );
 
         const results: (number[] | null)[] = [];
         let embeddingIndex = 0;
@@ -210,11 +214,7 @@ class EmbeddingService {
   private cleanText(text: string): string {
     if (!text) return '';
 
-    return text
-      .replace(/\s+/g, ' ')
-      .replace(/\n+/g, ' ')
-      .trim()
-      .slice(0, 8000);
+    return text.replace(/\s+/g, ' ').replace(/\n+/g, ' ').trim().slice(0, 8000);
   }
 
   /**
@@ -244,4 +244,3 @@ class EmbeddingService {
 }
 
 export default new EmbeddingService();
-

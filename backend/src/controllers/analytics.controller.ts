@@ -16,7 +16,7 @@ export const getAnalytics = async (req: Request, res: Response) => {
     // Calculate date range
     const now = new Date();
     let startDate: Date;
-    
+
     switch (timeRange) {
       case 'week':
         startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
@@ -39,8 +39,8 @@ export const getAnalytics = async (req: Request, res: Response) => {
     if (currentUserRole === 'STUDENT') {
       baseWhereClause.students = {
         some: {
-          studentId: currentUserId
-        }
+          studentId: currentUserId,
+        },
       };
     } else if (currentUserRole === 'LECTURER') {
       baseWhereClause.lecturerId = currentUserId;
@@ -51,57 +51,57 @@ export const getAnalytics = async (req: Request, res: Response) => {
     const projects = await prisma.project.findMany({
       where: {
         ...baseWhereClause,
-        createdAt: { gte: startDate }
+        createdAt: { gte: startDate },
       },
       include: {
         lecturer: {
           select: {
             id: true,
-            fullName: true
-          }
+            fullName: true,
+          },
         },
         students: {
           include: {
             student: {
               select: {
                 id: true,
-                fullName: true
-              }
-            }
-          }
-        }
-      }
+                fullName: true,
+              },
+            },
+          },
+        },
+      },
     });
 
     // Tasks Analytics
     const tasks = await prisma.task.findMany({
       where: {
         project: baseWhereClause,
-        createdAt: { gte: startDate }
+        createdAt: { gte: startDate },
       },
       include: {
         assignee: {
           select: {
             id: true,
-            fullName: true
-          }
-        }
-      }
+            fullName: true,
+          },
+        },
+      },
     });
 
     // Documents Analytics
     const documents = await prisma.document.findMany({
       where: {
         project: baseWhereClause,
-        createdAt: { gte: startDate }
-      }
+        createdAt: { gte: startDate },
+      },
     });
 
     // Users Analytics
     const users = await prisma.user.findMany({
       where: {
-        createdAt: { gte: startDate }
-      }
+        createdAt: { gte: startDate },
+      },
     });
 
     // Process Projects Data
@@ -116,7 +116,7 @@ export const getAnalytics = async (req: Request, res: Response) => {
       if (project.progress > 75) range = '75-100';
       else if (project.progress > 50) range = '50-75';
       else if (project.progress > 25) range = '25-50';
-      
+
       acc[range] = (acc[range] || 0) + 1;
       return acc;
     }, {});
@@ -141,12 +141,12 @@ export const getAnalytics = async (req: Request, res: Response) => {
     }, {});
 
     const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()); // a task is on time all through its due day
-    const overdueTasks = tasks.filter(task => {
+    const overdueTasks = tasks.filter((task) => {
       if (!task.dueDate) return false;
       return new Date(task.dueDate) < startOfToday && task.status !== 'COMPLETED';
     }).length;
 
-    const completedTasks = tasks.filter(task => task.status === 'COMPLETED').length;
+    const completedTasks = tasks.filter((task) => task.status === 'COMPLETED').length;
 
     // Process Documents Data
     const documentsByStatus = documents.reduce((acc: any, doc) => {
@@ -160,10 +160,16 @@ export const getAnalytics = async (req: Request, res: Response) => {
       if (doc.mimeType.includes('pdf')) type = 'pdf';
       else if (doc.mimeType.includes('word') || doc.mimeType.includes('document')) type = 'doc';
       else if (doc.mimeType.includes('excel') || doc.mimeType.includes('spreadsheet')) type = 'xls';
-      else if (doc.mimeType.includes('powerpoint') || doc.mimeType.includes('presentation')) type = 'ppt';
+      else if (doc.mimeType.includes('powerpoint') || doc.mimeType.includes('presentation'))
+        type = 'ppt';
       else if (doc.mimeType.includes('image')) type = 'image';
-      else if (doc.mimeType.includes('zip') || doc.mimeType.includes('rar') || doc.mimeType.includes('7z')) type = 'archive';
-      
+      else if (
+        doc.mimeType.includes('zip') ||
+        doc.mimeType.includes('rar') ||
+        doc.mimeType.includes('7z')
+      )
+        type = 'archive';
+
       acc[type] = (acc[type] || 0) + 1;
       return acc;
     }, {});
@@ -177,91 +183,92 @@ export const getAnalytics = async (req: Request, res: Response) => {
       return acc;
     }, {});
 
-    const activeUsers = users.filter(user => user.isActive).length;
+    const activeUsers = users.filter((user) => user.isActive).length;
 
     // Recent Activity
     const recentProjects = projects
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
       .slice(0, 5)
-      .map(project => ({
+      .map((project) => ({
         id: project.id,
         title: project.title,
         status: project.status,
-        createdAt: project.createdAt
+        createdAt: project.createdAt,
       }));
 
     const recentTasks = tasks
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
       .slice(0, 5)
-      .map(task => ({
+      .map((task) => ({
         id: task.id,
         title: task.title,
         status: task.status,
-        createdAt: task.createdAt
+        createdAt: task.createdAt,
       }));
 
     const recentDocuments = documents
       .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
       .slice(0, 5)
-      .map(doc => ({
+      .map((doc) => ({
         id: doc.id,
         fileName: doc.fileName,
         status: doc.status,
-        createdAt: doc.createdAt
+        createdAt: doc.createdAt,
       }));
 
     // Enhanced Analytics - Additional Metrics
     const completionRate = tasks.length > 0 ? (completedTasks / tasks.length) * 100 : 0;
-    const averageProjectProgress = projects.length > 0 ? 
-      projects.reduce((sum, project) => sum + project.progress, 0) / projects.length : 0;
-    
+    const averageProjectProgress =
+      projects.length > 0
+        ? projects.reduce((sum, project) => sum + project.progress, 0) / projects.length
+        : 0;
+
     // Productivity metrics
-    const tasksCompletedThisPeriod = tasks.filter(task => 
-      task.status === 'COMPLETED' && 
-      task.updatedAt >= startDate
+    const tasksCompletedThisPeriod = tasks.filter(
+      (task) => task.status === 'COMPLETED' && task.updatedAt >= startDate,
     ).length;
-    
-    const documentsUploadedThisPeriod = documents.filter(doc => 
-      doc.createdAt >= startDate
+
+    const documentsUploadedThisPeriod = documents.filter(
+      (doc) => doc.createdAt >= startDate,
     ).length;
-    
+
     // Calculate time-based trends from actual data
     const calculateTrends = (items: any[], dateField: string, countField?: string) => {
       const trendMap = new Map<string, number>();
-      
-      items.forEach(item => {
+
+      items.forEach((item) => {
         const date = new Date(item[dateField]);
         if (isNaN(date.getTime())) return;
-        
+
         // Format date as YYYY-MM-DD
         const dateKey = date.toISOString().split('T')[0];
         trendMap.set(dateKey, (trendMap.get(dateKey) || 0) + (countField ? item[countField] : 1));
       });
-      
+
       // Convert to array and sort by date
       const trends = Array.from(trendMap.entries())
         .map(([date, count]) => ({ date, count }))
         .sort((a, b) => a.date.localeCompare(b.date));
-      
+
       return trends;
     };
 
     // Calculate trends for projects created
     const projectsCreated = calculateTrends(projects, 'createdAt');
-    
+
     // Calculate trends for tasks completed (only include tasks with completedAt date)
-    const completedTasksForTrends = tasks.filter(task => 
-      task.status === 'COMPLETED' && task.completedAt !== null
+    const completedTasksForTrends = tasks.filter(
+      (task) => task.status === 'COMPLETED' && task.completedAt !== null,
     );
     const tasksCompleted = calculateTrends(completedTasksForTrends, 'completedAt');
-    
+
     // Calculate trends for documents uploaded
     const documentsUploaded = calculateTrends(documents, 'createdAt');
-    
+
     const trends = {
       projectsCreated: projectsCreated.length > 0 ? projectsCreated : [],
       tasksCompleted: tasksCompleted.length > 0 ? tasksCompleted : [],
-      documentsUploaded: documentsUploaded.length > 0 ? documentsUploaded : []
+      documentsUploaded: documentsUploaded.length > 0 ? documentsUploaded : [],
     };
 
     // Performance indicators
@@ -270,9 +277,16 @@ export const getAnalytics = async (req: Request, res: Response) => {
       averageProjectProgress: Math.round(averageProjectProgress * 100) / 100,
       tasksCompletedThisPeriod,
       documentsUploadedThisPeriod,
-      overdueTaskRate: tasks.length > 0 ? Math.round((overdueTasks / tasks.length) * 100 * 100) / 100 : 0,
-      activeProjectRate: projects.length > 0 ? 
-        Math.round((projects.filter(p => p.status === 'IN_PROGRESS').length / projects.length) * 100 * 100) / 100 : 0
+      overdueTaskRate:
+        tasks.length > 0 ? Math.round((overdueTasks / tasks.length) * 100 * 100) / 100 : 0,
+      activeProjectRate:
+        projects.length > 0
+          ? Math.round(
+              (projects.filter((p) => p.status === 'IN_PROGRESS').length / projects.length) *
+                100 *
+                100,
+            ) / 100
+          : 0,
     };
 
     // Format response
@@ -281,54 +295,54 @@ export const getAnalytics = async (req: Request, res: Response) => {
         total: projects.length,
         byStatus: Object.entries(projectsByStatus).map(([status, count]) => ({
           status,
-          count: count as number
+          count: count as number,
         })),
         byProgress: Object.entries(projectsByProgress).map(([range, count]) => ({
           range,
-          count: count as number
+          count: count as number,
         })),
         byLecturer: Object.entries(projectsByLecturer).map(([lecturer, count]) => ({
           lecturer,
-          count: count as number
-        }))
+          count: count as number,
+        })),
       },
       tasks: {
         total: tasks.length,
         byStatus: Object.entries(tasksByStatus).map(([status, count]) => ({
           status,
-          count: count as number
+          count: count as number,
         })),
         byPriority: Object.entries(tasksByPriority).map(([priority, count]) => ({
           priority,
-          count: count as number
+          count: count as number,
         })),
         overdue: overdueTasks,
-        completed: completedTasks
+        completed: completedTasks,
       },
       documents: {
         total: documents.length,
         byStatus: Object.entries(documentsByStatus).map(([status, count]) => ({
           status,
-          count: count as number
+          count: count as number,
         })),
         byType: Object.entries(documentsByType).map(([type, count]) => ({
           type,
-          count: count as number
+          count: count as number,
         })),
-        totalSize: totalDocumentSize
+        totalSize: totalDocumentSize,
       },
       users: {
         total: users.length,
         byRole: Object.entries(usersByRole).map(([role, count]) => ({
           role,
-          count: count as number
+          count: count as number,
         })),
-        active: activeUsers
+        active: activeUsers,
       },
       activity: {
         recentProjects,
         recentTasks,
-        recentDocuments
+        recentDocuments,
       },
       // Enhanced Analytics
       performance: performanceIndicators,
@@ -336,19 +350,18 @@ export const getAnalytics = async (req: Request, res: Response) => {
       timeRange: {
         start: startDate.toISOString(),
         end: now.toISOString(),
-        period: timeRange
-      }
+        period: timeRange,
+      },
     };
 
     res.json({
       message: 'Analytics data retrieved successfully',
-      ...analyticsData
+      ...analyticsData,
     });
-
   } catch (error) {
     console.error('Get analytics error:', error);
-    res.status(500).json({ 
-      error: 'Failed to retrieve analytics data' 
+    res.status(500).json({
+      error: 'Failed to retrieve analytics data',
     });
   }
 };
@@ -363,12 +376,14 @@ export const getDetailedAnalytics = async (req: Request, res: Response) => {
     const currentUserRole = req.user!.role;
 
     // Parse date range
-    const start = startDate ? new Date(startDate as string) : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
+    const start = startDate
+      ? new Date(startDate as string)
+      : new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
     const end = endDate ? new Date(endDate as string) : new Date();
 
     // Build filters
     let filters: any = {
-      createdAt: { gte: start, lte: end }
+      createdAt: { gte: start, lte: end },
     };
 
     if (projectId) {
@@ -378,7 +393,7 @@ export const getDetailedAnalytics = async (req: Request, res: Response) => {
     // Role-based access
     if (currentUserRole === 'STUDENT') {
       filters.students = {
-        some: { studentId: currentUserId }
+        some: { studentId: currentUserId },
       };
     } else if (currentUserRole === 'LECTURER') {
       filters.lecturerId = currentUserId;
@@ -391,20 +406,20 @@ export const getDetailedAnalytics = async (req: Request, res: Response) => {
         lecturer: { select: { id: true, fullName: true } },
         students: {
           include: {
-            student: { select: { id: true, fullName: true } }
-          }
+            student: { select: { id: true, fullName: true } },
+          },
         },
         tasks: {
           include: {
-            assignee: { select: { id: true, fullName: true } }
-          }
+            assignee: { select: { id: true, fullName: true } },
+          },
         },
-        documents: true
-      }
+        documents: true,
+      },
     });
 
     // Calculate detailed metrics
-    const projectMetrics = projects.map(project => ({
+    const projectMetrics = projects.map((project) => ({
       id: project.id,
       title: project.title,
       status: project.status,
@@ -414,37 +429,47 @@ export const getDetailedAnalytics = async (req: Request, res: Response) => {
       lecturer: project.lecturer,
       studentCount: project.students.length,
       taskCount: project.tasks.length,
-      completedTasks: project.tasks.filter(t => t.status === 'COMPLETED').length,
-      overdueTasks: project.tasks.filter(t => 
-        t.dueDate && new Date(t.dueDate) < new Date(new Date().setHours(0, 0, 0, 0)) && t.status !== 'COMPLETED'
+      completedTasks: project.tasks.filter((t) => t.status === 'COMPLETED').length,
+      overdueTasks: project.tasks.filter(
+        (t) =>
+          t.dueDate &&
+          new Date(t.dueDate) < new Date(new Date().setHours(0, 0, 0, 0)) &&
+          t.status !== 'COMPLETED',
       ).length,
       documentCount: project.documents.length,
       totalDocumentSize: project.documents.reduce((sum, doc) => sum + doc.fileSize, 0),
-      completionRate: project.tasks.length > 0 ? 
-        Math.round((project.tasks.filter(t => t.status === 'COMPLETED').length / project.tasks.length) * 100 * 100) / 100 : 0
+      completionRate:
+        project.tasks.length > 0
+          ? Math.round(
+              (project.tasks.filter((t) => t.status === 'COMPLETED').length /
+                project.tasks.length) *
+                100 *
+                100,
+            ) / 100
+          : 0,
     }));
 
     // User productivity metrics
     const userProductivity = await prisma.user.findMany({
       where: {
         ...(userId ? { id: userId as string } : {}),
-        ...(currentUserRole === 'STUDENT' ? { id: currentUserId } : {})
+        ...(currentUserRole === 'STUDENT' ? { id: currentUserId } : {}),
       },
       include: {
         tasks: {
           where: {
-            updatedAt: { gte: start, lte: end }
-          }
+            updatedAt: { gte: start, lte: end },
+          },
         },
         documents: {
           where: {
-            createdAt: { gte: start, lte: end }
-          }
-        }
-      }
+            createdAt: { gte: start, lte: end },
+          },
+        },
+      },
     });
 
-    const productivityMetrics = userProductivity.map(user => ({
+    const productivityMetrics = userProductivity.map((user) => ({
       id: user.id,
       fullName: user.fullName,
       role: user.role,
@@ -452,8 +477,14 @@ export const getDetailedAnalytics = async (req: Request, res: Response) => {
       tasksAssigned: user.tasks.length,
       documentsUploaded: user.documents.length,
       totalDocumentSize: user.documents.reduce((sum: number, doc: any) => sum + doc.fileSize, 0),
-      productivityScore: user.tasks.length > 0 ? 
-        Math.round((user.tasks.filter((t: any) => t.status === 'COMPLETED').length / user.tasks.length) * 100 * 100) / 100 : 0
+      productivityScore:
+        user.tasks.length > 0
+          ? Math.round(
+              (user.tasks.filter((t: any) => t.status === 'COMPLETED').length / user.tasks.length) *
+                100 *
+                100,
+            ) / 100
+          : 0,
     }));
 
     res.json({
@@ -463,22 +494,25 @@ export const getDetailedAnalytics = async (req: Request, res: Response) => {
         productivityMetrics,
         timeRange: {
           start: start.toISOString(),
-          end: end.toISOString()
+          end: end.toISOString(),
         },
         summary: {
           totalProjects: projects.length,
           totalTasks: projects.reduce((sum, p) => sum + p.tasks.length, 0),
           totalDocuments: projects.reduce((sum, p) => sum + p.documents.length, 0),
-          averageProgress: projects.length > 0 ? 
-            Math.round(projects.reduce((sum, p) => sum + p.progress, 0) / projects.length * 100) / 100 : 0
-        }
-      }
+          averageProgress:
+            projects.length > 0
+              ? Math.round(
+                  (projects.reduce((sum, p) => sum + p.progress, 0) / projects.length) * 100,
+                ) / 100
+              : 0,
+        },
+      },
     });
-
   } catch (error) {
     console.error('Get detailed analytics error:', error);
-    res.status(500).json({ 
-      error: 'Failed to retrieve detailed analytics data' 
+    res.status(500).json({
+      error: 'Failed to retrieve detailed analytics data',
     });
   }
 };
@@ -495,7 +529,7 @@ export const getUserActivity = async (req: Request, res: Response) => {
     // Calculate date range
     const now = new Date();
     let startDate: Date;
-    
+
     switch (timeRange) {
       case 'week':
         startDate = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
@@ -520,11 +554,12 @@ export const getUserActivity = async (req: Request, res: Response) => {
         OR: [
           { userId: currentUserId },
           {
-            project: currentUserRole === 'LECTURER'
-              ? { lecturerId: currentUserId }
-              : { students: { some: { studentId: currentUserId } } }
-          }
-        ]
+            project:
+              currentUserRole === 'LECTURER'
+                ? { lecturerId: currentUserId }
+                : { students: { some: { studentId: currentUserId } } },
+          },
+        ],
       };
     }
 
@@ -551,27 +586,26 @@ export const getUserActivity = async (req: Request, res: Response) => {
         projectId: activity.projectId,
         projectName: activity.project?.title,
         createdAt: activity.createdAt.toISOString(),
-        metadata: activity.metadata
+        metadata: activity.metadata,
       })),
       userStats: {
         totalTasks: userStats.activityCounts.TASK_CREATED || 0,
         completedTasks: userStats.activityCounts.TASK_COMPLETED || 0,
         uploadedDocuments: userStats.activityCounts.DOCUMENT_UPLOADED || 0,
         commentsAdded: userStats.activityCounts.COMMENT_ADDED || 0,
-        projectsInvolved: userStats.projectsInvolved
+        projectsInvolved: userStats.projectsInvolved,
       },
       activityByDay: activityByDay.activitiesByDay,
       topActiveUsers: topActiveUsers.map((user: any) => ({
         userId: user.userId,
         userName: user.userName,
-        activityCount: user.activityCount
-      }))
+        activityCount: user.activityCount,
+      })),
     });
-
   } catch (error) {
     console.error('Get user activity error:', error);
-    res.status(500).json({ 
-      error: 'Failed to retrieve user activity data' 
+    res.status(500).json({
+      error: 'Failed to retrieve user activity data',
     });
   }
 };

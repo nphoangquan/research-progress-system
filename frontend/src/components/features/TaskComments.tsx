@@ -93,19 +93,25 @@ export default function TaskComments({ taskId, comments, currentUserId }: TaskCo
     addCommentMutation.mutate(newComment.trim());
   }, [newComment, addCommentMutation]);
 
-  const handleDeleteComment = useCallback((commentId: string) => {
-    if (window.confirm('Bạn có chắc chắn muốn xóa bình luận này?')) {
-      deleteCommentMutation.mutate(commentId);
-    }
-  }, [deleteCommentMutation]);
+  const handleDeleteComment = useCallback(
+    (commentId: string) => {
+      if (window.confirm('Bạn có chắc chắn muốn xóa bình luận này?')) {
+        deleteCommentMutation.mutate(commentId);
+      }
+    },
+    [deleteCommentMutation],
+  );
 
-  const handleKeyDown = useCallback((e: KeyboardEvent<HTMLTextAreaElement>) => {
-    // Submit on Ctrl+Enter or Cmd+Enter
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-      e.preventDefault();
-      handleAddComment();
-    }
-  }, [handleAddComment]);
+  const handleKeyDown = useCallback(
+    (e: KeyboardEvent<HTMLTextAreaElement>) => {
+      // Submit on Ctrl+Enter or Cmd+Enter
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        handleAddComment();
+      }
+    },
+    [handleAddComment],
+  );
 
   return (
     <div>
@@ -113,7 +119,7 @@ export default function TaskComments({ taskId, comments, currentUserId }: TaskCo
         <MessageSquare className="w-4 h-4 mr-2" />
         Bình luận ({comments?.length || 0})
       </h3>
-      
+
       {/* Add Comment */}
       <div className="mb-6">
         <div className="flex space-x-3">
@@ -129,19 +135,23 @@ export default function TaskComments({ taskId, comments, currentUserId }: TaskCo
               maxLength={MAX_COMMENT_LENGTH}
             />
             <div className="flex justify-between items-center mt-1">
-              <span className={`text-xs ${newComment.length > MAX_COMMENT_LENGTH * 0.9 ? 'text-yellow-600' : 'text-gray-500'}`}>
+              <span
+                className={`text-xs ${newComment.length > MAX_COMMENT_LENGTH * 0.9 ? 'text-yellow-600' : 'text-gray-500'}`}
+              >
                 {newComment.length} / {MAX_COMMENT_LENGTH} ký tự
               </span>
               {newComment.length > MAX_COMMENT_LENGTH * 0.9 && (
-                <span className="text-xs text-yellow-600">
-                  Sắp đạt giới hạn
-                </span>
+                <span className="text-xs text-yellow-600">Sắp đạt giới hạn</span>
               )}
             </div>
           </div>
           <button
             onClick={handleAddComment}
-            disabled={!newComment.trim() || addCommentMutation.isPending || newComment.length > MAX_COMMENT_LENGTH}
+            disabled={
+              !newComment.trim() ||
+              addCommentMutation.isPending ||
+              newComment.length > MAX_COMMENT_LENGTH
+            }
             className="btn-primary self-start"
           >
             <Send className="w-4 h-4" />
@@ -156,12 +166,8 @@ export default function TaskComments({ taskId, comments, currentUserId }: TaskCo
             <div className="flex items-start justify-between">
               <div className="flex-1">
                 <div className="flex items-center space-x-2 mb-2">
-                  <span className="font-medium text-gray-900">
-                    {comment.author.fullName}
-                  </span>
-                  <span className="text-sm text-gray-500">
-                    {formatDateTime(comment.createdAt)}
-                  </span>
+                  <span className="font-medium text-gray-900">{comment.author.fullName}</span>
+                  <span className="text-sm text-gray-500">{formatDateTime(comment.createdAt)}</span>
                 </div>
                 <p className="text-gray-700">{comment.content}</p>
               </div>
@@ -179,7 +185,7 @@ export default function TaskComments({ taskId, comments, currentUserId }: TaskCo
             </div>
           </div>
         ))}
-        
+
         {(!comments || comments.length === 0) && (
           <p className="text-gray-500 text-center py-4">
             Chưa có bình luận nào. Hãy là người đầu tiên bình luận!
@@ -189,4 +195,3 @@ export default function TaskComments({ taskId, comments, currentUserId }: TaskCo
     </div>
   );
 }
-

@@ -24,7 +24,7 @@ export default function BulkImportUsersModal({ isOpen, onClose }: BulkImportUser
   const modalRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const queryClient = useQueryClient();
-  
+
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [requireEmailVerification, setRequireEmailVerification] = useState(false);
   const [importResult, setImportResult] = useState<ImportResult | null>(null);
@@ -139,9 +139,17 @@ export default function BulkImportUsersModal({ isOpen, onClose }: BulkImportUser
               <div className="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg">
                 <h3 className="font-medium text-blue-900 mb-2">Hướng dẫn:</h3>
                 <ul className="text-sm text-blue-800 space-y-1 list-disc list-inside">
-                  <li>File CSV phải có header với các cột: <strong>Họ tên</strong>, <strong>Email</strong>, <strong>Vai trò</strong></li>
-                  <li>Các cột tùy chọn: <strong>Mã sinh viên</strong>, <strong>Mật khẩu</strong></li>
-                  <li>Vai trò phải là: <strong>ADMIN</strong>, <strong>LECTURER</strong> hoặc <strong>STUDENT</strong></li>
+                  <li>
+                    File CSV phải có header với các cột: <strong>Họ tên</strong>,{' '}
+                    <strong>Email</strong>, <strong>Vai trò</strong>
+                  </li>
+                  <li>
+                    Các cột tùy chọn: <strong>Mã sinh viên</strong>, <strong>Mật khẩu</strong>
+                  </li>
+                  <li>
+                    Vai trò phải là: <strong>ADMIN</strong>, <strong>LECTURER</strong> hoặc{' '}
+                    <strong>STUDENT</strong>
+                  </li>
                   <li>Nếu không cung cấp mật khẩu, hệ thống sẽ tự động tạo mật khẩu ngẫu nhiên</li>
                   <li>Email và Mã sinh viên phải là duy nhất trong hệ thống</li>
                 </ul>
@@ -175,7 +183,9 @@ export default function BulkImportUsersModal({ isOpen, onClose }: BulkImportUser
                 {selectedFile && (
                   <div className="mt-2 flex items-center gap-2 text-sm text-gray-600">
                     <FileText className="w-4 h-4" />
-                    <span>{selectedFile.name} ({(selectedFile.size / 1024).toFixed(2)} KB)</span>
+                    <span>
+                      {selectedFile.name} ({(selectedFile.size / 1024).toFixed(2)} KB)
+                    </span>
                   </div>
                 )}
               </div>
@@ -199,11 +209,13 @@ export default function BulkImportUsersModal({ isOpen, onClose }: BulkImportUser
             <>
               {/* Import Results */}
               <div className="mb-6">
-                <div className={`p-4 rounded-lg mb-4 ${
-                  importResult.summary.failed === 0
-                    ? 'bg-green-50 border border-green-200'
-                    : 'bg-yellow-50 border border-yellow-200'
-                }`}>
+                <div
+                  className={`p-4 rounded-lg mb-4 ${
+                    importResult.summary.failed === 0
+                      ? 'bg-green-50 border border-green-200'
+                      : 'bg-yellow-50 border border-yellow-200'
+                  }`}
+                >
                   <div className="flex items-center gap-2 mb-2">
                     {importResult.summary.failed === 0 ? (
                       <CheckCircle className="w-5 h-5 text-green-600" />
@@ -217,7 +229,8 @@ export default function BulkImportUsersModal({ isOpen, onClose }: BulkImportUser
                     </h3>
                   </div>
                   <p className="text-sm text-gray-700">
-                    Tổng: {importResult.summary.total} | Thành công: {importResult.summary.success} | Thất bại: {importResult.summary.failed}
+                    Tổng: {importResult.summary.total} | Thành công: {importResult.summary.success}{' '}
+                    | Thất bại: {importResult.summary.failed}
                   </p>
                 </div>
 
@@ -231,9 +244,15 @@ export default function BulkImportUsersModal({ isOpen, onClose }: BulkImportUser
                       <table className="w-full text-sm">
                         <thead className="bg-gray-50 sticky top-0">
                           <tr>
-                            <th className="px-3 py-2 text-left text-xs font-medium text-gray-500">Dòng</th>
-                            <th className="px-3 py-2 text-left text-xs font-medium text-gray-500">Email</th>
-                            <th className="px-3 py-2 text-left text-xs font-medium text-gray-500">Lỗi</th>
+                            <th className="px-3 py-2 text-left text-xs font-medium text-gray-500">
+                              Dòng
+                            </th>
+                            <th className="px-3 py-2 text-left text-xs font-medium text-gray-500">
+                              Email
+                            </th>
+                            <th className="px-3 py-2 text-left text-xs font-medium text-gray-500">
+                              Lỗi
+                            </th>
                           </tr>
                         </thead>
                         <tbody className="bg-white divide-y divide-gray-200">
@@ -260,9 +279,15 @@ export default function BulkImportUsersModal({ isOpen, onClose }: BulkImportUser
                       <table className="w-full text-sm">
                         <thead className="bg-gray-50 sticky top-0">
                           <tr>
-                            <th className="px-3 py-2 text-left text-xs font-medium text-gray-500">Dòng</th>
-                            <th className="px-3 py-2 text-left text-xs font-medium text-gray-500">Email</th>
-                            <th className="px-3 py-2 text-left text-xs font-medium text-gray-500">Họ tên</th>
+                            <th className="px-3 py-2 text-left text-xs font-medium text-gray-500">
+                              Dòng
+                            </th>
+                            <th className="px-3 py-2 text-left text-xs font-medium text-gray-500">
+                              Email
+                            </th>
+                            <th className="px-3 py-2 text-left text-xs font-medium text-gray-500">
+                              Họ tên
+                            </th>
                           </tr>
                         </thead>
                         <tbody className="bg-white divide-y divide-gray-200">
@@ -327,4 +352,3 @@ export default function BulkImportUsersModal({ isOpen, onClose }: BulkImportUser
     </div>
   );
 }
-

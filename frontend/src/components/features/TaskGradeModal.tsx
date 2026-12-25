@@ -19,7 +19,7 @@ export default function TaskGradeModal({
   onClose,
   taskId,
   grade,
-  onSuccess
+  onSuccess,
 }: TaskGradeModalProps) {
   const [score, setScore] = useState<string>('');
   const [feedback, setFeedback] = useState<string>('');
@@ -38,7 +38,7 @@ export default function TaskGradeModal({
     mutationFn: async () => {
       const payload = {
         score: Number(score),
-        feedback: feedback.trim() || undefined
+        feedback: feedback.trim() || undefined,
       };
 
       if (grade) {
@@ -56,7 +56,7 @@ export default function TaskGradeModal({
     },
     onError: (error: any) => {
       toast.error(getErrorMessage(error, 'Không thể lưu điểm nhiệm vụ'));
-    }
+    },
   });
 
   if (!open) return null;
@@ -76,12 +76,7 @@ export default function TaskGradeModal({
               {grade ? 'Chỉnh sửa điểm nhiệm vụ' : 'Chấm điểm nhiệm vụ'}
             </h3>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="btn-ghost p-2"
-            aria-label="Đóng"
-          >
+          <button type="button" onClick={onClose} className="btn-ghost p-2" aria-label="Đóng">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -126,11 +121,7 @@ export default function TaskGradeModal({
             <button type="button" onClick={onClose} className="btn-secondary">
               Hủy
             </button>
-            <button
-              type="submit"
-              disabled={gradeMutation.isPending}
-              className="btn-primary"
-            >
+            <button type="submit" disabled={gradeMutation.isPending} className="btn-primary">
               {gradeMutation.isPending ? 'Đang lưu...' : grade ? 'Cập nhật điểm' : 'Chấm điểm'}
             </button>
           </div>
@@ -139,4 +130,3 @@ export default function TaskGradeModal({
     </div>
   );
 }
-

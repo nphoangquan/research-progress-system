@@ -15,56 +15,64 @@ export default function AvatarUpload({
   currentAvatarUrl,
   onAvatarChange,
   isUploading = false,
-  className = ""
+  className = '',
 }: AvatarUploadProps) {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [isDragOver, setIsDragOver] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { data: storageSettings, isLoading: isLoadingSettings } = useStorageSettings();
 
-  const handleFileSelect = useCallback((file: File) => {
-    if (!storageSettings) {
-      toast.error('Đang tải cài đặt, vui lòng thử lại sau');
-      return;
-    }
+  const handleFileSelect = useCallback(
+    (file: File) => {
+      if (!storageSettings) {
+        toast.error('Đang tải cài đặt, vui lòng thử lại sau');
+        return;
+      }
 
-    // Check file type
-    if (!storageSettings.allowedAvatarTypes.includes(file.type)) {
-      const allowedTypesList = storageSettings.allowedAvatarTypes
-        .map(type => {
-          if (type.includes('jpeg')) return 'JPEG';
-          if (type.includes('png')) return 'PNG';
-          if (type.includes('gif')) return 'GIF';
-          if (type.includes('webp')) return 'WEBP';
-          return null;
-        })
-        .filter(Boolean)
-        .join(', ');
-      
-      toast.error(`Loại ảnh không được phép. Chỉ cho phép: ${allowedTypesList || 'các loại ảnh đã cấu hình'}`);
-      return;
-    }
+      // Check file type
+      if (!storageSettings.allowedAvatarTypes.includes(file.type)) {
+        const allowedTypesList = storageSettings.allowedAvatarTypes
+          .map((type) => {
+            if (type.includes('jpeg')) return 'JPEG';
+            if (type.includes('png')) return 'PNG';
+            if (type.includes('gif')) return 'GIF';
+            if (type.includes('webp')) return 'WEBP';
+            return null;
+          })
+          .filter(Boolean)
+          .join(', ');
 
-    // Check file size
-    const maxSizeMB = Math.round(storageSettings.maxAvatarSize / (1024 * 1024));
-    if (file.size > storageSettings.maxAvatarSize) {
-      toast.error(`Kích thước ảnh phải nhỏ hơn ${maxSizeMB}MB`);
-      return;
-    }
+        toast.error(
+          `Loại ảnh không được phép. Chỉ cho phép: ${allowedTypesList || 'các loại ảnh đã cấu hình'}`,
+        );
+        return;
+      }
 
-    const url = URL.createObjectURL(file);
-    setPreviewUrl(url);
-    onAvatarChange(file);
-  }, [onAvatarChange, storageSettings]);
+      // Check file size
+      const maxSizeMB = Math.round(storageSettings.maxAvatarSize / (1024 * 1024));
+      if (file.size > storageSettings.maxAvatarSize) {
+        toast.error(`Kích thước ảnh phải nhỏ hơn ${maxSizeMB}MB`);
+        return;
+      }
 
-  const handleDrop = useCallback((e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragOver(false);
+      const url = URL.createObjectURL(file);
+      setPreviewUrl(url);
+      onAvatarChange(file);
+    },
+    [onAvatarChange, storageSettings],
+  );
 
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      handleFileSelect(e.dataTransfer.files[0]);
-    }
-  }, [handleFileSelect]);
+  const handleDrop = useCallback(
+    (e: DragEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      setIsDragOver(false);
+
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleFileSelect(e.dataTransfer.files[0]);
+      }
+    },
+    [handleFileSelect],
+  );
 
   const handleDragOver = useCallback((e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -115,11 +123,7 @@ export default function AvatarUpload({
         {/* Avatar Image or Placeholder */}
         <div className="w-full h-full rounded-full overflow-hidden bg-primary-100 flex items-center justify-center">
           {displayUrl ? (
-            <img
-              src={displayUrl}
-              alt="Ảnh hồ sơ"
-              className="w-full h-full object-cover"
-            />
+            <img src={displayUrl} alt="Ảnh hồ sơ" className="w-full h-full object-cover" />
           ) : (
             <Camera className="w-12 h-12 text-primary-600" />
           )}
@@ -192,9 +196,9 @@ export default function AvatarUpload({
             'Đang tải thông tin...'
           ) : storageSettings ? (
             <>
-              Tối đa {Math.round(storageSettings.maxAvatarSize / (1024 * 1024))}MB • {' '}
+              Tối đa {Math.round(storageSettings.maxAvatarSize / (1024 * 1024))}MB •{' '}
               {storageSettings.allowedAvatarTypes
-                .map(type => {
+                .map((type) => {
                   if (type.includes('jpeg')) return 'JPEG';
                   if (type.includes('png')) return 'PNG';
                   if (type.includes('gif')) return 'GIF';

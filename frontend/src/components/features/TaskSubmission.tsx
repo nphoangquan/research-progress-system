@@ -7,14 +7,7 @@ import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/errorUtils';
 import { getDueDateEnd } from '../../utils/taskUtils';
 import { useStorageSettings } from '../../hooks/useStorageSettings';
-import { 
-  Upload, 
-  FileText, 
-  Send, 
-  X,
-  CheckCircle,
-  AlertTriangle
-} from 'lucide-react';
+import { Upload, FileText, Send, X, CheckCircle, AlertTriangle } from 'lucide-react';
 
 interface TaskSubmissionProps {
   taskId: string;
@@ -25,7 +18,12 @@ interface TaskSubmissionProps {
 
 const MAX_FILES = 10; // Same limit as POST /tasks/submit
 
-export default function TaskSubmission({ taskId, onSubmissionSuccess, taskDueDate, sentBack }: TaskSubmissionProps) {
+export default function TaskSubmission({
+  taskId,
+  onSubmissionSuccess,
+  taskDueDate,
+  sentBack,
+}: TaskSubmissionProps) {
   const isOverdue = Boolean(!sentBack && taskDueDate && getDueDateEnd(taskDueDate) < new Date());
   const [submissionContent, setSubmissionContent] = useState('');
   const [submissionFiles, setSubmissionFiles] = useState<File[]>([]);
@@ -39,7 +37,7 @@ export default function TaskSubmission({ taskId, onSubmissionSuccess, taskDueDat
       const formData = new FormData();
       formData.append('content', data.content);
       formData.append('taskId', taskId);
-      
+
       // Add files
       data.files.forEach((file) => {
         formData.append(`files`, file);
@@ -65,85 +63,92 @@ export default function TaskSubmission({ taskId, onSubmissionSuccess, taskDueDat
     },
   });
 
-  const validateFile = useCallback((file: File): string | null => {
-    if (!storageSettings) {
-      return 'Đang tải cài đặt, vui lòng thử lại sau';
-    }
+  const validateFile = useCallback(
+    (file: File): string | null => {
+      if (!storageSettings) {
+        return 'Đang tải cài đặt, vui lòng thử lại sau';
+      }
 
-    // Check file size
-    const maxSizeMB = Math.round(storageSettings.maxFileSize / (1024 * 1024));
-    if (file.size > storageSettings.maxFileSize) {
-      return `Tệp "${file.name}" quá lớn (tối đa ${maxSizeMB}MB)`;
-    }
-    
-    // Check file type
-    if (file.type && !storageSettings.allowedFileTypes.includes(file.type)) {
-      // Allow files without type (some systems don't set MIME type)
-      // But warn if it's a known dangerous type
-      const extension = file.name.split('.').pop()?.toLowerCase();
-      const dangerousExtensions = ['exe', 'bat', 'cmd', 'com', 'pif', 'scr', 'vbs', 'js'];
-      if (extension && dangerousExtensions.includes(extension)) {
-        return `Loại tệp "${file.name}" không được phép vì lý do bảo mật`;
+      // Check file size
+      const maxSizeMB = Math.round(storageSettings.maxFileSize / (1024 * 1024));
+      if (file.size > storageSettings.maxFileSize) {
+        return `Tệp "${file.name}" quá lớn (tối đa ${maxSizeMB}MB)`;
       }
-      
-      // Show allowed types in error message
-      const allowedTypesList = storageSettings.allowedFileTypes
-        .map(type => {
-          if (type.startsWith('image/')) return 'ảnh';
-          if (type.includes('pdf')) return 'PDF';
-          if (type.includes('word') || type.includes('msword')) return 'DOC/DOCX';
-          if (type.includes('excel') || type.includes('spreadsheet')) return 'Excel';
-          if (type.includes('powerpoint') || type.includes('presentation')) return 'PPT/PPTX';
-          if (type.includes('zip') || type.includes('rar') || type.includes('7z')) return 'tệp nén';
-          if (type.includes('text/plain')) return 'TXT';
-          return null;
-        })
-        .filter(Boolean)
-        .join(', ');
-      
-      return `Loại tệp "${file.name}" không được phép. Chỉ cho phép: ${allowedTypesList || 'các loại tệp đã cấu hình'}`;
-    }
-    
-    return null;
-  }, [storageSettings]);
 
-  const handleFileUpload = useCallback((files: FileList | null) => {
-    if (!files) return;
-    
-    const newFiles = Array.from(files);
-    
-    // Check total file count
-    if (submissionFiles.length + newFiles.length > MAX_FILES) {
-      toast.error(`Bạn chỉ có thể tải lên tối đa ${MAX_FILES} tệp`);
-      return;
-    }
-    
-    // Validate each file
-    const validFiles: File[] = [];
-    const errors: string[] = [];
-    
-    newFiles.forEach((file) => {
-      const error = validateFile(file);
-      if (error) {
-        errors.push(error);
-      } else {
-        validFiles.push(file);
+      // Check file type
+      if (file.type && !storageSettings.allowedFileTypes.includes(file.type)) {
+        // Allow files without type (some systems don't set MIME type)
+        // But warn if it's a known dangerous type
+        const extension = file.name.split('.').pop()?.toLowerCase();
+        const dangerousExtensions = ['exe', 'bat', 'cmd', 'com', 'pif', 'scr', 'vbs', 'js'];
+        if (extension && dangerousExtensions.includes(extension)) {
+          return `Loại tệp "${file.name}" không được phép vì lý do bảo mật`;
+        }
+
+        // Show allowed types in error message
+        const allowedTypesList = storageSettings.allowedFileTypes
+          .map((type) => {
+            if (type.startsWith('image/')) return 'ảnh';
+            if (type.includes('pdf')) return 'PDF';
+            if (type.includes('word') || type.includes('msword')) return 'DOC/DOCX';
+            if (type.includes('excel') || type.includes('spreadsheet')) return 'Excel';
+            if (type.includes('powerpoint') || type.includes('presentation')) return 'PPT/PPTX';
+            if (type.includes('zip') || type.includes('rar') || type.includes('7z'))
+              return 'tệp nén';
+            if (type.includes('text/plain')) return 'TXT';
+            return null;
+          })
+          .filter(Boolean)
+          .join(', ');
+
+        return `Loại tệp "${file.name}" không được phép. Chỉ cho phép: ${allowedTypesList || 'các loại tệp đã cấu hình'}`;
       }
-    });
-    
-    // Show errors if any
-    if (errors.length > 0) {
-      errors.forEach(error => toast.error(error));
-    }
-    
-    // Add valid files
-    if (validFiles.length > 0) {
-      setSubmissionFiles(prev => [...prev, ...validFiles]);
-      if (validFiles.length < newFiles.length) {
-        toast.error(`${newFiles.length - validFiles.length} tệp đã bị bỏ qua do không hợp lệ`);
+
+      return null;
+    },
+    [storageSettings],
+  );
+
+  const handleFileUpload = useCallback(
+    (files: FileList | null) => {
+      if (!files) return;
+
+      const newFiles = Array.from(files);
+
+      // Check total file count
+      if (submissionFiles.length + newFiles.length > MAX_FILES) {
+        toast.error(`Bạn chỉ có thể tải lên tối đa ${MAX_FILES} tệp`);
+        return;
       }
-    }
-  }, [submissionFiles.length, validateFile]);
+
+      // Validate each file
+      const validFiles: File[] = [];
+      const errors: string[] = [];
+
+      newFiles.forEach((file) => {
+        const error = validateFile(file);
+        if (error) {
+          errors.push(error);
+        } else {
+          validFiles.push(file);
+        }
+      });
+
+      // Show errors if any
+      if (errors.length > 0) {
+        errors.forEach((error) => toast.error(error));
+      }
+
+      // Add valid files
+      if (validFiles.length > 0) {
+        setSubmissionFiles((prev) => [...prev, ...validFiles]);
+        if (validFiles.length < newFiles.length) {
+          toast.error(`${newFiles.length - validFiles.length} tệp đã bị bỏ qua do không hợp lệ`);
+        }
+      }
+    },
+    [submissionFiles.length, validateFile],
+  );
 
   const handleDrag = useCallback((e: DragEvent) => {
     e.preventDefault();
@@ -155,18 +160,21 @@ export default function TaskSubmission({ taskId, onSubmissionSuccess, taskDueDat
     }
   }, []);
 
-  const handleDrop = useCallback((e: DragEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-    setDragActive(false);
-    
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      handleFileUpload(e.dataTransfer.files);
-    }
-  }, [handleFileUpload]);
+  const handleDrop = useCallback(
+    (e: DragEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      setDragActive(false);
+
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+        handleFileUpload(e.dataTransfer.files);
+      }
+    },
+    [handleFileUpload],
+  );
 
   const removeFile = useCallback((index: number) => {
-    setSubmissionFiles(prev => prev.filter((_, i) => i !== index));
+    setSubmissionFiles((prev) => prev.filter((_, i) => i !== index));
   }, []);
 
   const handleSubmit = useCallback(() => {
@@ -182,7 +190,7 @@ export default function TaskSubmission({ taskId, onSubmissionSuccess, taskDueDat
     }
 
     // Final validation of files before submit
-    const invalidFiles = submissionFiles.filter(file => validateFile(file) !== null);
+    const invalidFiles = submissionFiles.filter((file) => validateFile(file) !== null);
     if (invalidFiles.length > 0) {
       toast.error('Một số tệp không hợp lệ. Vui lòng xóa chúng trước khi nộp.');
       return;
@@ -205,46 +213,46 @@ export default function TaskSubmission({ taskId, onSubmissionSuccess, taskDueDat
   return (
     <div className="space-y-6">
       {/* Due Date Warning */}
-      {taskDueDate && !sentBack && (() => {
-        const dueDate = getDueDateEnd(taskDueDate);
-        const now = new Date();
-        
-        if (isOverdue) {
-          return (
-            <div className="bg-red-50 border border-red-200 rounded-lg p-4">
-              <div className="flex items-center space-x-2 mb-2">
-                <AlertTriangle className="w-5 h-5 text-red-600" />
-                <h4 className="text-sm font-medium text-red-900">Hạn nộp bài đã qua</h4>
+      {taskDueDate &&
+        !sentBack &&
+        (() => {
+          const dueDate = getDueDateEnd(taskDueDate);
+          const now = new Date();
+
+          if (isOverdue) {
+            return (
+              <div className="bg-red-50 border border-red-200 rounded-lg p-4">
+                <div className="flex items-center space-x-2 mb-2">
+                  <AlertTriangle className="w-5 h-5 text-red-600" />
+                  <h4 className="text-sm font-medium text-red-900">Hạn nộp bài đã qua</h4>
+                </div>
+                <div className="text-sm text-red-800">
+                  Hạn nộp bài là: {dueDate.toLocaleString('vi-VN')}
+                </div>
+                <div className="text-sm text-red-800 mt-1">Bạn không thể nộp nhiệm vụ này nữa.</div>
               </div>
-              <div className="text-sm text-red-800">
-                Hạn nộp bài là: {dueDate.toLocaleString('vi-VN')}
+            );
+          }
+
+          const timeLeft = dueDate.getTime() - now.getTime();
+          const daysLeft = Math.ceil(timeLeft / (1000 * 60 * 60 * 24));
+
+          if (daysLeft <= 3) {
+            return (
+              <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                <div className="flex items-center space-x-2 mb-2">
+                  <AlertTriangle className="w-5 h-5 text-yellow-600" />
+                  <h4 className="text-sm font-medium text-yellow-900">Sắp đến hạn</h4>
+                </div>
+                <div className="text-sm text-yellow-800">
+                  Hạn nộp bài: {dueDate.toLocaleString('vi-VN')} (còn {daysLeft} ngày)
+                </div>
               </div>
-              <div className="text-sm text-red-800 mt-1">
-                Bạn không thể nộp nhiệm vụ này nữa.
-              </div>
-            </div>
-          );
-        }
-        
-        const timeLeft = dueDate.getTime() - now.getTime();
-        const daysLeft = Math.ceil(timeLeft / (1000 * 60 * 60 * 24));
-        
-        if (daysLeft <= 3) {
-          return (
-            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
-              <div className="flex items-center space-x-2 mb-2">
-                <AlertTriangle className="w-5 h-5 text-yellow-600" />
-                <h4 className="text-sm font-medium text-yellow-900">Sắp đến hạn</h4>
-              </div>
-              <div className="text-sm text-yellow-800">
-                Hạn nộp bài: {dueDate.toLocaleString('vi-VN')} (còn {daysLeft} ngày)
-              </div>
-            </div>
-          );
-        }
-        
-        return null;
-      })()}
+            );
+          }
+
+          return null;
+        })()}
 
       {/* Submission Content */}
       <div className="card">
@@ -282,8 +290,8 @@ export default function TaskSubmission({ taskId, onSubmissionSuccess, taskDueDat
           {/* Upload Area */}
           <div
             className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
-              dragActive 
-                ? 'border-primary-500 bg-primary-50' 
+              dragActive
+                ? 'border-primary-500 bg-primary-50'
                 : 'border-gray-300 hover:border-gray-400'
             }`}
             onDragEnter={handleDrag}
@@ -300,19 +308,23 @@ export default function TaskSubmission({ taskId, onSubmissionSuccess, taskDueDat
                 'Đang tải thông tin...'
               ) : storageSettings ? (
                 <>
-                  Hỗ trợ: {storageSettings.allowedFileTypes
-                    .map(type => {
+                  Hỗ trợ:{' '}
+                  {storageSettings.allowedFileTypes
+                    .map((type) => {
                       if (type.startsWith('image/')) return 'ảnh';
                       if (type.includes('pdf')) return 'PDF';
                       if (type.includes('word') || type.includes('msword')) return 'DOC/DOCX';
                       if (type.includes('excel') || type.includes('spreadsheet')) return 'Excel';
-                      if (type.includes('powerpoint') || type.includes('presentation')) return 'PPT/PPTX';
-                      if (type.includes('zip') || type.includes('rar') || type.includes('7z')) return 'tệp nén';
+                      if (type.includes('powerpoint') || type.includes('presentation'))
+                        return 'PPT/PPTX';
+                      if (type.includes('zip') || type.includes('rar') || type.includes('7z'))
+                        return 'tệp nén';
                       if (type.includes('text/plain')) return 'TXT';
                       return null;
                     })
                     .filter(Boolean)
-                    .join(', ')} (tối đa {Math.round(storageSettings.maxFileSize / (1024 * 1024))}MB mỗi tệp)
+                    .join(', ')}{' '}
+                  (tối đa {Math.round(storageSettings.maxFileSize / (1024 * 1024))}MB mỗi tệp)
                 </>
               ) : (
                 'Vui lòng thử lại sau'
@@ -327,10 +339,7 @@ export default function TaskSubmission({ taskId, onSubmissionSuccess, taskDueDat
               className="hidden"
               id="file-upload"
             />
-            <label
-              htmlFor="file-upload"
-              className="btn-primary cursor-pointer"
-            >
+            <label htmlFor="file-upload" className="btn-primary cursor-pointer">
               Chọn Tệp
             </label>
           </div>
@@ -350,12 +359,8 @@ export default function TaskSubmission({ taskId, onSubmissionSuccess, taskDueDat
                     <div className="flex items-center space-x-3">
                       <FileText className="w-5 h-5 text-gray-500" />
                       <div>
-                        <p className="text-sm font-medium text-gray-900">
-                          {file.name}
-                        </p>
-                        <p className="text-xs text-gray-500">
-                          {formatFileSize(file.size)}
-                        </p>
+                        <p className="text-sm font-medium text-gray-900">{file.name}</p>
+                        <p className="text-xs text-gray-500">{formatFileSize(file.size)}</p>
                       </div>
                     </div>
                     <button
@@ -380,9 +385,7 @@ export default function TaskSubmission({ taskId, onSubmissionSuccess, taskDueDat
               onClick={handleSubmit}
               disabled={submitTaskMutation.isPending || isOverdue}
               className={`flex items-center space-x-2 ${
-                isOverdue 
-                  ? 'text-gray-500 cursor-not-allowed' 
-                  : 'btn-primary'
+                isOverdue ? 'text-gray-500 cursor-not-allowed' : 'btn-primary'
               }`}
             >
               {submitTaskMutation.isPending ? (
@@ -406,14 +409,14 @@ export default function TaskSubmission({ taskId, onSubmissionSuccess, taskDueDat
         <div className="flex items-start space-x-3">
           <CheckCircle className="w-5 h-5 text-blue-600 mt-0.5" />
           <div>
-            <h4 className="text-sm font-medium text-blue-900 mb-1">
-              Hướng dẫn Nộp bài
-            </h4>
+            <h4 className="text-sm font-medium text-blue-900 mb-1">Hướng dẫn Nộp bài</h4>
             <ul className="text-sm text-blue-800 space-y-1">
               <li>• Cung cấp mô tả chi tiết về công việc và kết quả của bạn</li>
               <li>• Bao gồm tất cả các tệp và tài liệu hỗ trợ liên quan</li>
               <li>• Sau khi nộp, nhiệm vụ chuyển sang "Đang xem xét" để chờ giảng viên duyệt</li>
-              <li>• Bạn có thể nộp lại cho đến khi bài được duyệt; các lần nộp trước vẫn được lưu</li>
+              <li>
+                • Bạn có thể nộp lại cho đến khi bài được duyệt; các lần nộp trước vẫn được lưu
+              </li>
             </ul>
           </div>
         </div>

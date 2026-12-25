@@ -18,10 +18,15 @@ import EmptyState from './analytics/components/EmptyState';
 export default function Analytics() {
   const { getCurrentUser } = useAuth();
   const user = getCurrentUser();
-  
+
   const [timeRange, setTimeRange] = useState<TimeRange>('month');
 
-  const { data: analytics, isLoading, isError, refetch } = useQuery({
+  const {
+    data: analytics,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['analytics', timeRange],
     queryFn: async () => {
       const response = await api.get(`/analytics?timeRange=${timeRange}`);

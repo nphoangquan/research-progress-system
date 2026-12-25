@@ -6,17 +6,17 @@ import api from '../lib/axios';
 import type { Project } from '../types/project';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../utils/errorUtils';
-import { 
-  FolderOpen, 
-  CheckCircle, 
-  Clock, 
+import {
+  FolderOpen,
+  CheckCircle,
+  Clock,
   TrendingUp,
   Plus,
   ArrowRight,
   FileText,
   CheckSquare,
   AlertCircle,
-  Mail
+  Mail,
 } from 'lucide-react';
 
 export default function Dashboard() {
@@ -37,7 +37,7 @@ export default function Dashboard() {
     return {
       total: projects.length,
       active: projects.filter((p: Project) => p.status === 'IN_PROGRESS').length,
-      completed: projects.filter((p: Project) => p.status === 'COMPLETED').length
+      completed: projects.filter((p: Project) => p.status === 'COMPLETED').length,
     };
   }, [projects]);
 
@@ -75,7 +75,8 @@ export default function Dashboard() {
                 Vui lòng xác minh địa chỉ email của bạn
               </h3>
               <p className="mt-1 text-sm text-yellow-700">
-                Chúng tôi đã gửi email xác minh đến {user.email}. Vui lòng kiểm tra hộp thư và nhấn vào liên kết xác minh.
+                Chúng tôi đã gửi email xác minh đến {user.email}. Vui lòng kiểm tra hộp thư và nhấn
+                vào liên kết xác minh.
               </p>
               <div className="mt-3">
                 <button
@@ -91,7 +92,7 @@ export default function Dashboard() {
           </div>
         </div>
       )}
-      
+
       {/* Welcome Header */}
       <div className="mb-8">
         <h1 className="text-3xl font-bold text-gray-900 mb-2">
@@ -154,10 +155,12 @@ export default function Dashboard() {
             <div className="flex items-start justify-between gap-4">
               <div className="flex-1 min-w-0">
                 <h3 className="text-lg font-semibold text-gray-900 mb-1.5">Dự án</h3>
-                <p className="text-gray-600 text-sm line-clamp-2">Quản lý các dự án nghiên cứu của bạn</p>
+                <p className="text-gray-600 text-sm line-clamp-2">
+                  Quản lý các dự án nghiên cứu của bạn
+                </p>
               </div>
-              <Link 
-                to="/projects" 
+              <Link
+                to="/projects"
                 className="flex-shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
                 title="Xem Dự án"
               >
@@ -173,10 +176,12 @@ export default function Dashboard() {
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1 min-w-0">
                   <h3 className="text-lg font-semibold text-gray-900 mb-1.5">Nhiệm vụ</h3>
-                  <p className="text-gray-600 text-sm line-clamp-2">Theo dõi và quản lý công việc của bạn</p>
+                  <p className="text-gray-600 text-sm line-clamp-2">
+                    Theo dõi và quản lý công việc của bạn
+                  </p>
                 </div>
-                <Link 
-                  to="/tasks" 
+                <Link
+                  to="/tasks"
                   className="flex-shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
                   title="Xem Nhiệm vụ"
                 >
@@ -193,11 +198,13 @@ export default function Dashboard() {
               <div className="flex-1 min-w-0">
                 <h3 className="text-lg font-semibold text-gray-900 mb-1.5">Tài liệu</h3>
                 <p className="text-gray-600 text-sm line-clamp-2">
-                  {user.role === 'STUDENT' ? 'Xem tài liệu từ các dự án của bạn' : 'Xem và quản lý tài liệu'}
+                  {user.role === 'STUDENT'
+                    ? 'Xem tài liệu từ các dự án của bạn'
+                    : 'Xem và quản lý tài liệu'}
                 </p>
               </div>
-              <Link 
-                to="/documents" 
+              <Link
+                to="/documents"
                 className="flex-shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
                 title="Xem Tài liệu"
               >
@@ -214,8 +221,8 @@ export default function Dashboard() {
                 <h3 className="text-lg font-semibold text-gray-900 mb-1.5">Thư viện</h3>
                 <p className="text-gray-600 text-sm line-clamp-2">Truy cập tài nguyên công khai</p>
               </div>
-              <Link 
-                to="/library" 
+              <Link
+                to="/library"
                 className="flex-shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
                 title="Xem Thư viện"
               >
@@ -231,16 +238,13 @@ export default function Dashboard() {
         <div className="card-header">
           <div className="flex justify-between items-center">
             <h2 className="text-xl font-semibold text-gray-900">Dự án Gần đây</h2>
-            <Link
-              to="/projects"
-              className="btn-ghost text-sm whitespace-nowrap"
-            >
+            <Link to="/projects" className="btn-ghost text-sm whitespace-nowrap">
               <span>Xem tất cả</span>
               <ArrowRight className="w-4 h-4 ml-1 flex-shrink-0" />
             </Link>
           </div>
         </div>
-        
+
         <div className="card-body">
           {isLoading ? (
             <div className="text-center py-12">
@@ -253,12 +257,11 @@ export default function Dashboard() {
                 <FolderOpen className="w-8 h-8 text-gray-400" />
               </div>
               <h3 className="text-lg font-medium text-gray-900 mb-2">Chưa có dự án nào</h3>
-              <p className="text-gray-600 mb-6">Bắt đầu bằng cách tạo dự án nghiên cứu đầu tiên của bạn.</p>
+              <p className="text-gray-600 mb-6">
+                Bắt đầu bằng cách tạo dự án nghiên cứu đầu tiên của bạn.
+              </p>
               {(user.role === 'ADMIN' || user.role === 'LECTURER') && (
-                <Link
-                  to="/projects/new"
-                  className="btn-primary"
-                >
+                <Link to="/projects/new" className="btn-primary">
                   <Plus className="w-4 h-4 mr-2" />
                   Tạo Dự án
                 </Link>
@@ -275,25 +278,36 @@ export default function Dashboard() {
                   <div className="flex items-start justify-between mb-3 gap-3">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-2 flex-wrap">
-                        <h3 className="text-lg font-semibold text-gray-900 truncate flex-1 min-w-0" title={project.title}>
+                        <h3
+                          className="text-lg font-semibold text-gray-900 truncate flex-1 min-w-0"
+                          title={project.title}
+                        >
                           {project.title}
                         </h3>
-                        <span className={`badge flex-shrink-0 whitespace-nowrap ${
-                          project.status === 'COMPLETED' ? 'badge-success' :
-                          project.status === 'IN_PROGRESS' ? 'badge-primary' :
-                          project.status === 'UNDER_REVIEW' ? 'badge-warning' :
-                          'badge-gray'
-                        }`}>
+                        <span
+                          className={`badge flex-shrink-0 whitespace-nowrap ${
+                            project.status === 'COMPLETED'
+                              ? 'badge-success'
+                              : project.status === 'IN_PROGRESS'
+                                ? 'badge-primary'
+                                : project.status === 'UNDER_REVIEW'
+                                  ? 'badge-warning'
+                                  : 'badge-gray'
+                          }`}
+                        >
                           {project.status.replace('_', ' ')}
                         </span>
                       </div>
                     </div>
                   </div>
-                  
-                  <p className="text-gray-600 mb-4 line-clamp-2 text-sm flex-shrink-0" title={project.description || ''}>
+
+                  <p
+                    className="text-gray-600 mb-4 line-clamp-2 text-sm flex-shrink-0"
+                    title={project.description || ''}
+                  >
                     {project.description}
                   </p>
-                  
+
                   <div className="flex items-center flex-wrap gap-4 text-sm text-gray-500 mb-4 flex-shrink-0">
                     <div className="flex items-center whitespace-nowrap">
                       <CheckSquare className="w-4 h-4 mr-1 text-gray-500 flex-shrink-0" />
@@ -308,13 +322,10 @@ export default function Dashboard() {
                       <span>{project.progress}% hoàn thành</span>
                     </div>
                   </div>
-                  
+
                   <div className="mt-auto">
                     <div className="progress-bar">
-                      <div 
-                        className="progress-fill"
-                        style={{ width: `${project.progress}%` }}
-                      />
+                      <div className="progress-fill" style={{ width: `${project.progress}%` }} />
                     </div>
                   </div>
                 </Link>
@@ -323,7 +334,6 @@ export default function Dashboard() {
           )}
         </div>
       </div>
-
-      </div>
-    );
+    </div>
+  );
 }

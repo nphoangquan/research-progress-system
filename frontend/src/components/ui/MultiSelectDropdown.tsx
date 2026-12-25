@@ -17,8 +17,8 @@ export default function MultiSelectDropdown({
   selectedIds,
   onChange,
   error,
-  placeholder = "Chọn các tùy chọn...",
-  required = false
+  placeholder = 'Chọn các tùy chọn...',
+  required = false,
 }: MultiSelectDropdownProps) {
   const [isOpen, setIsOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -48,22 +48,22 @@ export default function MultiSelectDropdown({
   };
 
   const handleRemove = (optionId: string) => {
-    onChange(selectedIds.filter(id => id !== optionId));
+    onChange(selectedIds.filter((id) => id !== optionId));
   };
 
-  const selectedOptions = options.filter(option => selectedIds.includes(option.id));
-  const availableOptions = options.filter(option => !selectedIds.includes(option.id));
+  const selectedOptions = options.filter((option) => selectedIds.includes(option.id));
+  const availableOptions = options.filter((option) => !selectedIds.includes(option.id));
 
   return (
     <div className="relative" ref={dropdownRef}>
       <label className="block text-sm font-medium text-gray-700 mb-2">
         {label} {required && <span className="text-error-500">*</span>}
       </label>
-      
+
       <div className="relative">
         <User className="absolute left-3 top-3 text-gray-400 w-5 h-5 z-10" />
-        
-        <div 
+
+        <div
           className={`border border-gray-300 rounded-lg pl-10 pr-10 py-2 min-h-[42px] cursor-pointer transition-colors ${
             error ? 'border-error-300' : 'hover:border-gray-400'
           } ${isOpen ? 'border-primary-300 ring-1 ring-primary-200' : ''}`}
@@ -90,15 +90,13 @@ export default function MultiSelectDropdown({
                 </span>
               ))
             ) : (
-              <span className="text-gray-500 text-sm py-1">
-                {placeholder}
-              </span>
+              <span className="text-gray-500 text-sm py-1">{placeholder}</span>
             )}
           </div>
         </div>
-        
+
         <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-        
+
         {isOpen && (
           <div className="absolute z-20 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
             {availableOptions.length > 0 ? (
@@ -108,18 +106,17 @@ export default function MultiSelectDropdown({
                   className="px-4 py-2 hover:bg-gray-50 cursor-pointer text-sm"
                   onClick={() => handleSelect(option.id)}
                 >
-                  {option.fullName}{option.studentId || option.email ? ` (${option.studentId || option.email})` : ''}
+                  {option.fullName}
+                  {option.studentId || option.email ? ` (${option.studentId || option.email})` : ''}
                 </div>
               ))
             ) : (
-              <div className="px-4 py-2 text-gray-500 text-sm">
-                Không còn tùy chọn nào
-              </div>
+              <div className="px-4 py-2 text-gray-500 text-sm">Không còn tùy chọn nào</div>
             )}
           </div>
         )}
       </div>
-      
+
       {error && (
         <p className="mt-1 text-sm text-error-600 flex items-center">
           <AlertCircle className="w-4 h-4 mr-1" />

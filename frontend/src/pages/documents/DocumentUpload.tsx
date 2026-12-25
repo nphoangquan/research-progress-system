@@ -1,11 +1,11 @@
-import { useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useAuth } from "../../hooks/useAuth";
-import ProjectSelector from "../../components/ui/ProjectSelector";
-import api from "../../lib/axios";
-import toast from "react-hot-toast";
-import { ArrowLeft, Upload, FileText, AlertCircle, Trash2 } from "lucide-react";
+import { useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '../../hooks/useAuth';
+import ProjectSelector from '../../components/ui/ProjectSelector';
+import api from '../../lib/axios';
+import toast from 'react-hot-toast';
+import { ArrowLeft, Upload, FileText, AlertCircle, Trash2 } from 'lucide-react';
 import { getErrorMessage } from '../../utils/errorUtils';
 import { useStorageSettings } from '../../hooks/useStorageSettings';
 
@@ -34,17 +34,17 @@ export default function DocumentUpload() {
   }
 
   const [file, setFile] = useState<File | null>(null);
-  const [description, setDescription] = useState("");
+  const [description, setDescription] = useState('');
   const [isDragOver, setIsDragOver] = useState(false);
   const [selectedProjectIds, setSelectedProjectIds] = useState<string[]>(
-    projectId ? [projectId] : []
+    projectId ? [projectId] : [],
   );
-  const [category, setCategory] = useState("PROJECT");
-  const [accessLevel, setAccessLevel] = useState("RESTRICTED");
+  const [category, setCategory] = useState('PROJECT');
+  const [accessLevel, setAccessLevel] = useState('RESTRICTED');
 
   // Fetch project info
   const { data: project } = useQuery({
-    queryKey: ["project", projectId],
+    queryKey: ['project', projectId],
     queryFn: async () => {
       const response = await api.get(`/projects/${projectId}`);
       return response.data.project;
@@ -56,39 +56,39 @@ export default function DocumentUpload() {
   const uploadMutation = useMutation({
     mutationFn: async (data: UploadDocumentRequest) => {
       const formData = new FormData();
-      formData.append("file", data.file);
+      formData.append('file', data.file);
       if (data.projectId) {
-        formData.append("projectId", data.projectId);
+        formData.append('projectId', data.projectId);
       }
       if (data.description) {
-        formData.append("description", data.description);
+        formData.append('description', data.description);
       }
       if (data.category) {
-        formData.append("category", data.category);
+        formData.append('category', data.category);
       }
       if (data.accessLevel) {
-        formData.append("accessLevel", data.accessLevel);
+        formData.append('accessLevel', data.accessLevel);
       }
 
-      const response = await api.post("/documents/upload", formData, {
+      const response = await api.post('/documents/upload', formData, {
         headers: {
-          "Content-Type": "multipart/form-data",
+          'Content-Type': 'multipart/form-data',
         },
       });
       return response.data;
     },
     onSuccess: () => {
-      toast.success("Tải lên tài liệu thành công!");
+      toast.success('Tải lên tài liệu thành công!');
       if (selectedProjectIds.length > 0) {
         queryClient.invalidateQueries({
-          queryKey: ["project", selectedProjectIds[0]],
+          queryKey: ['project', selectedProjectIds[0]],
         });
       }
-      queryClient.invalidateQueries({ queryKey: ["documents"] });
+      queryClient.invalidateQueries({ queryKey: ['documents'] });
       navigate(
         selectedProjectIds.length > 0
           ? `/projects/${selectedProjectIds[0]}/documents`
-          : "/documents"
+          : '/documents',
       );
     },
     onError: (error: any) => {
@@ -105,7 +105,7 @@ export default function DocumentUpload() {
     // Check file type
     if (!storageSettings.allowedFileTypes.includes(selectedFile.type)) {
       const allowedTypesList = storageSettings.allowedFileTypes
-        .map(type => {
+        .map((type) => {
           if (type.startsWith('image/')) return 'ảnh';
           if (type.includes('pdf')) return 'PDF';
           if (type.includes('word') || type.includes('msword')) return 'DOC/DOCX';
@@ -117,8 +117,10 @@ export default function DocumentUpload() {
         })
         .filter(Boolean)
         .join(', ');
-      
-      toast.error(`Loại tệp không được phép. Chỉ cho phép: ${allowedTypesList || 'các loại tệp đã cấu hình'}`);
+
+      toast.error(
+        `Loại tệp không được phép. Chỉ cho phép: ${allowedTypesList || 'các loại tệp đã cấu hình'}`,
+      );
       return;
     }
 
@@ -156,28 +158,26 @@ export default function DocumentUpload() {
     e.preventDefault();
 
     if (!file) {
-      toast.error("Vui lòng chọn một tệp");
+      toast.error('Vui lòng chọn một tệp');
       return;
     }
 
     // Validate based on category
-    if (category === "PROJECT") {
+    if (category === 'PROJECT') {
       if (!projectId && selectedProjectIds.length === 0) {
-        toast.error("Vui lòng chọn ít nhất một dự án");
+        toast.error('Vui lòng chọn ít nhất một dự án');
         return;
       }
     } else {
       // For non-PROJECT categories, only ADMIN can upload
-      if (user.role !== "ADMIN") {
-        toast.error(
-          "Chỉ quản trị viên mới có thể tải lên tài liệu tham khảo, mẫu và hướng dẫn"
-        );
+      if (user.role !== 'ADMIN') {
+        toast.error('Chỉ quản trị viên mới có thể tải lên tài liệu tham khảo, mẫu và hướng dẫn');
         return;
       }
     }
 
     // If multiple projects selected, upload to each one
-    if (selectedProjectIds.length > 1 && category === "PROJECT") {
+    if (selectedProjectIds.length > 1 && category === 'PROJECT') {
       let successCount = 0;
       let errorCount = 0;
 
@@ -193,30 +193,23 @@ export default function DocumentUpload() {
           successCount++;
         } catch (error) {
           errorCount++;
-          console.error(
-            `Failed to upload to project ${projectIdToUpload}:`,
-            error
-          );
+          console.error(`Failed to upload to project ${projectIdToUpload}:`, error);
         }
       }
 
       if (successCount > 0) {
-        toast.success(
-          `Tài liệu đã được tải lên thành công vào ${successCount} dự án!`
-        );
+        toast.success(`Tài liệu đã được tải lên thành công vào ${successCount} dự án!`);
         if (errorCount > 0) {
           toast.error(`Không thể tải lên vào ${errorCount} dự án`);
         }
       } else {
-        toast.error("Không thể tải lên tài liệu vào bất kỳ dự án nào");
+        toast.error('Không thể tải lên tài liệu vào bất kỳ dự án nào');
       }
     } else {
       // Single project upload or non-PROJECT category upload
       uploadMutation.mutate({
         projectId:
-          category === "PROJECT"
-            ? projectId || selectedProjectIds[0] || undefined
-            : undefined,
+          category === 'PROJECT' ? projectId || selectedProjectIds[0] || undefined : undefined,
         file,
         description: description.trim() || undefined,
         category,
@@ -226,11 +219,11 @@ export default function DocumentUpload() {
   };
 
   const formatFileSize = (bytes: number) => {
-    if (bytes === 0) return "0 Bytes";
+    if (bytes === 0) return '0 Bytes';
     const k = 1024;
-    const sizes = ["Bytes", "KB", "MB", "GB"];
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
 
   return (
@@ -241,18 +234,12 @@ export default function DocumentUpload() {
           <div>
             <h1 className="page-title">Tải lên Tài liệu</h1>
             <p className="page-subtitle">
-              {project
-                ? `${project.title} - Tải lên tài liệu mới`
-                : "Tải lên tài liệu mới"}
+              {project ? `${project.title} - Tải lên tài liệu mới` : 'Tải lên tài liệu mới'}
             </p>
           </div>
 
           <button
-            onClick={() =>
-              navigate(
-                projectId ? `/projects/${projectId}/documents` : "/documents"
-              )
-            }
+            onClick={() => navigate(projectId ? `/projects/${projectId}/documents` : '/documents')}
             className="btn-secondary"
           >
             <ArrowLeft className="w-4 h-4 mr-2" />
@@ -267,7 +254,7 @@ export default function DocumentUpload() {
           <div className="card-body">
             <form onSubmit={handleSubmit} className="space-y-6">
               {/* Project Selection */}
-              {!projectId && category === "PROJECT" && (
+              {!projectId && category === 'PROJECT' && (
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Dự án <span className="text-error-500">*</span>
@@ -292,21 +279,21 @@ export default function DocumentUpload() {
                     setCategory(e.target.value);
                     // Auto-adjust access level based on category
                     if (
-                      e.target.value === "REFERENCE" ||
-                      e.target.value === "TEMPLATE" ||
-                      e.target.value === "GUIDELINE"
+                      e.target.value === 'REFERENCE' ||
+                      e.target.value === 'TEMPLATE' ||
+                      e.target.value === 'GUIDELINE'
                     ) {
-                      setAccessLevel("STUDENT");
-                    } else if (e.target.value === "SYSTEM") {
-                      setAccessLevel("PUBLIC");
+                      setAccessLevel('STUDENT');
+                    } else if (e.target.value === 'SYSTEM') {
+                      setAccessLevel('PUBLIC');
                     } else {
-                      setAccessLevel("RESTRICTED");
+                      setAccessLevel('RESTRICTED');
                     }
                   }}
                   className="input"
                 >
                   <option value="PROJECT">Tài liệu Dự án</option>
-                  {user.role === "ADMIN" && (
+                  {user.role === 'ADMIN' && (
                     <>
                       <option value="REFERENCE">Tài liệu Tham khảo</option>
                       <option value="TEMPLATE">Mẫu</option>
@@ -316,20 +303,16 @@ export default function DocumentUpload() {
                   )}
                 </select>
                 <p className="text-sm text-gray-500 mt-1">
-                  {category === "PROJECT" &&
-                    "Tài liệu dành riêng cho một dự án"}
-                  {category === "REFERENCE" &&
-                    "Tài liệu tham khảo cho tất cả sinh viên"}
-                  {category === "TEMPLATE" && "Mẫu hoặc tài liệu mẫu"}
-                  {category === "GUIDELINE" &&
-                    "Tài liệu hướng dẫn hoặc chỉ dẫn"}
-                  {category === "SYSTEM" &&
-                    "Tài liệu hệ thống (chỉ quản trị viên)"}
+                  {category === 'PROJECT' && 'Tài liệu dành riêng cho một dự án'}
+                  {category === 'REFERENCE' && 'Tài liệu tham khảo cho tất cả sinh viên'}
+                  {category === 'TEMPLATE' && 'Mẫu hoặc tài liệu mẫu'}
+                  {category === 'GUIDELINE' && 'Tài liệu hướng dẫn hoặc chỉ dẫn'}
+                  {category === 'SYSTEM' && 'Tài liệu hệ thống (chỉ quản trị viên)'}
                 </p>
               </div>
 
               {/* Access Level */}
-              {category !== "PROJECT" && (
+              {category !== 'PROJECT' && (
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-2">
                     Mức độ Truy cập
@@ -338,7 +321,7 @@ export default function DocumentUpload() {
                     value={accessLevel}
                     onChange={(e) => setAccessLevel(e.target.value)}
                     className="input"
-                    disabled={category === "SYSTEM"}
+                    disabled={category === 'SYSTEM'}
                   >
                     <option value="RESTRICTED">Chỉ Thành viên Dự án</option>
                     <option value="STUDENT">Tất cả Sinh viên</option>
@@ -346,14 +329,10 @@ export default function DocumentUpload() {
                     <option value="PUBLIC">Mọi người</option>
                   </select>
                   <p className="text-sm text-gray-500 mt-1">
-                    {accessLevel === "RESTRICTED" &&
-                      "Chỉ thành viên dự án mới có thể truy cập"}
-                    {accessLevel === "STUDENT" &&
-                      "Tất cả sinh viên có thể truy cập"}
-                    {accessLevel === "LECTURER" &&
-                      "Tất cả giảng viên có thể truy cập"}
-                    {accessLevel === "PUBLIC" &&
-                      "Mọi người đều có thể truy cập"}
+                    {accessLevel === 'RESTRICTED' && 'Chỉ thành viên dự án mới có thể truy cập'}
+                    {accessLevel === 'STUDENT' && 'Tất cả sinh viên có thể truy cập'}
+                    {accessLevel === 'LECTURER' && 'Tất cả giảng viên có thể truy cập'}
+                    {accessLevel === 'PUBLIC' && 'Mọi người đều có thể truy cập'}
                   </p>
                 </div>
               )}
@@ -367,8 +346,8 @@ export default function DocumentUpload() {
                 <div
                   className={`border-2 border-dashed rounded-lg p-8 text-center transition-colors ${
                     isDragOver
-                      ? "border-primary-500 bg-primary-50"
-                      : "border-gray-300 hover:border-gray-400"
+                      ? 'border-primary-500 bg-primary-50'
+                      : 'border-gray-300 hover:border-gray-400'
                   }`}
                   onDrop={handleDrop}
                   onDragOver={handleDragOver}
@@ -380,12 +359,8 @@ export default function DocumentUpload() {
                         <div className="flex items-center">
                           <FileText className="w-6 h-6 text-green-600 mr-3" />
                           <div className="flex-1 text-left">
-                            <p className="text-sm font-medium text-green-800">
-                              {file.name}
-                            </p>
-                            <p className="text-xs text-green-600">
-                              {formatFileSize(file.size)}
-                            </p>
+                            <p className="text-sm font-medium text-green-800">{file.name}</p>
+                            <p className="text-xs text-green-600">{formatFileSize(file.size)}</p>
                           </div>
                           <button
                             type="button"
@@ -397,8 +372,7 @@ export default function DocumentUpload() {
                         </div>
                       </div>
                       <p className="text-xs text-gray-500">
-                        Tệp sẵn sàng để tải lên. Nhấp "Tải lên Tài liệu" bên
-                        dưới để tiếp tục.
+                        Tệp sẵn sàng để tải lên. Nhấp "Tải lên Tài liệu" bên dưới để tiếp tục.
                       </p>
                     </div>
                   ) : (
@@ -407,9 +381,7 @@ export default function DocumentUpload() {
                         <Upload className="w-8 h-8 text-gray-400 mx-auto" />
                         <div>
                           <p className="text-sm text-gray-600">
-                            <span className="font-medium text-primary-600">
-                              Nhấp để tải lên
-                            </span>{" "}
+                            <span className="font-medium text-primary-600">Nhấp để tải lên</span>{' '}
                             hoặc kéo và thả
                           </p>
                           <p className="text-xs text-gray-500 mt-1">
@@ -418,18 +390,30 @@ export default function DocumentUpload() {
                             ) : storageSettings ? (
                               <>
                                 {storageSettings.allowedFileTypes
-                                  .map(type => {
+                                  .map((type) => {
                                     if (type.startsWith('image/')) return 'ảnh';
                                     if (type.includes('pdf')) return 'PDF';
-                                    if (type.includes('word') || type.includes('msword')) return 'DOC/DOCX';
-                                    if (type.includes('excel') || type.includes('spreadsheet')) return 'Excel';
-                                    if (type.includes('powerpoint') || type.includes('presentation')) return 'PPT/PPTX';
-                                    if (type.includes('zip') || type.includes('rar') || type.includes('7z')) return 'tệp nén';
+                                    if (type.includes('word') || type.includes('msword'))
+                                      return 'DOC/DOCX';
+                                    if (type.includes('excel') || type.includes('spreadsheet'))
+                                      return 'Excel';
+                                    if (
+                                      type.includes('powerpoint') ||
+                                      type.includes('presentation')
+                                    )
+                                      return 'PPT/PPTX';
+                                    if (
+                                      type.includes('zip') ||
+                                      type.includes('rar') ||
+                                      type.includes('7z')
+                                    )
+                                      return 'tệp nén';
                                     if (type.includes('text/plain')) return 'TXT';
                                     return null;
                                   })
                                   .filter(Boolean)
-                                  .join(', ')} (tối đa {Math.round(storageSettings.maxFileSize / (1024 * 1024))}MB)
+                                  .join(', ')}{' '}
+                                (tối đa {Math.round(storageSettings.maxFileSize / (1024 * 1024))}MB)
                               </>
                             ) : (
                               'Vui lòng thử lại sau'
@@ -440,10 +424,7 @@ export default function DocumentUpload() {
 
                       <input
                         type="file"
-                        onChange={(e) =>
-                          e.target.files?.[0] &&
-                          handleFileSelect(e.target.files[0])
-                        }
+                        onChange={(e) => e.target.files?.[0] && handleFileSelect(e.target.files[0])}
                         accept={storageSettings?.allowedFileTypes.join(',') || '*/*'}
                         disabled={isLoadingSettings || !storageSettings}
                         className="hidden"
@@ -484,28 +465,44 @@ export default function DocumentUpload() {
                 <div className="flex items-start">
                   <AlertCircle className="w-5 h-5 text-blue-600 mt-0.5 mr-3 flex-shrink-0" />
                   <div className="text-sm">
-                    <h4 className="font-medium text-blue-900 mb-2">
-                      Yêu cầu Tệp
-                    </h4>
+                    <h4 className="font-medium text-blue-900 mb-2">Yêu cầu Tệp</h4>
                     <ul className="text-blue-800 space-y-1">
                       <li>
-                        • Định dạng hỗ trợ: {isLoadingSettings ? 'Đang tải...' : storageSettings ? (
-                          storageSettings.allowedFileTypes
-                            .map(type => {
-                              if (type.startsWith('image/')) return 'ảnh';
-                              if (type.includes('pdf')) return 'PDF';
-                              if (type.includes('word') || type.includes('msword')) return 'DOC/DOCX';
-                              if (type.includes('excel') || type.includes('spreadsheet')) return 'Excel';
-                              if (type.includes('powerpoint') || type.includes('presentation')) return 'PPT/PPTX';
-                              if (type.includes('zip') || type.includes('rar') || type.includes('7z')) return 'tệp nén';
-                              if (type.includes('text/plain')) return 'TXT';
-                              return null;
-                            })
-                            .filter(Boolean)
-                            .join(', ')
-                        ) : 'Không có thông tin'}
+                        • Định dạng hỗ trợ:{' '}
+                        {isLoadingSettings
+                          ? 'Đang tải...'
+                          : storageSettings
+                            ? storageSettings.allowedFileTypes
+                                .map((type) => {
+                                  if (type.startsWith('image/')) return 'ảnh';
+                                  if (type.includes('pdf')) return 'PDF';
+                                  if (type.includes('word') || type.includes('msword'))
+                                    return 'DOC/DOCX';
+                                  if (type.includes('excel') || type.includes('spreadsheet'))
+                                    return 'Excel';
+                                  if (type.includes('powerpoint') || type.includes('presentation'))
+                                    return 'PPT/PPTX';
+                                  if (
+                                    type.includes('zip') ||
+                                    type.includes('rar') ||
+                                    type.includes('7z')
+                                  )
+                                    return 'tệp nén';
+                                  if (type.includes('text/plain')) return 'TXT';
+                                  return null;
+                                })
+                                .filter(Boolean)
+                                .join(', ')
+                            : 'Không có thông tin'}
                       </li>
-                      <li>• Kích thước tệp tối đa: {isLoadingSettings ? 'Đang tải...' : storageSettings ? `${Math.round(storageSettings.maxFileSize / (1024 * 1024))}MB` : 'N/A'}</li>
+                      <li>
+                        • Kích thước tệp tối đa:{' '}
+                        {isLoadingSettings
+                          ? 'Đang tải...'
+                          : storageSettings
+                            ? `${Math.round(storageSettings.maxFileSize / (1024 * 1024))}MB`
+                            : 'N/A'}
+                      </li>
                       <li>• Tài liệu sẽ được lập chỉ mục cho tìm kiếm AI</li>
                       <li>• Xử lý có thể mất vài phút</li>
                     </ul>
@@ -518,11 +515,7 @@ export default function DocumentUpload() {
                 <button
                   type="button"
                   onClick={() =>
-                    navigate(
-                      projectId
-                        ? `/projects/${projectId}/documents`
-                        : "/documents"
-                    )
+                    navigate(projectId ? `/projects/${projectId}/documents` : '/documents')
                   }
                   className="btn-secondary"
                 >

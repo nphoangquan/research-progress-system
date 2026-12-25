@@ -12,7 +12,7 @@ const SIDEBAR_STORAGE_KEY = 'sidebar-collapsed';
 export default function AppLayout({ children }: AppLayoutProps) {
   const { getCurrentUser, logout } = useAuth();
   const user = getCurrentUser();
-  
+
   // Load sidebar state from localStorage
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(() => {
     const saved = localStorage.getItem(SIDEBAR_STORAGE_KEY);
@@ -53,14 +53,10 @@ export default function AppLayout({ children }: AppLayoutProps) {
         `}
       >
         {/* Top Bar */}
-        <TopBar
-          onToggleSidebar={handleToggleSidebar}
-        />
+        <TopBar onToggleSidebar={handleToggleSidebar} />
 
         {/* Page Content */}
-        <main className="p-4 sm:p-6 lg:p-8">
-          {children}
-        </main>
+        <main className="p-4 sm:p-6 lg:p-8">{children}</main>
       </div>
 
       {/* Mobile Sidebar Overlay */}
@@ -73,4 +69,3 @@ export default function AppLayout({ children }: AppLayoutProps) {
     </div>
   );
 }
-

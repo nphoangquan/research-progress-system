@@ -20,24 +20,26 @@ export default function TrendsCharts({ analytics }: TrendsChartsProps) {
             <h4 className="text-sm font-medium text-gray-700 mb-3">Dự án Đã Tạo</h4>
             <div className="space-y-2">
               {analytics.trends.projectsCreated.slice(-5).map((trend, index) => {
-                const maxCount = Math.max(1, ...analytics.trends.projectsCreated.map(t => Math.max(0, t.count)));
-                const percentage = Math.min(100, Math.max(0, trend.count) / maxCount * 100);
+                const maxCount = Math.max(
+                  1,
+                  ...analytics.trends.projectsCreated.map((t) => Math.max(0, t.count)),
+                );
+                const percentage = Math.min(100, (Math.max(0, trend.count) / maxCount) * 100);
                 return (
                   <div key={index} className="flex items-center justify-between">
                     <span className="text-xs text-gray-500">{formatLocaleDate(trend.date)}</span>
                     <div className="flex items-center space-x-2">
                       <div className="w-16 bg-gray-200 rounded-full h-2">
-                        <div 
-                          className="bg-blue-500 h-2 rounded-full" 
+                        <div
+                          className="bg-blue-500 h-2 rounded-full"
                           style={{ width: `${percentage}%` }}
                         />
                       </div>
                       <span className="text-xs font-medium text-gray-700">{trend.count}</span>
                     </div>
-
-                    </div>
-    );
-})}
+                  </div>
+                );
+              })}
             </div>
           </div>
 
@@ -46,24 +48,26 @@ export default function TrendsCharts({ analytics }: TrendsChartsProps) {
             <h4 className="text-sm font-medium text-gray-700 mb-3">Nhiệm vụ Đã Hoàn thành</h4>
             <div className="space-y-2">
               {analytics.trends.tasksCompleted.slice(-5).map((trend, index) => {
-                const maxCount = Math.max(1, ...analytics.trends.tasksCompleted.map(t => Math.max(0, t.count)));
-                const percentage = Math.min(100, Math.max(0, trend.count) / maxCount * 100);
+                const maxCount = Math.max(
+                  1,
+                  ...analytics.trends.tasksCompleted.map((t) => Math.max(0, t.count)),
+                );
+                const percentage = Math.min(100, (Math.max(0, trend.count) / maxCount) * 100);
                 return (
                   <div key={index} className="flex items-center justify-between">
                     <span className="text-xs text-gray-500">{formatLocaleDate(trend.date)}</span>
                     <div className="flex items-center space-x-2">
                       <div className="w-16 bg-gray-200 rounded-full h-2">
-                        <div 
-                          className="bg-green-500 h-2 rounded-full" 
+                        <div
+                          className="bg-green-500 h-2 rounded-full"
                           style={{ width: `${percentage}%` }}
                         />
                       </div>
                       <span className="text-xs font-medium text-gray-700">{trend.count}</span>
                     </div>
-
-                    </div>
-    );
-})}
+                  </div>
+                );
+              })}
             </div>
           </div>
 
@@ -72,30 +76,30 @@ export default function TrendsCharts({ analytics }: TrendsChartsProps) {
             <h4 className="text-sm font-medium text-gray-700 mb-3">Tài liệu Đã Tải lên</h4>
             <div className="space-y-2">
               {analytics.trends.documentsUploaded.slice(-5).map((trend, index) => {
-                const maxCount = Math.max(1, ...analytics.trends.documentsUploaded.map(t => Math.max(0, t.count)));
-                const percentage = Math.min(100, Math.max(0, trend.count) / maxCount * 100);
+                const maxCount = Math.max(
+                  1,
+                  ...analytics.trends.documentsUploaded.map((t) => Math.max(0, t.count)),
+                );
+                const percentage = Math.min(100, (Math.max(0, trend.count) / maxCount) * 100);
                 return (
                   <div key={index} className="flex items-center justify-between">
                     <span className="text-xs text-gray-500">{formatLocaleDate(trend.date)}</span>
                     <div className="flex items-center space-x-2">
                       <div className="w-16 bg-gray-200 rounded-full h-2">
-                        <div 
-                          className="bg-purple-500 h-2 rounded-full" 
+                        <div
+                          className="bg-purple-500 h-2 rounded-full"
                           style={{ width: `${percentage}%` }}
                         />
                       </div>
                       <span className="text-xs font-medium text-gray-700">{trend.count}</span>
                     </div>
-
-                    </div>
-    );
-})}
+                  </div>
+                );
+              })}
             </div>
           </div>
         </div>
       </div>
-
-      </div>
-    );
+    </div>
+  );
 }
-

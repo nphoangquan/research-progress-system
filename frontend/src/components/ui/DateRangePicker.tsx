@@ -10,24 +10,22 @@ interface DateRangePickerProps {
   label?: string; // Optional: label for the filter
 }
 
-export default function DateRangePicker({ 
-  value, 
-  onChange, 
-  placeholder = "Chọn khoảng ngày", 
-  className = "",
+export default function DateRangePicker({
+  value,
+  onChange,
+  placeholder = 'Chọn khoảng ngày',
+  className = '',
   disabled = false,
-  label
+  label,
 }: DateRangePickerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [startDate, setStartDate] = useState<Date | null>(
-    value?.startDate ? new Date(value.startDate) : null
+    value?.startDate ? new Date(value.startDate) : null,
   );
   const [endDate, setEndDate] = useState<Date | null>(
-    value?.endDate ? new Date(value.endDate) : null
+    value?.endDate ? new Date(value.endDate) : null,
   );
-  const [currentMonth, setCurrentMonth] = useState(
-    startDate || endDate || new Date()
-  );
+  const [currentMonth, setCurrentMonth] = useState(startDate || endDate || new Date());
   const [selectingStart, setSelectingStart] = useState(true);
   const datePickerRef = useRef<HTMLDivElement>(null);
 
@@ -71,7 +69,7 @@ export default function DateRangePicker({
     return date.toLocaleDateString('vi-VN', {
       day: '2-digit',
       month: '2-digit',
-      year: 'numeric'
+      year: 'numeric',
     });
   }, []);
 
@@ -88,44 +86,47 @@ export default function DateRangePicker({
     return '';
   }, [startDate, endDate, formatDate]);
 
-  const handleDateSelect = useCallback((date: Date) => {
-    if (selectingStart) {
-      // If selecting start date and end date exists and is before this date, clear end date
-      if (endDate && date > endDate) {
-        setStartDate(date);
-        setEndDate(null);
-        setSelectingStart(false);
+  const handleDateSelect = useCallback(
+    (date: Date) => {
+      if (selectingStart) {
+        // If selecting start date and end date exists and is before this date, clear end date
+        if (endDate && date > endDate) {
+          setStartDate(date);
+          setEndDate(null);
+          setSelectingStart(false);
+        } else {
+          setStartDate(date);
+          setSelectingStart(false);
+        }
       } else {
-        setStartDate(date);
-        setSelectingStart(false);
+        // Selecting end date
+        let finalStart = startDate;
+        let finalEnd = date;
+
+        if (startDate && date < startDate) {
+          // If end date is before start date, swap them
+          finalStart = date;
+          finalEnd = startDate;
+          setStartDate(date);
+          setEndDate(startDate);
+        } else {
+          setEndDate(date);
+        }
+
+        // Auto-apply when both dates are selected
+        if (finalStart && finalEnd) {
+          onChange({
+            startDate: finalStart.toISOString().split('T')[0],
+            endDate: finalEnd.toISOString().split('T')[0],
+          });
+          setIsOpen(false);
+          return;
+        }
+        setSelectingStart(true);
       }
-    } else {
-      // Selecting end date
-      let finalStart = startDate;
-      let finalEnd = date;
-      
-      if (startDate && date < startDate) {
-        // If end date is before start date, swap them
-        finalStart = date;
-        finalEnd = startDate;
-        setStartDate(date);
-        setEndDate(startDate);
-      } else {
-        setEndDate(date);
-      }
-      
-      // Auto-apply when both dates are selected
-      if (finalStart && finalEnd) {
-        onChange({
-          startDate: finalStart.toISOString().split('T')[0],
-          endDate: finalEnd.toISOString().split('T')[0]
-        });
-        setIsOpen(false);
-        return;
-      }
-      setSelectingStart(true);
-    }
-  }, [selectingStart, startDate, endDate, onChange]);
+    },
+    [selectingStart, startDate, endDate, onChange],
+  );
 
   const handleApply = useCallback(() => {
     // Validate: ensure endDate is not before startDate
@@ -133,12 +134,12 @@ export default function DateRangePicker({
       // Swap if needed
       onChange({
         startDate: endDate.toISOString().split('T')[0],
-        endDate: startDate.toISOString().split('T')[0]
+        endDate: startDate.toISOString().split('T')[0],
       });
     } else {
       onChange({
         startDate: startDate ? startDate.toISOString().split('T')[0] : null,
-        endDate: endDate ? endDate.toISOString().split('T')[0] : null
+        endDate: endDate ? endDate.toISOString().split('T')[0] : null,
       });
     }
     setIsOpen(false);
@@ -164,7 +165,7 @@ export default function DateRangePicker({
   }, [selectingStart]);
 
   const navigateMonth = useCallback((direction: 'prev' | 'next') => {
-    setCurrentMonth(prev => {
+    setCurrentMonth((prev) => {
       const newMonth = new Date(prev);
       if (direction === 'prev') {
         newMonth.setMonth(newMonth.getMonth() - 1);
@@ -184,17 +185,17 @@ export default function DateRangePicker({
     const startingDayOfWeek = firstDay.getDay();
 
     const days = [];
-    
+
     // Add empty cells for days before the first day of the month
     for (let i = 0; i < startingDayOfWeek; i++) {
       days.push(null);
     }
-    
+
     // Add days of the month
     for (let day = 1; day <= daysInMonth; day++) {
       days.push(new Date(year, month, day));
     }
-    
+
     return days;
   }, []);
 
@@ -206,51 +207,68 @@ export default function DateRangePicker({
     return compareDate.getTime() === today.getTime();
   }, []);
 
-  const isInRange = useCallback((date: Date) => {
-    if (!startDate || !endDate) return false;
-    const compareDate = new Date(date);
-    compareDate.setHours(0, 0, 0, 0);
-    const compareStart = new Date(startDate);
-    compareStart.setHours(0, 0, 0, 0);
-    const compareEnd = new Date(endDate);
-    compareEnd.setHours(0, 0, 0, 0);
-    return compareDate >= compareStart && compareDate <= compareEnd;
-  }, [startDate, endDate]);
+  const isInRange = useCallback(
+    (date: Date) => {
+      if (!startDate || !endDate) return false;
+      const compareDate = new Date(date);
+      compareDate.setHours(0, 0, 0, 0);
+      const compareStart = new Date(startDate);
+      compareStart.setHours(0, 0, 0, 0);
+      const compareEnd = new Date(endDate);
+      compareEnd.setHours(0, 0, 0, 0);
+      return compareDate >= compareStart && compareDate <= compareEnd;
+    },
+    [startDate, endDate],
+  );
 
-  const isStartDate = useCallback((date: Date) => {
-    if (!startDate) return false;
-    const compareDate = new Date(date);
-    compareDate.setHours(0, 0, 0, 0);
-    const compareStart = new Date(startDate);
-    compareStart.setHours(0, 0, 0, 0);
-    return compareDate.getTime() === compareStart.getTime();
-  }, [startDate]);
+  const isStartDate = useCallback(
+    (date: Date) => {
+      if (!startDate) return false;
+      const compareDate = new Date(date);
+      compareDate.setHours(0, 0, 0, 0);
+      const compareStart = new Date(startDate);
+      compareStart.setHours(0, 0, 0, 0);
+      return compareDate.getTime() === compareStart.getTime();
+    },
+    [startDate],
+  );
 
-  const isEndDate = useCallback((date: Date) => {
-    if (!endDate) return false;
-    const compareDate = new Date(date);
-    compareDate.setHours(0, 0, 0, 0);
-    const compareEnd = new Date(endDate);
-    compareEnd.setHours(0, 0, 0, 0);
-    return compareDate.getTime() === compareEnd.getTime();
-  }, [endDate]);
+  const isEndDate = useCallback(
+    (date: Date) => {
+      if (!endDate) return false;
+      const compareDate = new Date(date);
+      compareDate.setHours(0, 0, 0, 0);
+      const compareEnd = new Date(endDate);
+      compareEnd.setHours(0, 0, 0, 0);
+      return compareDate.getTime() === compareEnd.getTime();
+    },
+    [endDate],
+  );
 
   const days = useMemo(() => getDaysInMonth(currentMonth), [currentMonth, getDaysInMonth]);
 
-  const monthNames = ['Tháng 1', 'Tháng 2', 'Tháng 3', 'Tháng 4', 'Tháng 5', 'Tháng 6', 
-                      'Tháng 7', 'Tháng 8', 'Tháng 9', 'Tháng 10', 'Tháng 11', 'Tháng 12'];
+  const monthNames = [
+    'Tháng 1',
+    'Tháng 2',
+    'Tháng 3',
+    'Tháng 4',
+    'Tháng 5',
+    'Tháng 6',
+    'Tháng 7',
+    'Tháng 8',
+    'Tháng 9',
+    'Tháng 10',
+    'Tháng 11',
+    'Tháng 12',
+  ];
   const dayNames = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
   return (
     <div className={`relative ${className}`} ref={datePickerRef}>
-      {label && (
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          {label}
-        </label>
-      )}
+      {label && <label className="block text-sm font-medium text-gray-700 mb-2">{label}</label>}
       {/* Input Field */}
       <div className="relative">
-          <input
+        <input
           type="text"
           value={formatDisplayValue}
           placeholder={placeholder}
@@ -290,7 +308,12 @@ export default function DateRangePicker({
               className="p-1 hover:bg-gray-100 rounded transition-colors"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M15 19l-7-7 7-7"
+                />
               </svg>
             </button>
             <h3 className="text-sm font-medium text-gray-900">
@@ -302,7 +325,12 @@ export default function DateRangePicker({
               className="p-1 hover:bg-gray-100 rounded transition-colors"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M9 5l7 7-7 7"
+                />
               </svg>
             </button>
           </div>
@@ -311,7 +339,7 @@ export default function DateRangePicker({
           <div className="p-3">
             {/* Days of week header */}
             <div className="grid grid-cols-7 gap-1 mb-2">
-              {dayNames.map(day => (
+              {dayNames.map((day) => (
                 <div key={day} className="text-xs font-medium text-gray-500 text-center py-1">
                   {day}
                 </div>
@@ -330,19 +358,24 @@ export default function DateRangePicker({
                         isStartDate(day) || isEndDate(day)
                           ? 'bg-primary-600 text-white font-medium z-10'
                           : isInRange(day)
-                          ? 'bg-primary-100 text-primary-600'
-                          : isToday(day)
-                          ? 'bg-primary-50 text-primary-600 font-medium border-2 border-primary-300'
-                          : !selectingStart && startDate && day < startDate
-                          ? 'opacity-50 cursor-not-allowed'
-                          : 'hover:bg-gray-100 text-gray-900'
+                            ? 'bg-primary-100 text-primary-600'
+                            : isToday(day)
+                              ? 'bg-primary-50 text-primary-600 font-medium border-2 border-primary-300'
+                              : !selectingStart && startDate && day < startDate
+                                ? 'opacity-50 cursor-not-allowed'
+                                : 'hover:bg-gray-100 text-gray-900'
                       }`}
                       disabled={Boolean(!selectingStart && startDate && day < startDate)}
                       title={
-                        isStartDate(day) ? 'Ngày bắt đầu' :
-                        isEndDate(day) ? 'Ngày kết thúc' :
-                        isInRange(day) ? 'Trong khoảng' :
-                        isToday(day) ? 'Hôm nay' : ''
+                        isStartDate(day)
+                          ? 'Ngày bắt đầu'
+                          : isEndDate(day)
+                            ? 'Ngày kết thúc'
+                            : isInRange(day)
+                              ? 'Trong khoảng'
+                              : isToday(day)
+                                ? 'Hôm nay'
+                                : ''
                       }
                     >
                       {day.getDate()}
@@ -395,4 +428,3 @@ export default function DateRangePicker({
     </div>
   );
 }
-

@@ -18,7 +18,7 @@ export default function LabelFilter({
   selectedLabelIds,
   onSelectionChange,
   className = '',
-  placeholder = 'Lọc theo nhãn...'
+  placeholder = 'Lọc theo nhãn...',
 }: LabelFilterProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
@@ -65,8 +65,8 @@ export default function LabelFilter({
     }
   }, [isOpen]);
 
-  const selectedLabels = availableLabels.filter(label => selectedLabelIds.includes(label.id));
-  const filteredLabels = availableLabels.filter(label => {
+  const selectedLabels = availableLabels.filter((label) => selectedLabelIds.includes(label.id));
+  const filteredLabels = availableLabels.filter((label) => {
     const matchesSearch = label.name.toLowerCase().includes(searchQuery.toLowerCase());
     const isNotSelected = !selectedLabelIds.includes(label.id);
     return matchesSearch && isNotSelected;
@@ -74,7 +74,7 @@ export default function LabelFilter({
 
   const handleToggleLabel = (labelId: string) => {
     if (selectedLabelIds.includes(labelId)) {
-      onSelectionChange(selectedLabelIds.filter(id => id !== labelId));
+      onSelectionChange(selectedLabelIds.filter((id) => id !== labelId));
     } else {
       onSelectionChange([...selectedLabelIds, labelId]);
     }
@@ -86,16 +86,14 @@ export default function LabelFilter({
 
   // Show first 5 selected labels, rest in "show more"
   const MAX_VISIBLE_SELECTED = 5;
-  const visibleSelected = showAllSelected 
-    ? selectedLabels 
+  const visibleSelected = showAllSelected
+    ? selectedLabels
     : selectedLabels.slice(0, MAX_VISIBLE_SELECTED);
   const hiddenCount = selectedLabels.length - MAX_VISIBLE_SELECTED;
 
   return (
     <div className={`relative ${className}`} ref={dropdownRef}>
-      <label className="block text-sm font-medium text-gray-700 mb-2">
-        Nhãn
-      </label>
+      <label className="block text-sm font-medium text-gray-700 mb-2">Nhãn</label>
 
       {/* Selected labels display - Collapsible */}
       <div
@@ -109,7 +107,7 @@ export default function LabelFilter({
             <span className="text-sm text-gray-500">{placeholder}</span>
           ) : (
             <>
-              {visibleSelected.map(label => (
+              {visibleSelected.map((label) => (
                 <LabelChip
                   key={label.id}
                   label={label}
@@ -172,9 +170,7 @@ export default function LabelFilter({
           {/* Selected labels summary */}
           {selectedLabels.length > 0 && (
             <div className="px-3 py-2 bg-gray-50 border-b border-gray-200 flex items-center justify-between">
-              <span className="text-xs text-gray-600">
-                {selectedLabels.length} nhãn đã chọn
-              </span>
+              <span className="text-xs text-gray-600">{selectedLabels.length} nhãn đã chọn</span>
               <button
                 type="button"
                 onClick={(e) => {
@@ -246,4 +242,3 @@ export default function LabelFilter({
     </div>
   );
 }
-

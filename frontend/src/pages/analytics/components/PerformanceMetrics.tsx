@@ -14,7 +14,9 @@ export default function PerformanceMetrics({ analytics }: PerformanceMetricsProp
       <div className="card-header">
         <h3 className="card-title">Chỉ số Hiệu suất</h3>
         <div className="text-sm text-gray-500">
-          Tổng quan {periodLabels[analytics.timeRange.period as keyof typeof periodLabels] || analytics.timeRange.period}
+          Tổng quan{' '}
+          {periodLabels[analytics.timeRange.period as keyof typeof periodLabels] ||
+            analytics.timeRange.period}
         </div>
       </div>
       <div className="card-body">
@@ -24,7 +26,9 @@ export default function PerformanceMetrics({ analytics }: PerformanceMetricsProp
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-green-600">Tỷ lệ Hoàn thành Nhiệm vụ</p>
-                <p className={`text-2xl font-bold ${getPerformanceColor(analytics.performance.completionRate, 'rate')}`}>
+                <p
+                  className={`text-2xl font-bold ${getPerformanceColor(analytics.performance.completionRate, 'rate')}`}
+                >
                   {analytics.performance.completionRate}%
                 </p>
               </div>
@@ -37,7 +41,9 @@ export default function PerformanceMetrics({ analytics }: PerformanceMetricsProp
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-blue-600">Tiến độ Dự án Trung bình</p>
-                <p className={`text-2xl font-bold ${getPerformanceColor(analytics.performance.averageProjectProgress, 'rate')}`}>
+                <p
+                  className={`text-2xl font-bold ${getPerformanceColor(analytics.performance.averageProjectProgress, 'rate')}`}
+                >
                   {analytics.performance.averageProjectProgress}%
                 </p>
               </div>
@@ -76,14 +82,17 @@ export default function PerformanceMetrics({ analytics }: PerformanceMetricsProp
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-red-600">Tỷ lệ Nhiệm vụ Quá hạn</p>
-                <p className={`text-2xl font-bold ${getPerformanceColor(100 - analytics.performance.overdueTaskRate, 'rate')}`}>
+                <p
+                  className={`text-2xl font-bold ${getPerformanceColor(100 - analytics.performance.overdueTaskRate, 'rate')}`}
+                >
                   {analytics.performance.overdueTaskRate}%
                 </p>
               </div>
-              {analytics.performance.overdueTaskRate > 20 ? 
-                <AlertCircle className="w-5 h-5 text-gray-900" /> : 
+              {analytics.performance.overdueTaskRate > 20 ? (
+                <AlertCircle className="w-5 h-5 text-gray-900" />
+              ) : (
                 <CheckCircle className="w-5 h-5 text-gray-900" />
-              }
+              )}
             </div>
           </div>
 
@@ -92,7 +101,9 @@ export default function PerformanceMetrics({ analytics }: PerformanceMetricsProp
             <div className="flex items-center justify-between">
               <div>
                 <p className="text-sm font-medium text-indigo-600">Tỷ lệ Dự án Hoạt động</p>
-                <p className={`text-2xl font-bold ${getPerformanceColor(analytics.performance.activeProjectRate, 'rate')}`}>
+                <p
+                  className={`text-2xl font-bold ${getPerformanceColor(analytics.performance.activeProjectRate, 'rate')}`}
+                >
                   {analytics.performance.activeProjectRate}%
                 </p>
               </div>
@@ -101,8 +112,6 @@ export default function PerformanceMetrics({ analytics }: PerformanceMetricsProp
           </div>
         </div>
       </div>
-
-      </div>
-    );
+    </div>
+  );
 }
-

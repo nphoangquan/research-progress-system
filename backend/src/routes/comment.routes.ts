@@ -1,9 +1,9 @@
 import { Router } from 'express';
-import { 
+import {
   getComments,
   addComment,
   updateComment,
-  deleteComment
+  deleteComment,
 } from '../controllers/comment.controller';
 import { verifyToken } from '../middleware/auth.middleware';
 import { validate, commentSchemas } from '../middleware/validation.middleware';

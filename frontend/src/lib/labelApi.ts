@@ -9,7 +9,7 @@ export const getLabels = async (projectId?: string): Promise<Label[]> => {
   if (projectId) {
     params.append('projectId', projectId);
   }
-  
+
   const response = await api.get(`/labels?${params.toString()}`);
   return response.data;
 };
@@ -59,4 +59,3 @@ export const addLabelToTask = async (taskId: string, labelId: string): Promise<L
 export const removeLabelFromTask = async (taskId: string, labelId: string): Promise<void> => {
   await api.delete(`/tasks/${taskId}/labels/${labelId}`);
 };
-

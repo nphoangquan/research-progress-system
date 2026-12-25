@@ -112,8 +112,9 @@ export default function EmailSettings() {
       <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
         <h3 className="text-sm font-medium text-blue-900 mb-2">Thông tin SMTP Credentials</h3>
         <p className="text-sm text-blue-700">
-          SMTP credentials (host, port, username, password) được cấu hình trong file <code className="bg-blue-100 px-1 rounded">.env</code> của server.
-          Vui lòng liên hệ quản trị viên hệ thống để thay đổi các thông tin này.
+          SMTP credentials (host, port, username, password) được cấu hình trong file{' '}
+          <code className="bg-blue-100 px-1 rounded">.env</code> của server. Vui lòng liên hệ quản
+          trị viên hệ thống để thay đổi các thông tin này.
         </p>
       </div>
 
@@ -121,9 +122,7 @@ export default function EmailSettings() {
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
           {/* From Email */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Email người gửi
-            </label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Email người gửi</label>
             <input
               type="email"
               value={formData.fromEmail}
@@ -132,15 +131,14 @@ export default function EmailSettings() {
               placeholder="noreply@example.com"
             />
             <p className="mt-1 text-xs text-gray-500">
-              Email này sẽ được hiển thị trong phần "From" của email. Nếu để trống, sẽ sử dụng SMTP_USER từ .env
+              Email này sẽ được hiển thị trong phần "From" của email. Nếu để trống, sẽ sử dụng
+              SMTP_USER từ .env
             </p>
           </div>
 
           {/* From Name */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Tên người gửi
-            </label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Tên người gửi</label>
             <input
               type="text"
               value={formData.fromName}
@@ -213,4 +211,3 @@ export default function EmailSettings() {
     </div>
   );
 }
-

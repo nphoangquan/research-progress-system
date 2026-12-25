@@ -7,15 +7,17 @@ const prisma = new PrismaClient();
 /**
  * Check if account is locked out
  */
-export async function isAccountLocked(email: string): Promise<{ locked: boolean; lockoutUntil?: Date }> {
+export async function isAccountLocked(
+  email: string,
+): Promise<{ locked: boolean; lockoutUntil?: Date }> {
   try {
     const securitySettings = await getSecuritySettings();
-    
+
     // Edge case: if maxLoginAttempts is 0 or lockoutDuration is 0, no lockout
     if (securitySettings.maxLoginAttempts <= 0 || securitySettings.lockoutDuration <= 0) {
       return { locked: false };
     }
-    
+
     // Get recent failed attempts
     const recentAttempts = await prisma.loginAttempt.findMany({
       where: {
@@ -32,7 +34,7 @@ export async function isAccountLocked(email: string): Promise<{ locked: boolean;
     if (recentAttempts.length >= securitySettings.maxLoginAttempts) {
       const oldestFailedAttempt = recentAttempts[recentAttempts.length - 1];
       const lockoutUntil = new Date(
-        oldestFailedAttempt.failedAt.getTime() + securitySettings.lockoutDuration * 60 * 1000
+        oldestFailedAttempt.failedAt.getTime() + securitySettings.lockoutDuration * 60 * 1000,
       );
 
       // Check if still locked out
@@ -54,7 +56,7 @@ export async function isAccountLocked(email: string): Promise<{ locked: boolean;
 export async function recordFailedAttempt(
   email: string,
   ipAddress?: string,
-  userAgent?: string
+  userAgent?: string,
 ): Promise<void> {
   try {
     await prisma.loginAttempt.create({
@@ -77,7 +79,7 @@ export async function recordFailedAttempt(
 export async function recordSuccessfulAttempt(
   email: string,
   ipAddress?: string,
-  userAgent?: string
+  userAgent?: string,
 ): Promise<void> {
   try {
     await prisma.loginAttempt.create({
@@ -101,7 +103,7 @@ export async function recordSuccessfulAttempt(
 export async function cleanupOldAttempts(): Promise<number> {
   try {
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
-    
+
     // Delete attempts older than 30 days (both successful and failed)
     const result = await prisma.loginAttempt.deleteMany({
       where: {
@@ -118,4 +120,3 @@ export async function cleanupOldAttempts(): Promise<number> {
     return 0;
   }
 }
-

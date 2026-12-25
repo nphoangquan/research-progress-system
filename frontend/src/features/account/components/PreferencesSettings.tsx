@@ -8,7 +8,12 @@ interface PreferencesSettingsProps {
   isSaving: boolean;
 }
 
-export function PreferencesSettings({ form, onChange, onSubmit, isSaving }: PreferencesSettingsProps) {
+export function PreferencesSettings({
+  form,
+  onChange,
+  onSubmit,
+  isSaving,
+}: PreferencesSettingsProps) {
   return (
     <div className="card">
       <div className="card-header">
@@ -78,11 +83,7 @@ export function PreferencesSettings({ form, onChange, onSubmit, isSaving }: Pref
           </div>
 
           <div className="flex justify-end">
-            <button
-              type="submit"
-              className="btn-primary flex items-center"
-              disabled={isSaving}
-            >
+            <button type="submit" className="btn-primary flex items-center" disabled={isSaving}>
               <Save className="w-4 h-4 mr-2" />
               {isSaving ? 'Đang lưu...' : 'Lưu Tùy chọn'}
             </button>

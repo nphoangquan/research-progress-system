@@ -10,13 +10,15 @@ import logger from '../utils/logger';
 export async function runCleanupTasks(): Promise<void> {
   try {
     logger.info('Starting cleanup tasks...');
-    
+
     const [sessionsDeleted, attemptsDeleted] = await Promise.all([
       cleanupExpiredSessions(),
       cleanupOldAttempts(),
     ]);
-    
-    logger.info(`Cleanup completed: ${sessionsDeleted} expired sessions, ${attemptsDeleted} old login attempts deleted`);
+
+    logger.info(
+      `Cleanup completed: ${sessionsDeleted} expired sessions, ${attemptsDeleted} old login attempts deleted`,
+    );
   } catch (error) {
     logger.error('Error running cleanup tasks:', error);
   }
@@ -28,14 +30,20 @@ export async function runCleanupTasks(): Promise<void> {
  */
 export function setupPeriodicCleanup(): NodeJS.Timeout {
   // Run cleanup every hour (sessions, login attempts)
-  const cleanupInterval = setInterval(async () => {
-    await runCleanupTasks();
-  }, 60 * 60 * 1000); // 1 hour
+  const cleanupInterval = setInterval(
+    async () => {
+      await runCleanupTasks();
+    },
+    60 * 60 * 1000,
+  ); // 1 hour
 
   // Run deadline notifications every hour
-  const deadlineInterval = setInterval(async () => {
-    await checkApproachingDeadlines();
-  }, 60 * 60 * 1000); // 1 hour
+  const deadlineInterval = setInterval(
+    async () => {
+      await checkApproachingDeadlines();
+    },
+    60 * 60 * 1000,
+  ); // 1 hour
 
   // Run immediately on startup
   runCleanupTasks().catch((err: any) => {
@@ -48,4 +56,3 @@ export function setupPeriodicCleanup(): NodeJS.Timeout {
 
   return cleanupInterval;
 }
-

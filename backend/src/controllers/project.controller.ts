@@ -27,30 +27,37 @@ export const createProject = async (req: Request, res: Response) => {
 
     // Fallback validation check
     if (title && title.length > 200) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         error: {
           code: 'VALIDATION_ERROR',
-          message: 'Project title must be 200 characters or less'
-        }
+          message: 'Project title must be 200 characters or less',
+        },
       });
     }
 
     if (description && description.length > 5000) {
-      return res.status(400).json({ 
+      return res.status(400).json({
         error: {
           code: 'VALIDATION_ERROR',
-          message: 'Project description must be 5000 characters or less'
-        }
+          message: 'Project description must be 5000 characters or less',
+        },
       });
     }
 
     // Fallback validation check
-    if (!title || !description || !studentIds || !Array.isArray(studentIds) || studentIds.length === 0 || !lecturerId) {
-      return res.status(400).json({ 
+    if (
+      !title ||
+      !description ||
+      !studentIds ||
+      !Array.isArray(studentIds) ||
+      studentIds.length === 0 ||
+      !lecturerId
+    ) {
+      return res.status(400).json({
         error: {
           code: 'VALIDATION_ERROR',
-          message: 'Title, description, studentIds (array), and lecturerId are required'
-        }
+          message: 'Title, description, studentIds (array), and lecturerId are required',
+        },
       });
     }
 
@@ -59,16 +66,16 @@ export const createProject = async (req: Request, res: Response) => {
       const start = new Date(startDate);
       if (isNaN(start.getTime())) {
         return res.status(400).json({
-          error: 'Invalid start date format'
+          error: 'Invalid start date format',
         });
       }
-      
+
       // Start date should not be too far in the past (more than 1 year)
       const oneYearAgo = new Date();
       oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
       if (start < oneYearAgo) {
         return res.status(400).json({
-          error: 'Start date cannot be more than 1 year in the past'
+          error: 'Start date cannot be more than 1 year in the past',
         });
       }
     }
@@ -77,7 +84,7 @@ export const createProject = async (req: Request, res: Response) => {
       const end = new Date(endDate);
       if (isNaN(end.getTime())) {
         return res.status(400).json({
-          error: 'Invalid end date format'
+          error: 'Invalid end date format',
         });
       }
     }
@@ -85,45 +92,45 @@ export const createProject = async (req: Request, res: Response) => {
     if (startDate && endDate) {
       const start = new Date(startDate);
       const end = new Date(endDate);
-      
+
       if (end <= start) {
         return res.status(400).json({
-          error: 'End date must be after start date'
+          error: 'End date must be after start date',
         });
       }
     }
 
     // Check permissions
     if (currentUserRole !== 'ADMIN' && currentUserRole !== 'LECTURER') {
-      return res.status(403).json({ 
-        error: 'Only admins and lecturers can create projects' 
+      return res.status(403).json({
+        error: 'Only admins and lecturers can create projects',
       });
     }
 
     // Verify lecturer exists
-    const lecturer = await prisma.user.findUnique({ 
+    const lecturer = await prisma.user.findUnique({
       where: { id: lecturerId },
-      select: { id: true, fullName: true, role: true }
+      select: { id: true, fullName: true, role: true },
     });
 
     if (!lecturer || lecturer.role !== 'LECTURER') {
-      return res.status(400).json({ 
-        error: 'Invalid lecturer ID or user is not a lecturer' 
+      return res.status(400).json({
+        error: 'Invalid lecturer ID or user is not a lecturer',
       });
     }
 
     // Verify all students exist and are students
     const students = await prisma.user.findMany({
-      where: { 
+      where: {
         id: { in: studentIds },
-        role: 'STUDENT'
+        role: 'STUDENT',
       },
-      select: { id: true, fullName: true, role: true }
+      select: { id: true, fullName: true, role: true },
     });
 
     if (students.length !== studentIds.length) {
-      return res.status(400).json({ 
-        error: 'One or more student IDs are invalid or users are not students' 
+      return res.status(400).json({
+        error: 'One or more student IDs are invalid or users are not students',
       });
     }
 
@@ -138,8 +145,8 @@ export const createProject = async (req: Request, res: Response) => {
           startDate: startDate ? new Date(startDate) : new Date(),
           endDate: endDate ? new Date(endDate) : null,
           status: 'NOT_STARTED',
-          progress: 0
-        }
+          progress: 0,
+        },
       });
 
       // Add students to project
@@ -147,8 +154,8 @@ export const createProject = async (req: Request, res: Response) => {
         data: studentIds.map((studentId: string, index: number) => ({
           projectId: newProject.id,
           studentId,
-          role: index === 0 ? 'LEAD' : 'MEMBER' // First student is lead
-        }))
+          role: index === 0 ? 'LEAD' : 'MEMBER', // First student is lead
+        })),
       });
 
       // Return project with relations
@@ -159,8 +166,8 @@ export const createProject = async (req: Request, res: Response) => {
             select: {
               id: true,
               fullName: true,
-              email: true
-            }
+              email: true,
+            },
           },
           students: {
             include: {
@@ -169,25 +176,28 @@ export const createProject = async (req: Request, res: Response) => {
                   id: true,
                   fullName: true,
                   email: true,
-                  studentId: true
-                }
-              }
-            }
+                  studentId: true,
+                },
+              },
+            },
           },
           _count: {
             select: {
               tasks: true,
-              documents: true
-            }
-          }
-        }
+              documents: true,
+            },
+          },
+        },
       });
     });
 
     if (project) {
       const memberIds = [lecturerId, ...studentIds];
       wsService.updateProjectRoom(project.id, memberIds, []);
-      await notifyAddedToProject(memberIds.filter((userId) => userId !== currentUserId), project);
+      await notifyAddedToProject(
+        memberIds.filter((userId) => userId !== currentUserId),
+        project,
+      );
     }
 
     // Generate and update embedding asynchronously
@@ -196,7 +206,7 @@ export const createProject = async (req: Request, res: Response) => {
         try {
           const text = embeddingService.combineTextFields(project.title, project.description);
           const embedding = await embeddingService.generateEmbedding(text);
-          
+
           if (embedding) {
             await prisma.$executeRaw`
               UPDATE projects 
@@ -213,13 +223,12 @@ export const createProject = async (req: Request, res: Response) => {
 
     res.status(201).json({
       message: 'Project created successfully',
-      project
+      project,
     });
-
   } catch (error) {
     console.error('Create project error:', error);
-    res.status(500).json({ 
-      error: 'Failed to create project' 
+    res.status(500).json({
+      error: 'Failed to create project',
     });
   }
 };
@@ -231,7 +240,18 @@ export const getProjects = async (req: Request, res: Response) => {
   try {
     const currentUserId = req.user!.userId;
     const currentUserRole = req.user!.role;
-    const { status, lecturer, progress, dateRange, startDate, endDate, search, includeArchived = false, page = 1, limit = 10 } = req.query;
+    const {
+      status,
+      lecturer,
+      progress,
+      dateRange,
+      startDate,
+      endDate,
+      search,
+      includeArchived = false,
+      page = 1,
+      limit = 10,
+    } = req.query;
 
     let whereClause: any = {};
 
@@ -239,8 +259,8 @@ export const getProjects = async (req: Request, res: Response) => {
     if (currentUserRole === 'STUDENT') {
       whereClause.students = {
         some: {
-          studentId: currentUserId
-        }
+          studentId: currentUserId,
+        },
       };
     } else if (currentUserRole === 'LECTURER') {
       whereClause.lecturerId = currentUserId;
@@ -283,7 +303,7 @@ export const getProjects = async (req: Request, res: Response) => {
     if (startDate && typeof startDate === 'string') {
       const start = new Date(startDate);
       start.setHours(0, 0, 0, 0);
-      
+
       if (endDate && typeof endDate === 'string') {
         const end = new Date(endDate);
         end.setHours(23, 59, 59, 999);
@@ -323,7 +343,7 @@ export const getProjects = async (req: Request, res: Response) => {
     if (search && typeof search === 'string') {
       whereClause.OR = [
         { title: { contains: search, mode: 'insensitive' } },
-        { description: { contains: search, mode: 'insensitive' } }
+        { description: { contains: search, mode: 'insensitive' } },
       ];
     }
 
@@ -337,8 +357,8 @@ export const getProjects = async (req: Request, res: Response) => {
             select: {
               id: true,
               fullName: true,
-              email: true
-            }
+              email: true,
+            },
           },
           students: {
             include: {
@@ -347,23 +367,23 @@ export const getProjects = async (req: Request, res: Response) => {
                   id: true,
                   fullName: true,
                   email: true,
-                  studentId: true
-                }
-              }
-            }
+                  studentId: true,
+                },
+              },
+            },
           },
           _count: {
             select: {
               tasks: true,
-              documents: true
-            }
-          }
+              documents: true,
+            },
+          },
         },
         orderBy: { createdAt: 'desc' },
         skip,
-        take: Number(limit)
+        take: Number(limit),
       }),
-      prisma.project.count({ where: whereClause })
+      prisma.project.count({ where: whereClause }),
     ]);
 
     res.json({
@@ -373,14 +393,13 @@ export const getProjects = async (req: Request, res: Response) => {
         page: Number(page),
         limit: Number(limit),
         total,
-        pages: Math.ceil(total / Number(limit))
-      }
+        pages: Math.ceil(total / Number(limit)),
+      },
     });
-
   } catch (error) {
     console.error('Get projects error:', error);
-    res.status(500).json({ 
-      error: 'Failed to retrieve projects' 
+    res.status(500).json({
+      error: 'Failed to retrieve projects',
     });
   }
 };
@@ -401,8 +420,8 @@ export const getProjectById = async (req: Request, res: Response) => {
           select: {
             id: true,
             fullName: true,
-            email: true
-          }
+            email: true,
+          },
         },
         students: {
           include: {
@@ -411,10 +430,10 @@ export const getProjectById = async (req: Request, res: Response) => {
                 id: true,
                 fullName: true,
                 email: true,
-                studentId: true
-              }
-            }
-          }
+                studentId: true,
+              },
+            },
+          },
         },
         tasks: {
           orderBy: { createdAt: 'desc' },
@@ -423,10 +442,10 @@ export const getProjectById = async (req: Request, res: Response) => {
               select: {
                 id: true,
                 fullName: true,
-                email: true
-              }
-            }
-          }
+                email: true,
+              },
+            },
+          },
         },
         documents: {
           orderBy: { createdAt: 'desc' },
@@ -438,51 +457,48 @@ export const getProjectById = async (req: Request, res: Response) => {
             description: true,
             indexStatus: true,
             chunkCount: true,
-            createdAt: true
-          }
+            createdAt: true,
+          },
         },
         _count: {
           select: {
             tasks: true,
-            documents: true
-          }
-        }
-      }
+            documents: true,
+          },
+        },
+      },
     });
 
     if (!project) {
-      return res.status(404).json({ 
-        error: 'Project not found' 
+      return res.status(404).json({
+        error: 'Project not found',
       });
     }
 
     // Check access permissions
     if (currentUserRole === 'STUDENT') {
-      const isStudentInProject = project.students.some(
-        (ps: any) => ps.studentId === currentUserId
-      );
+      const isStudentInProject = project.students.some((ps: any) => ps.studentId === currentUserId);
       if (!isStudentInProject) {
-        return res.status(403).json({ 
-          error: 'Access denied to this project' 
+        return res.status(403).json({
+          error: 'Access denied to this project',
         });
       }
     }
 
     if (currentUserRole === 'LECTURER' && project.lecturerId !== currentUserId) {
-      return res.status(403).json({ 
-        error: 'Access denied to this project' 
+      return res.status(403).json({
+        error: 'Access denied to this project',
       });
     }
 
     res.json({
       message: 'Project retrieved successfully',
-      project
+      project,
     });
-
   } catch (error) {
     console.error('Get project by ID error:', error);
-    res.status(500).json({ 
-      error: 'Failed to retrieve project' 
+    res.status(500).json({
+      error: 'Failed to retrieve project',
     });
   }
 };
@@ -493,14 +509,15 @@ export const getProjectById = async (req: Request, res: Response) => {
 export const updateProject = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { title, description, status, progress, studentIds, lecturerId, startDate, endDate } = req.body;
+    const { title, description, status, progress, studentIds, lecturerId, startDate, endDate } =
+      req.body;
     const currentUserId = req.user!.userId;
     const currentUserRole = req.user!.role;
 
     // Check if project exists
     const existingProject = await prisma.project.findUnique({
       where: { id },
-      select: { 
+      select: {
         id: true,
         title: true,
         status: true,
@@ -509,33 +526,33 @@ export const updateProject = async (req: Request, res: Response) => {
         students: {
           select: {
             studentId: true,
-            role: true
-          }
-        }
-      }
+            role: true,
+          },
+        },
+      },
     });
 
     if (!existingProject) {
-      return res.status(404).json({ 
-        error: 'Project not found' 
+      return res.status(404).json({
+        error: 'Project not found',
       });
     }
 
     // Check permissions
     if (currentUserRole === 'STUDENT') {
       const isStudentInProject = existingProject.students.some(
-        (ps: any) => ps.studentId === currentUserId
+        (ps: any) => ps.studentId === currentUserId,
       );
       if (!isStudentInProject) {
-        return res.status(403).json({ 
-          error: 'Access denied to this project' 
+        return res.status(403).json({
+          error: 'Access denied to this project',
         });
       }
     }
 
     if (currentUserRole === 'LECTURER' && existingProject.lecturerId !== currentUserId) {
-      return res.status(403).json({ 
-        error: 'Access denied to this project' 
+      return res.status(403).json({
+        error: 'Access denied to this project',
       });
     }
 
@@ -548,19 +565,24 @@ export const updateProject = async (req: Request, res: Response) => {
       lecturerId && lecturerId !== existingProject.lecturerId ? lecturerId : null;
 
     if (joining.length > 0) {
-      const validStudents = await prisma.user.count({ where: { id: { in: joining }, role: 'STUDENT' } });
+      const validStudents = await prisma.user.count({
+        where: { id: { in: joining }, role: 'STUDENT' },
+      });
       if (validStudents !== joining.length) {
-        return res.status(400).json({ 
-          error: 'One or more student IDs are invalid or users are not students' 
+        return res.status(400).json({
+          error: 'One or more student IDs are invalid or users are not students',
         });
       }
     }
 
     if (newLecturerId) {
-      const lecturer = await prisma.user.findUnique({ where: { id: newLecturerId }, select: { role: true } });
+      const lecturer = await prisma.user.findUnique({
+        where: { id: newLecturerId },
+        select: { role: true },
+      });
       if (lecturer?.role !== 'LECTURER') {
-        return res.status(400).json({ 
-          error: 'Invalid lecturer ID or user is not a lecturer' 
+        return res.status(400).json({
+          error: 'Invalid lecturer ID or user is not a lecturer',
         });
       }
     }
@@ -570,21 +592,23 @@ export const updateProject = async (req: Request, res: Response) => {
     if (removedIds.length > 0) {
       const openTask = await prisma.task.findFirst({
         where: { projectId: id, assigneeId: { in: removedIds }, status: { not: 'COMPLETED' } },
-        select: { title: true, assignee: { select: { fullName: true } } }
+        select: { title: true, assignee: { select: { fullName: true } } },
       });
       if (openTask) {
-        return res.status(409).json({ 
-          error: `${openTask.assignee.fullName} còn nhiệm vụ chưa hoàn thành ("${openTask.title}"). Hãy giao lại trước khi gỡ khỏi dự án` 
+        return res.status(409).json({
+          error: `${openTask.assignee.fullName} còn nhiệm vụ chưa hoàn thành ("${openTask.title}"). Hãy giao lại trước khi gỡ khỏi dự án`,
         });
       }
     }
 
     // Finished means every task is finished
     if (status === 'COMPLETED' && existingProject.status !== 'COMPLETED') {
-      const openTasks = await prisma.task.count({ where: { projectId: id, status: { not: 'COMPLETED' } } });
+      const openTasks = await prisma.task.count({
+        where: { projectId: id, status: { not: 'COMPLETED' } },
+      });
       if (openTasks > 0) {
-        return res.status(409).json({ 
-          error: `Dự án còn ${openTasks} nhiệm vụ chưa hoàn thành. Hãy duyệt hoặc xóa chúng trước khi đóng dự án` 
+        return res.status(409).json({
+          error: `Dự án còn ${openTasks} nhiệm vụ chưa hoàn thành. Hãy duyệt hoặc xóa chúng trước khi đóng dự án`,
         });
       }
     }
@@ -595,23 +619,28 @@ export const updateProject = async (req: Request, res: Response) => {
     if (description) updateData.description = description;
     if (status) updateData.status = status;
     if (progress !== undefined) updateData.progress = Math.max(0, Math.min(100, progress));
-    
+
     if (newLecturerId) updateData.lecturerId = newLecturerId;
 
     if (joining.length > 0 || leaving.length > 0) {
       // The current lead stays lead; if they leave, the first remaining student takes over
-      const lead = existingProject.students.find((ps) => ps.role === 'LEAD' && nextIds.includes(ps.studentId))?.studentId ?? nextIds[0];
+      const lead =
+        existingProject.students.find((ps) => ps.role === 'LEAD' && nextIds.includes(ps.studentId))
+          ?.studentId ?? nextIds[0];
       updateData.students = {
         deleteMany: { studentId: { in: leaving } },
         updateMany: { where: { studentId: lead }, data: { role: 'LEAD' } },
-        create: joining.map((studentId) => ({ studentId, role: studentId === lead ? 'LEAD' : 'MEMBER' }))
+        create: joining.map((studentId) => ({
+          studentId,
+          role: studentId === lead ? 'LEAD' : 'MEMBER',
+        })),
       };
     }
 
     const start = startDate ? new Date(startDate) : existingProject.startDate;
     if (isNaN(start.getTime())) {
       return res.status(400).json({
-        error: 'Invalid start date format'
+        error: 'Invalid start date format',
       });
     }
     if (startDate) updateData.startDate = start;
@@ -622,17 +651,17 @@ export const updateProject = async (req: Request, res: Response) => {
       const end = new Date(endDate);
       if (isNaN(end.getTime())) {
         return res.status(400).json({
-          error: 'Invalid end date format'
+          error: 'Invalid end date format',
         });
       }
-      
+
       // Check if end date is after start date
       if (end <= start) {
         return res.status(400).json({
-          error: 'End date must be after start date'
+          error: 'End date must be after start date',
         });
       }
-      
+
       updateData.endDate = end;
     }
 
@@ -644,8 +673,8 @@ export const updateProject = async (req: Request, res: Response) => {
           select: {
             id: true,
             fullName: true,
-            email: true
-          }
+            email: true,
+          },
         },
         students: {
           include: {
@@ -654,31 +683,37 @@ export const updateProject = async (req: Request, res: Response) => {
                 id: true,
                 fullName: true,
                 email: true,
-                studentId: true
-              }
-            }
-          }
+                studentId: true,
+              },
+            },
+          },
         },
         _count: {
           select: {
             tasks: true,
-            documents: true
-          }
-        }
-      }
+            documents: true,
+          },
+        },
+      },
     });
 
-    wsService.updateProjectRoom(id, newLecturerId ? [...joining, newLecturerId] : joining, removedIds);
+    wsService.updateProjectRoom(
+      id,
+      newLecturerId ? [...joining, newLecturerId] : joining,
+      removedIds,
+    );
 
     await notifyAddedToProject(
-      [...joining, newLecturerId].filter((userId): userId is string => !!userId && userId !== currentUserId),
-      updatedProject
+      [...joining, newLecturerId].filter(
+        (userId): userId is string => !!userId && userId !== currentUserId,
+      ),
+      updatedProject,
     );
 
     // Create notifications if project status changed
     if (status && status !== existingProject.status) {
       const userIdsToNotify: string[] = [];
-      
+
       // Notify lecturer
       if (existingProject.lecturerId !== currentUserId) {
         userIdsToNotify.push(existingProject.lecturerId);
@@ -725,10 +760,10 @@ export const updateProject = async (req: Request, res: Response) => {
         try {
           const text = embeddingService.combineTextFields(
             updatedProject.title,
-            updatedProject.description
+            updatedProject.description,
           );
           const embedding = await embeddingService.generateEmbedding(text);
-          
+
           if (embedding) {
             await prisma.$executeRaw`
               UPDATE projects 
@@ -745,13 +780,12 @@ export const updateProject = async (req: Request, res: Response) => {
 
     res.json({
       message: 'Project updated successfully',
-      project: updatedProject
+      project: updatedProject,
     });
-
   } catch (error) {
     console.error('Update project error:', error);
-    res.status(500).json({ 
-      error: 'Failed to update project' 
+    res.status(500).json({
+      error: 'Failed to update project',
     });
   }
 };
@@ -768,40 +802,39 @@ export const deleteProject = async (req: Request, res: Response) => {
     // Check if project exists
     const existingProject = await prisma.project.findUnique({
       where: { id },
-      select: { id: true, lecturerId: true }
+      select: { id: true, lecturerId: true },
     });
 
     if (!existingProject) {
-      return res.status(404).json({ 
-        error: 'Project not found' 
+      return res.status(404).json({
+        error: 'Project not found',
       });
     }
 
     // Check permissions (only admin and lecturer can delete)
     if (currentUserRole !== 'ADMIN' && currentUserRole !== 'LECTURER') {
-      return res.status(403).json({ 
-        error: 'Only admins and lecturers can delete projects' 
+      return res.status(403).json({
+        error: 'Only admins and lecturers can delete projects',
       });
     }
 
     if (currentUserRole === 'LECTURER' && existingProject.lecturerId !== currentUserId) {
-      return res.status(403).json({ 
-        error: 'Access denied to this project' 
+      return res.status(403).json({
+        error: 'Access denied to this project',
       });
     }
 
     await prisma.project.delete({
-      where: { id }
+      where: { id },
     });
 
     res.json({
-      message: 'Project deleted successfully'
+      message: 'Project deleted successfully',
     });
-
   } catch (error) {
     console.error('Delete project error:', error);
-    res.status(500).json({ 
-      error: 'Failed to delete project' 
+    res.status(500).json({
+      error: 'Failed to delete project',
     });
   }
 };
@@ -816,15 +849,15 @@ export const getArchivedProjects = async (req: Request, res: Response) => {
     const { page = 1, limit = 10 } = req.query;
 
     let whereClause: any = {
-      status: 'ARCHIVED'
+      status: 'ARCHIVED',
     };
 
     // Filter by user role
     if (currentUserRole === 'STUDENT') {
       whereClause.students = {
         some: {
-          studentId: currentUserId
-        }
+          studentId: currentUserId,
+        },
       };
     } else if (currentUserRole === 'LECTURER') {
       whereClause.lecturerId = currentUserId;
@@ -841,8 +874,8 @@ export const getArchivedProjects = async (req: Request, res: Response) => {
             select: {
               id: true,
               fullName: true,
-              email: true
-            }
+              email: true,
+            },
           },
           students: {
             include: {
@@ -850,23 +883,23 @@ export const getArchivedProjects = async (req: Request, res: Response) => {
                 select: {
                   id: true,
                   fullName: true,
-                  email: true
-                }
-              }
-            }
+                  email: true,
+                },
+              },
+            },
           },
           _count: {
             select: {
               tasks: true,
-              documents: true
-            }
-          }
+              documents: true,
+            },
+          },
         },
         orderBy: { updatedAt: 'desc' },
         skip,
-        take: Number(limit)
+        take: Number(limit),
       }),
-      prisma.project.count({ where: whereClause })
+      prisma.project.count({ where: whereClause }),
     ]);
 
     res.json({
@@ -876,14 +909,13 @@ export const getArchivedProjects = async (req: Request, res: Response) => {
         page: Number(page),
         limit: Number(limit),
         total,
-        pages: Math.ceil(total / Number(limit))
-      }
+        pages: Math.ceil(total / Number(limit)),
+      },
     });
-
   } catch (error) {
     console.error('Get archived projects error:', error);
-    res.status(500).json({ 
-      error: 'Failed to retrieve archived projects' 
+    res.status(500).json({
+      error: 'Failed to retrieve archived projects',
     });
   }
 };

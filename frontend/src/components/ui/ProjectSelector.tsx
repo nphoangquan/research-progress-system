@@ -1,15 +1,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import api from '../../lib/axios';
-import { 
-  Search, 
-  X, 
-  Check, 
-  FolderOpen,
-  Users,
-  Calendar,
-  CheckSquare
-} from 'lucide-react';
+import { Search, X, Check, FolderOpen, Users, Calendar, CheckSquare } from 'lucide-react';
 
 interface Project {
   id: string;
@@ -43,12 +35,12 @@ interface ProjectSelectorProps {
   className?: string;
 }
 
-export default function ProjectSelector({ 
-  selectedProjects, 
-  onSelectionChange, 
+export default function ProjectSelector({
+  selectedProjects,
+  onSelectionChange,
   multiple = false,
-  placeholder = "Chọn dự án...",
-  className = ""
+  placeholder = 'Chọn dự án...',
+  className = '',
 }: ProjectSelectorProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -65,11 +57,13 @@ export default function ProjectSelector({
   });
 
   // Filter projects based on search
-  const filteredProjects = projects?.filter(project =>
-    project.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    project.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-    project.lecturer.fullName.toLowerCase().includes(searchTerm.toLowerCase())
-  ) || [];
+  const filteredProjects =
+    projects?.filter(
+      (project) =>
+        project.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        project.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        project.lecturer.fullName.toLowerCase().includes(searchTerm.toLowerCase()),
+    ) || [];
 
   // Update local selection when prop changes
   useEffect(() => {
@@ -110,7 +104,7 @@ export default function ProjectSelector({
     if (multiple) {
       const currentSelection = localSelection || [];
       const newSelection = currentSelection.includes(projectId)
-        ? currentSelection.filter(id => id !== projectId)
+        ? currentSelection.filter((id) => id !== projectId)
         : [...currentSelection, projectId];
       setLocalSelection(newSelection);
     } else {
@@ -126,7 +120,7 @@ export default function ProjectSelector({
 
   const handleSelectAll = () => {
     if (filteredProjects) {
-      const allProjectIds = filteredProjects.map(project => project.id);
+      const allProjectIds = filteredProjects.map((project) => project.id);
       setLocalSelection(allProjectIds);
     }
   };
@@ -137,7 +131,7 @@ export default function ProjectSelector({
 
   const getSelectedProjectNames = () => {
     if (!projects) return placeholder;
-    const selected = projects.filter(p => selectedProjects.includes(p.id));
+    const selected = projects.filter((p) => selectedProjects.includes(p.id));
     if (selected.length === 0) return placeholder;
     if (selected.length === 1) return selected[0].title;
     return `${selected.length} dự án đã chọn`;
@@ -169,7 +163,9 @@ export default function ProjectSelector({
         className="w-full px-4 py-3 text-left bg-white border border-gray-300 rounded-lg shadow-sm hover:border-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors"
       >
         <div className="flex items-center justify-between">
-          <span className={`${(selectedProjects?.length || 0) === 0 ? 'text-gray-500' : 'text-gray-900'}`}>
+          <span
+            className={`${(selectedProjects?.length || 0) === 0 ? 'text-gray-500' : 'text-gray-900'}`}
+          >
             {getSelectedProjectNames()}
           </span>
           <FolderOpen className="w-5 h-5 text-gray-400" />
@@ -179,7 +175,10 @@ export default function ProjectSelector({
       {/* Modal Overlay */}
       {isOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black bg-opacity-50">
-          <div ref={modalRef} className="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[80vh] mx-4 overflow-hidden">
+          <div
+            ref={modalRef}
+            className="bg-white rounded-xl shadow-2xl w-full max-w-4xl max-h-[80vh] mx-4 overflow-hidden"
+          >
             {/* Header */}
             <div className="flex items-center justify-between p-6 border-b border-gray-200">
               <div>
@@ -210,7 +209,7 @@ export default function ProjectSelector({
                   className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
                 />
               </div>
-              
+
               {/* Action Buttons */}
               {multiple && filteredProjects && filteredProjects.length > 0 && (
                 <div className="flex gap-2 mt-3">
@@ -243,7 +242,9 @@ export default function ProjectSelector({
                 <div className="p-8 text-center">
                   <FolderOpen className="w-12 h-12 text-gray-400 mx-auto mb-4" />
                   <p className="text-gray-600">
-                    {searchTerm ? 'Không tìm thấy dự án nào phù hợp với tìm kiếm của bạn' : 'Không có dự án nào'}
+                    {searchTerm
+                      ? 'Không tìm thấy dự án nào phù hợp với tìm kiếm của bạn'
+                      : 'Không có dự án nào'}
                   </p>
                 </div>
               ) : (
@@ -261,9 +262,13 @@ export default function ProjectSelector({
                       <div className="flex items-start justify-between">
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center space-x-3 mb-2">
-                            <div className={`flex-shrink-0 w-3 h-3 rounded-full flex items-center justify-center ${
-                              (localSelection || []).includes(project.id) ? 'bg-primary-500' : 'bg-gray-300'
-                            }`}>
+                            <div
+                              className={`flex-shrink-0 w-3 h-3 rounded-full flex items-center justify-center ${
+                                (localSelection || []).includes(project.id)
+                                  ? 'bg-primary-500'
+                                  : 'bg-gray-300'
+                              }`}
+                            >
                               {(localSelection || []).includes(project.id) && (
                                 <Check className="w-2 h-2 text-white" />
                               )}
@@ -271,15 +276,17 @@ export default function ProjectSelector({
                             <h4 className="text-sm font-medium text-gray-900 truncate">
                               {project.title}
                             </h4>
-                            <span className={`px-2 py-1 text-xs font-medium rounded-full ${getStatusColor(project.status)}`}>
+                            <span
+                              className={`px-2 py-1 text-xs font-medium rounded-full ${getStatusColor(project.status)}`}
+                            >
                               {project.status.replace('_', ' ')}
                             </span>
                           </div>
-                          
+
                           <p className="text-xs text-gray-600 mb-2 line-clamp-2">
                             {project.description}
                           </p>
-                          
+
                           <div className="flex items-center space-x-4 text-xs text-gray-500">
                             <div className="flex items-center space-x-1">
                               <Users className="w-3 h-3" />
@@ -294,7 +301,7 @@ export default function ProjectSelector({
                               <span>{new Date(project.startDate).toLocaleDateString('vi-VN')}</span>
                             </div>
                           </div>
-                          
+
                           <div className="mt-2">
                             <div className="flex items-center justify-between text-xs text-gray-500 mb-1">
                               <span>Tiến độ</span>
@@ -317,9 +324,7 @@ export default function ProjectSelector({
 
             {/* Footer */}
             <div className="flex items-center justify-between p-6 border-t border-gray-200 bg-gray-50">
-              <div className="text-sm text-gray-600">
-                {localSelection.length} dự án đã chọn
-              </div>
+              <div className="text-sm text-gray-600">{localSelection.length} dự án đã chọn</div>
               <div className="flex space-x-3">
                 <button
                   onClick={handleCancel}

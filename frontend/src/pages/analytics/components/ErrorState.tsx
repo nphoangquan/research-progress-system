@@ -21,8 +21,6 @@ export default function ErrorState({ onRetry }: ErrorStateProps) {
           Thử lại
         </button>
       </div>
-
-      </div>
-    );
+    </div>
+  );
 }
-

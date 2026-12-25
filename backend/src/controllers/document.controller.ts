@@ -16,8 +16,8 @@ const prisma = new PrismaClient();
 export const uploadDocument = async (req: Request, res: Response) => {
   try {
     if (!req.file) {
-      return res.status(400).json({ 
-        error: 'No file provided' 
+      return res.status(400).json({
+        error: 'No file provided',
       });
     }
 
@@ -47,8 +47,8 @@ export const uploadDocument = async (req: Request, res: Response) => {
       case 'SYSTEM':
         // Only admins can upload system documents
         if (userRole !== 'ADMIN') {
-          return res.status(403).json({ 
-            error: 'Only admins can upload system documents' 
+          return res.status(403).json({
+            error: 'Only admins can upload system documents',
           });
         }
         finalProjectId = 'system-library-project';
@@ -59,8 +59,8 @@ export const uploadDocument = async (req: Request, res: Response) => {
       default:
         // Regular project documents
         if (!projectId) {
-          return res.status(400).json({ 
-            error: 'Project ID is required for project documents' 
+          return res.status(400).json({
+            error: 'Project ID is required for project documents',
           });
         }
         break;
@@ -70,22 +70,22 @@ export const uploadDocument = async (req: Request, res: Response) => {
     let project = null;
     project = await prisma.project.findUnique({
       where: { id: finalProjectId },
-      select: { 
-        id: true, 
+      select: {
+        id: true,
         title: true,
         lecturerId: true,
         isSystemProject: true,
         students: {
           select: {
-            studentId: true
-          }
-        }
-      }
+            studentId: true,
+          },
+        },
+      },
     });
 
     if (!project) {
-      return res.status(404).json({ 
-        error: 'Project not found' 
+      return res.status(404).json({
+        error: 'Project not found',
       });
     }
 
@@ -93,19 +93,17 @@ export const uploadDocument = async (req: Request, res: Response) => {
     if (userRole !== 'ADMIN') {
       if (!project.isSystemProject) {
         if (userRole === 'STUDENT') {
-          const isStudentInProject = project.students.some(
-            (ps: any) => ps.studentId === userId
-          );
+          const isStudentInProject = project.students.some((ps: any) => ps.studentId === userId);
           if (!isStudentInProject) {
-            return res.status(403).json({ 
-              error: 'Access denied to this project' 
+            return res.status(403).json({
+              error: 'Access denied to this project',
             });
           }
         }
 
         if (userRole === 'LECTURER' && project.lecturerId !== userId) {
-          return res.status(403).json({ 
-            error: 'Access denied to this project' 
+          return res.status(403).json({
+            error: 'Access denied to this project',
           });
         }
       }
@@ -114,12 +112,12 @@ export const uploadDocument = async (req: Request, res: Response) => {
     // Check maxDocumentsPerProject limit (only for non-system projects)
     if (!project.isSystemProject && finalProjectId !== 'system-library-project') {
       const documentCount = await prisma.document.count({
-        where: { projectId: finalProjectId }
+        where: { projectId: finalProjectId },
       });
 
       if (documentCount >= storageSettings.maxDocumentsPerProject) {
         return res.status(400).json({
-          error: `Dự án đã đạt giới hạn số lượng tài liệu (${storageSettings.maxDocumentsPerProject} tài liệu). Vui lòng xóa một số tài liệu trước khi tải lên thêm.`
+          error: `Dự án đã đạt giới hạn số lượng tài liệu (${storageSettings.maxDocumentsPerProject} tài liệu). Vui lòng xóa một số tài liệu trước khi tải lên thêm.`,
         });
       }
     }
@@ -141,16 +139,16 @@ export const uploadDocument = async (req: Request, res: Response) => {
           category: documentCategory,
           accessLevel: finalAccessLevel,
           isPublic: isPublic,
-          indexStatus: 'PENDING'
+          indexStatus: 'PENDING',
         },
         include: {
           project: {
             select: {
               id: true,
-              title: true
-            }
-          }
-        }
+              title: true,
+            },
+          },
+        },
       });
 
       // Clean up local file
@@ -179,7 +177,7 @@ export const uploadDocument = async (req: Request, res: Response) => {
 
       if (project) {
         const userIdsToNotify: string[] = [];
-        
+
         // Notify lecturer
         if (project.lecturerId !== userId) {
           userIdsToNotify.push(project.lecturerId);
@@ -219,17 +217,20 @@ export const uploadDocument = async (req: Request, res: Response) => {
           fileSize: req.file.size,
           mimeType: req.file.mimetype,
           category: documentCategory,
-          accessLevel: finalAccessLevel
-        }
+          accessLevel: finalAccessLevel,
+        },
       });
 
       // Generate and update embedding asynchronously
       if (document) {
         (async () => {
           try {
-            const text = embeddingService.combineTextFields(document.fileName, document.description);
+            const text = embeddingService.combineTextFields(
+              document.fileName,
+              document.description,
+            );
             const embedding = await embeddingService.generateEmbedding(text);
-            
+
             if (embedding) {
               await prisma.$executeRaw`
                 UPDATE documents 
@@ -246,9 +247,8 @@ export const uploadDocument = async (req: Request, res: Response) => {
 
       res.status(201).json({
         message: 'Document uploaded successfully',
-        document
+        document,
       });
-
     } catch (dbError) {
       // If DB save failed, clean up Cloudinary file
       console.error('Database save error:', dbError);
@@ -257,23 +257,22 @@ export const uploadDocument = async (req: Request, res: Response) => {
       } catch (cleanupError) {
         console.error('Cloudinary cleanup error:', cleanupError);
       }
-      
+
       // Clean up local file
       cleanupLocalFile(req.file.path);
-      
+
       throw dbError; // Re-throw to be caught by outer catch
     }
-
   } catch (error) {
     console.error('Upload document error:', error);
-    
+
     // Clean up local file if upload failed
     if (req.file) {
       cleanupLocalFile(req.file.path);
     }
-    
-    res.status(500).json({ 
-      error: 'Upload failed. Please try again.' 
+
+    res.status(500).json({
+      error: 'Upload failed. Please try again.',
     });
   }
 };
@@ -283,17 +282,17 @@ export const uploadDocument = async (req: Request, res: Response) => {
  */
 export const getDocuments = async (req: Request, res: Response) => {
   try {
-    const { 
-      projectId, 
-      status, 
-      projectFilter, 
-      uploader, 
-      fileType, 
-      uploadDate, 
+    const {
+      projectId,
+      status,
+      projectFilter,
+      uploader,
+      fileType,
+      uploadDate,
       search,
       category,
       page = '1',
-      limit = '20'
+      limit = '20',
     } = req.query;
     const userId = req.user!.userId;
     const userRole = req.user!.role;
@@ -331,12 +330,25 @@ export const getDocuments = async (req: Request, res: Response) => {
       // File type filter
       if (fileType) {
         const mimeTypeMap: { [key: string]: string[] } = {
-          'pdf': ['application/pdf'],
-          'doc': ['application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
-          'xls': ['application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
-          'ppt': ['application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation'],
-          'image': ['image/jpeg', 'image/png', 'image/gif', 'image/webp'],
-          'archive': ['application/zip', 'application/x-rar-compressed', 'application/x-7z-compressed']
+          pdf: ['application/pdf'],
+          doc: [
+            'application/msword',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          ],
+          xls: [
+            'application/vnd.ms-excel',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          ],
+          ppt: [
+            'application/vnd.ms-powerpoint',
+            'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+          ],
+          image: ['image/jpeg', 'image/png', 'image/gif', 'image/webp'],
+          archive: [
+            'application/zip',
+            'application/x-rar-compressed',
+            'application/x-7z-compressed',
+          ],
         };
 
         if (mimeTypeMap[fileType as string]) {
@@ -382,7 +394,7 @@ export const getDocuments = async (req: Request, res: Response) => {
       if (search) {
         filters.OR = [
           { fileName: { contains: search as string, mode: 'insensitive' } },
-          { description: { contains: search as string, mode: 'insensitive' } }
+          { description: { contains: search as string, mode: 'insensitive' } },
         ];
       }
 
@@ -399,17 +411,17 @@ export const getDocuments = async (req: Request, res: Response) => {
           project: {
             students: {
               some: {
-                studentId: userId
-              }
-            }
-          }
+                studentId: userId,
+              },
+            },
+          },
         };
       } else if (userRole === 'LECTURER') {
         // Lecturers can see documents from their projects
         whereClause = {
           project: {
-            lecturerId: userId
-          }
+            lecturerId: userId,
+          },
         };
       }
       // ADMIN can see all documents (no additional where clause)
@@ -427,20 +439,20 @@ export const getDocuments = async (req: Request, res: Response) => {
             project: {
               select: {
                 id: true,
-                title: true
-              }
+                title: true,
+              },
             },
             uploader: {
               select: {
                 id: true,
-                fullName: true
-              }
-            }
-          }
+                fullName: true,
+              },
+            },
+          },
         }),
         prisma.document.count({
-          where: whereClause
-        })
+          where: whereClause,
+        }),
       ]);
 
       const totalPages = Math.ceil(totalCount / limitNum);
@@ -454,29 +466,29 @@ export const getDocuments = async (req: Request, res: Response) => {
           totalCount,
           limit: limitNum,
           hasNext: pageNum < totalPages,
-          hasPrev: pageNum > 1
-        }
+          hasPrev: pageNum > 1,
+        },
       });
     }
 
     // Check if project exists and user has access
     const project = await prisma.project.findUnique({
       where: { id: projectId as string },
-      select: { 
-        id: true, 
+      select: {
+        id: true,
         lecturerId: true,
         isSystemProject: true,
         students: {
           select: {
-            studentId: true
-          }
-        }
-      }
+            studentId: true,
+          },
+        },
+      },
     });
 
     if (!project) {
-      return res.status(404).json({ 
-        error: 'Project not found' 
+      return res.status(404).json({
+        error: 'Project not found',
       });
     }
 
@@ -484,19 +496,17 @@ export const getDocuments = async (req: Request, res: Response) => {
     if (userRole !== 'ADMIN') {
       if (!project.isSystemProject) {
         if (userRole === 'STUDENT') {
-          const isStudentInProject = project.students.some(
-            (ps: any) => ps.studentId === userId
-          );
+          const isStudentInProject = project.students.some((ps: any) => ps.studentId === userId);
           if (!isStudentInProject) {
-            return res.status(403).json({ 
-              error: 'Access denied to this project' 
+            return res.status(403).json({
+              error: 'Access denied to this project',
             });
           }
         }
 
         if (userRole === 'LECTURER' && project.lecturerId !== userId) {
-          return res.status(403).json({ 
-            error: 'Access denied to this project' 
+          return res.status(403).json({
+            error: 'Access denied to this project',
           });
         }
       }
@@ -515,20 +525,20 @@ export const getDocuments = async (req: Request, res: Response) => {
           project: {
             select: {
               id: true,
-              title: true
-            }
+              title: true,
+            },
           },
           uploader: {
             select: {
               id: true,
-              fullName: true
-            }
-          }
-        }
+              fullName: true,
+            },
+          },
+        },
       }),
       prisma.document.count({
-        where: whereClause
-      })
+        where: whereClause,
+      }),
     ]);
 
     const totalPages = Math.ceil(totalCount / limitNum);
@@ -542,14 +552,13 @@ export const getDocuments = async (req: Request, res: Response) => {
         totalCount,
         limit: limitNum,
         hasNext: pageNum < totalPages,
-        hasPrev: pageNum > 1
-      }
+        hasPrev: pageNum > 1,
+      },
     });
-
   } catch (error) {
     console.error('Get documents error:', error);
-    res.status(500).json({ 
-      error: 'Failed to retrieve documents' 
+    res.status(500).json({
+      error: 'Failed to retrieve documents',
     });
   }
 };
@@ -574,54 +583,57 @@ export const getDocumentById = async (req: Request, res: Response) => {
             isSystemProject: true,
             students: {
               select: {
-                studentId: true
-              }
-            }
-          }
+                studentId: true,
+              },
+            },
+          },
         },
         uploader: {
           select: {
             id: true,
             fullName: true,
-            email: true
-          }
-        }
-      }
+            email: true,
+          },
+        },
+      },
     });
 
     if (!document) {
-      return res.status(404).json({ 
-        error: 'Document not found' 
+      return res.status(404).json({
+        error: 'Document not found',
       });
     }
 
     // Check permissions (everyone can read the public library)
     if (userRole === 'STUDENT' && !document.project.isSystemProject) {
       const isStudentInProject = document.project.students.some(
-        (ps: any) => ps.studentId === userId
+        (ps: any) => ps.studentId === userId,
       );
       if (!isStudentInProject) {
-        return res.status(403).json({ 
-          error: 'Access denied to this document' 
+        return res.status(403).json({
+          error: 'Access denied to this document',
         });
       }
     }
 
-    if (userRole === 'LECTURER' && !document.project.isSystemProject && document.project.lecturerId !== userId) {
-      return res.status(403).json({ 
-        error: 'Access denied to this document' 
+    if (
+      userRole === 'LECTURER' &&
+      !document.project.isSystemProject &&
+      document.project.lecturerId !== userId
+    ) {
+      return res.status(403).json({
+        error: 'Access denied to this document',
       });
     }
 
     res.json({
       message: 'Document retrieved successfully',
-      document
+      document,
     });
-
   } catch (error) {
     console.error('Get document by ID error:', error);
-    res.status(500).json({ 
-      error: 'Failed to retrieve document' 
+    res.status(500).json({
+      error: 'Failed to retrieve document',
     });
   }
 };
@@ -646,35 +658,35 @@ export const updateDocument = async (req: Request, res: Response) => {
             lecturerId: true,
             students: {
               select: {
-                studentId: true
-              }
-            }
-          }
-        }
-      }
+                studentId: true,
+              },
+            },
+          },
+        },
+      },
     });
 
     if (!existingDocument) {
-      return res.status(404).json({ 
-        error: 'Document not found' 
+      return res.status(404).json({
+        error: 'Document not found',
       });
     }
 
     // Check permissions
     if (userRole === 'STUDENT') {
       const isStudentInProject = existingDocument.project.students.some(
-        (ps: any) => ps.studentId === userId
+        (ps: any) => ps.studentId === userId,
       );
       if (!isStudentInProject) {
-        return res.status(403).json({ 
-          error: 'Access denied to this document' 
+        return res.status(403).json({
+          error: 'Access denied to this document',
         });
       }
     }
 
     if (userRole === 'LECTURER' && existingDocument.project.lecturerId !== userId) {
-      return res.status(403).json({ 
-        error: 'Access denied to this document' 
+      return res.status(403).json({
+        error: 'Access denied to this document',
       });
     }
 
@@ -694,20 +706,25 @@ export const updateDocument = async (req: Request, res: Response) => {
         project: {
           select: {
             id: true,
-            title: true
-          }
+            title: true,
+          },
         },
         uploader: {
           select: {
             id: true,
             fullName: true,
-            email: true
-          }
-        }
-      }
+            email: true,
+          },
+        },
+      },
     });
 
-    if (status !== undefined && status !== existingDocument.status && status !== 'PENDING' && existingDocument.uploadedBy !== userId) {
+    if (
+      status !== undefined &&
+      status !== existingDocument.status &&
+      status !== 'PENDING' &&
+      existingDocument.uploadedBy !== userId
+    ) {
       await createNotificationsForUsers([existingDocument.uploadedBy], {
         projectId: existingDocument.project.id,
         type: 'DOCUMENT_UPLOADED',
@@ -722,10 +739,10 @@ export const updateDocument = async (req: Request, res: Response) => {
         try {
           const text = embeddingService.combineTextFields(
             updatedDocument.fileName,
-            updatedDocument.description
+            updatedDocument.description,
           );
           const embedding = await embeddingService.generateEmbedding(text);
-          
+
           if (embedding) {
             await prisma.$executeRaw`
               UPDATE documents 
@@ -742,13 +759,12 @@ export const updateDocument = async (req: Request, res: Response) => {
 
     res.json({
       message: 'Document updated successfully',
-      document: updatedDocument
+      document: updatedDocument,
     });
-
   } catch (error) {
     console.error('Update document error:', error);
-    res.status(500).json({ 
-      error: 'Failed to update document' 
+    res.status(500).json({
+      error: 'Failed to update document',
     });
   }
 };
@@ -772,35 +788,35 @@ export const deleteDocument = async (req: Request, res: Response) => {
             lecturerId: true,
             students: {
               select: {
-                studentId: true
-              }
-            }
-          }
-        }
-      }
+                studentId: true,
+              },
+            },
+          },
+        },
+      },
     });
 
     if (!existingDocument) {
-      return res.status(404).json({ 
-        error: 'Document not found' 
+      return res.status(404).json({
+        error: 'Document not found',
       });
     }
 
     // Check permissions
     if (userRole === 'STUDENT') {
       const isStudentInProject = existingDocument.project.students.some(
-        (ps: any) => ps.studentId === userId
+        (ps: any) => ps.studentId === userId,
       );
       if (!isStudentInProject) {
-        return res.status(403).json({ 
-          error: 'Access denied to this document' 
+        return res.status(403).json({
+          error: 'Access denied to this document',
         });
       }
     }
 
     if (userRole === 'LECTURER' && existingDocument.project.lecturerId !== userId) {
-      return res.status(403).json({ 
-        error: 'Access denied to this document' 
+      return res.status(403).json({
+        error: 'Access denied to this document',
       });
     }
 
@@ -817,17 +833,16 @@ export const deleteDocument = async (req: Request, res: Response) => {
 
     // Delete from database
     await prisma.document.delete({
-      where: { id }
+      where: { id },
     });
 
     res.json({
-      message: 'Document deleted successfully'
+      message: 'Document deleted successfully',
     });
-
   } catch (error) {
     console.error('Delete document error:', error);
-    res.status(500).json({ 
-      error: 'Failed to delete document' 
+    res.status(500).json({
+      error: 'Failed to delete document',
     });
   }
 };
@@ -852,13 +867,12 @@ export const updateIndexStatus = async (req: Request, res: Response) => {
 
     res.json({
       message: 'Document index status updated successfully',
-      document
+      document,
     });
-
   } catch (error) {
     console.error('Update index status error:', error);
-    res.status(500).json({ 
-      error: 'Failed to update index status' 
+    res.status(500).json({
+      error: 'Failed to update index status',
     });
   }
 };
@@ -879,22 +893,22 @@ export const getDocumentStats = async (req: Request, res: Response) => {
       // Check if project exists and user has access
       const project = await prisma.project.findUnique({
         where: { id: projectId as string },
-        select: { 
-          id: true, 
+        select: {
+          id: true,
           title: true,
           lecturerId: true,
           isSystemProject: true,
           students: {
             select: {
-              studentId: true
-            }
-          }
-        }
+              studentId: true,
+            },
+          },
+        },
       });
 
       if (!project) {
-        return res.status(404).json({ 
-          error: 'Project not found' 
+        return res.status(404).json({
+          error: 'Project not found',
         });
       }
 
@@ -902,19 +916,17 @@ export const getDocumentStats = async (req: Request, res: Response) => {
       if (userRole !== 'ADMIN') {
         if (!project.isSystemProject) {
           if (userRole === 'STUDENT') {
-            const isStudentInProject = project.students.some(
-              (ps: any) => ps.studentId === userId
-            );
+            const isStudentInProject = project.students.some((ps: any) => ps.studentId === userId);
             if (!isStudentInProject) {
-              return res.status(403).json({ 
-                error: 'Access denied to this project' 
+              return res.status(403).json({
+                error: 'Access denied to this project',
               });
             }
           }
 
           if (userRole === 'LECTURER' && project.lecturerId !== userId) {
-            return res.status(403).json({ 
-              error: 'Access denied to this project' 
+            return res.status(403).json({
+              error: 'Access denied to this project',
             });
           }
         }
@@ -927,41 +939,41 @@ export const getDocumentStats = async (req: Request, res: Response) => {
         // Students can only see documents from their projects + public documents
         const studentProjects = await prisma.projectStudent.findMany({
           where: { studentId: userId },
-          select: { projectId: true }
+          select: { projectId: true },
         });
-        
-        const projectIds = studentProjects.map(p => p.projectId);
-        
+
+        const projectIds = studentProjects.map((p) => p.projectId);
+
         // Ensure system project exists
         const systemProject = await prisma.project.findUnique({
           where: { id: 'system-library-project' },
-          select: { id: true }
+          select: { id: true },
         });
-        
+
         if (systemProject) {
           projectIds.push('system-library-project');
         }
-        
+
         whereClause.projectId = { in: projectIds };
       } else if (userRole === 'LECTURER') {
         // Lecturers can see documents from their projects + public documents
         const lecturerProjects = await prisma.project.findMany({
           where: { lecturerId: userId },
-          select: { id: true }
+          select: { id: true },
         });
-        
-        const projectIds = lecturerProjects.map(p => p.id);
-        
+
+        const projectIds = lecturerProjects.map((p) => p.id);
+
         // Ensure system project exists
         const systemProject = await prisma.project.findUnique({
           where: { id: 'system-library-project' },
-          select: { id: true }
+          select: { id: true },
         });
-        
+
         if (systemProject) {
           projectIds.push('system-library-project');
         }
-        
+
         whereClause.projectId = { in: projectIds };
       }
       // ADMIN can see all documents
@@ -972,40 +984,39 @@ export const getDocumentStats = async (req: Request, res: Response) => {
       by: ['category'],
       where: whereClause,
       _count: {
-        id: true
-      }
+        id: true,
+      },
     });
 
     // Get total count
     const totalCount = await prisma.document.count({
-      where: whereClause
+      where: whereClause,
     });
 
     // Format stats
-    const categoryStats = stats.map(stat => ({
+    const categoryStats = stats.map((stat) => ({
       category: stat.category,
-      count: stat._count.id
+      count: stat._count.id,
     }));
 
     // Add missing categories with 0 count
     const allCategories = ['PROJECT', 'REFERENCE', 'TEMPLATE', 'GUIDELINE', 'SYSTEM'];
-    const completeStats = allCategories.map(category => {
-      const existingStat = categoryStats.find(stat => stat.category === category);
+    const completeStats = allCategories.map((category) => {
+      const existingStat = categoryStats.find((stat) => stat.category === category);
       return {
         category,
-        count: existingStat ? existingStat.count : 0
+        count: existingStat ? existingStat.count : 0,
       };
     });
 
     res.json({
       totalCount,
-      categoryStats: completeStats
+      categoryStats: completeStats,
     });
-
   } catch (error) {
     console.error('Get document stats error:', error);
-    res.status(500).json({ 
-      error: 'Failed to get document statistics' 
+    res.status(500).json({
+      error: 'Failed to get document statistics',
     });
   }
 };

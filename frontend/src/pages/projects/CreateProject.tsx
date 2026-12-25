@@ -1,22 +1,15 @@
-import React from "react";
-import { useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { useMutation, useQuery } from "@tanstack/react-query";
-import { useAuth } from "../../hooks/useAuth";
-import MultiSelectDropdown from "../../components/ui/MultiSelectDropdown";
-import SelectDropdown from "../../components/ui/SelectDropdown";
-import DatePicker from "../../components/ui/DatePicker";
-import api from "../../lib/axios";
-import toast from "react-hot-toast";
+import React from 'react';
+import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useMutation, useQuery } from '@tanstack/react-query';
+import { useAuth } from '../../hooks/useAuth';
+import MultiSelectDropdown from '../../components/ui/MultiSelectDropdown';
+import SelectDropdown from '../../components/ui/SelectDropdown';
+import DatePicker from '../../components/ui/DatePicker';
+import api from '../../lib/axios';
+import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/errorUtils';
-import {
-  ArrowLeft,
-  Save,
-  Calendar,
-  User,
-  FileText,
-  AlertCircle,
-} from "lucide-react";
+import { ArrowLeft, Save, Calendar, User, FileText, AlertCircle } from 'lucide-react';
 
 interface CreateProjectForm {
   title: string;
@@ -33,72 +26,73 @@ export default function CreateProject() {
   const user = getCurrentUser();
 
   const [formData, setFormData] = useState<CreateProjectForm>({
-    title: "",
-    description: "",
+    title: '',
+    description: '',
     studentIds: [],
-    lecturerId: "",
-    startDate: new Date().toISOString().split("T")[0],
-    endDate: "",
+    lecturerId: '',
+    startDate: new Date().toISOString().split('T')[0],
+    endDate: '',
   });
 
-  const [errors, setErrors] = useState<
-    Partial<Record<keyof CreateProjectForm, string>>
-  >({});
+  const [errors, setErrors] = useState<Partial<Record<keyof CreateProjectForm, string>>>({});
 
   // Fetch users for dropdowns
   const { data: users } = useQuery({
-    queryKey: ["users"],
+    queryKey: ['users'],
     queryFn: async () => {
-      const response = await api.get("/users");
+      const response = await api.get('/users');
       return response.data.users;
     },
   });
 
-  const students = users?.filter((u: any) => u.role === "STUDENT") || [];
-  const lecturers = users?.filter((u: any) => u.role === "LECTURER") || [];
+  const students = users?.filter((u: any) => u.role === 'STUDENT') || [];
+  const lecturers = users?.filter((u: any) => u.role === 'LECTURER') || [];
 
   // Create project mutation
   const createProjectMutation = useMutation({
     mutationFn: async (data: CreateProjectForm) => {
-      const response = await api.post("/projects", data);
+      const response = await api.post('/projects', data);
       return response.data;
     },
     onSuccess: (data) => {
-      toast.success("Tạo dự án thành công!");
+      toast.success('Tạo dự án thành công!');
       navigate(`/projects/${data.project.id}`);
     },
     onError: (error: any) => {
       const errorMessage = getErrorMessage(error, 'Tạo dự án thất bại');
-      
+
       // Log full error for debugging
       console.error('Create project error:', error);
       console.error('Error response:', error.response?.data);
-      
+
       // Show error message
       toast.error(errorMessage);
-      
+
       // If validation errors exist, set field errors
-      if (error.response?.data?.error?.details && Array.isArray(error.response.data.error.details)) {
+      if (
+        error.response?.data?.error?.details &&
+        Array.isArray(error.response.data.error.details)
+      ) {
         const validationErrors: Partial<Record<keyof CreateProjectForm, string>> = {};
         error.response.data.error.details.forEach((detail: any) => {
           if (detail.field && detail.message) {
             // Map backend field names to frontend field names
             const fieldMap: Record<string, keyof CreateProjectForm> = {
-              'title': 'title',
-              'description': 'description',
-              'studentIds': 'studentIds',
-              'lecturerId': 'lecturerId',
-              'startDate': 'startDate',
-              'endDate': 'endDate',
+              title: 'title',
+              description: 'description',
+              studentIds: 'studentIds',
+              lecturerId: 'lecturerId',
+              startDate: 'startDate',
+              endDate: 'endDate',
             };
-            
+
             const frontendField = fieldMap[detail.field];
             if (frontendField) {
               validationErrors[frontendField] = detail.message;
             }
           }
         });
-        
+
         if (Object.keys(validationErrors).length > 0) {
           setErrors(validationErrors);
         }
@@ -107,9 +101,7 @@ export default function CreateProject() {
   });
 
   const handleChange = (
-    e: React.ChangeEvent<
-      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-    >
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
   ) => {
     const { name, value } = e.target;
     setFormData((prev) => ({
@@ -130,19 +122,19 @@ export default function CreateProject() {
     const newErrors: Partial<CreateProjectForm> = {};
 
     if (!formData.title.trim()) {
-      newErrors.title = "Tiêu đề dự án là bắt buộc";
+      newErrors.title = 'Tiêu đề dự án là bắt buộc';
     }
 
     if (!formData.description.trim()) {
-      newErrors.description = "Mô tả dự án là bắt buộc";
+      newErrors.description = 'Mô tả dự án là bắt buộc';
     }
 
     if (formData.studentIds.length === 0) {
-      (newErrors as any).studentIds = "Vui lòng chọn ít nhất một sinh viên";
+      (newErrors as any).studentIds = 'Vui lòng chọn ít nhất một sinh viên';
     }
 
     if (!formData.lecturerId) {
-      newErrors.lecturerId = "Vui lòng chọn một giảng viên";
+      newErrors.lecturerId = 'Vui lòng chọn một giảng viên';
     }
 
     if (formData.startDate) {
@@ -151,16 +143,12 @@ export default function CreateProject() {
       oneYearAgo.setFullYear(oneYearAgo.getFullYear() - 1);
 
       if (startDate < oneYearAgo) {
-        newErrors.startDate = "Ngày bắt đầu không thể quá 1 năm trong quá khứ";
+        newErrors.startDate = 'Ngày bắt đầu không thể quá 1 năm trong quá khứ';
       }
     }
 
-    if (
-      formData.endDate &&
-      formData.startDate &&
-      formData.endDate < formData.startDate
-    ) {
-      newErrors.endDate = "Ngày kết thúc phải sau ngày bắt đầu";
+    if (formData.endDate && formData.startDate && formData.endDate < formData.startDate) {
+      newErrors.endDate = 'Ngày kết thúc phải sau ngày bắt đầu';
     }
 
     setErrors(newErrors as Partial<Record<keyof CreateProjectForm, string>>);
@@ -190,10 +178,7 @@ export default function CreateProject() {
       {/* Header */}
       <div className="page-header">
         <div className="flex items-center space-x-4">
-          <button
-            onClick={() => navigate("/projects")}
-            className="btn-ghost p-2"
-          >
+          <button onClick={() => navigate('/projects')} className="btn-ghost p-2">
             <ArrowLeft className="w-5 h-5" />
           </button>
           <div>
@@ -212,10 +197,7 @@ export default function CreateProject() {
             <form onSubmit={handleSubmit} className="space-y-6">
               {/* Project Title */}
               <div>
-                <label
-                  htmlFor="title"
-                  className="block text-sm font-medium text-gray-700 mb-2"
-                >
+                <label htmlFor="title" className="block text-sm font-medium text-gray-700 mb-2">
                   Tiêu đề dự án *
                 </label>
                 <div className="relative">
@@ -225,9 +207,7 @@ export default function CreateProject() {
                     name="title"
                     type="text"
                     required
-                    className={`input pl-10 ${
-                      errors.title ? "input-error" : ""
-                    }`}
+                    className={`input pl-10 ${errors.title ? 'input-error' : ''}`}
                     placeholder="Nhập tiêu đề dự án"
                     value={formData.title}
                     onChange={handleChange}
@@ -254,7 +234,7 @@ export default function CreateProject() {
                   name="description"
                   rows={4}
                   required
-                  className={`input ${errors.description ? "input-error" : ""}`}
+                  className={`input ${errors.description ? 'input-error' : ''}`}
                   placeholder="Mô tả mục tiêu, phương pháp và kết quả mong đợi của dự án"
                   value={formData.description}
                   onChange={handleChange}
@@ -285,9 +265,7 @@ export default function CreateProject() {
                 label="Giảng viên"
                 options={lecturers}
                 value={formData.lecturerId}
-                onChange={(lecturerId: string) =>
-                  setFormData((prev) => ({ ...prev, lecturerId }))
-                }
+                onChange={(lecturerId: string) => setFormData((prev) => ({ ...prev, lecturerId }))}
                 error={errors.lecturerId}
                 placeholder="Chọn giảng viên..."
                 required
@@ -318,19 +296,16 @@ export default function CreateProject() {
                 </div>
 
                 <div>
-                  <label
-                    htmlFor="endDate"
-                    className="block text-sm font-medium text-gray-700 mb-2"
-                  >
+                  <label htmlFor="endDate" className="block text-sm font-medium text-gray-700 mb-2">
                     Ngày kết thúc
                   </label>
                   <DatePicker
                     value={formData.endDate || null}
                     onChange={(value: string | null) =>
-                      setFormData((prev) => ({ ...prev, endDate: value || "" }))
+                      setFormData((prev) => ({ ...prev, endDate: value || '' }))
                     }
                     placeholder="Chọn ngày kết thúc (tùy chọn)"
-                    className={errors.endDate ? "border-red-500" : ""}
+                    className={errors.endDate ? 'border-red-500' : ''}
                   />
                   {errors.endDate && (
                     <p className="mt-1 text-sm text-error-600 flex items-center">
@@ -345,7 +320,7 @@ export default function CreateProject() {
               <div className="flex justify-end space-x-4 pt-6">
                 <button
                   type="button"
-                  onClick={() => navigate("/projects")}
+                  onClick={() => navigate('/projects')}
                   className="btn-secondary"
                 >
                   Hủy
@@ -360,9 +335,7 @@ export default function CreateProject() {
                   ) : (
                     <Save className="w-4 h-4 mr-2" />
                   )}
-                  {createProjectMutation.isPending
-                    ? "Đang tạo..."
-                    : "Tạo dự án"}
+                  {createProjectMutation.isPending ? 'Đang tạo...' : 'Tạo dự án'}
                 </button>
               </div>
             </form>

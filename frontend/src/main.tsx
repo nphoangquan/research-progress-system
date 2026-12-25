@@ -6,6 +6,6 @@ import './index.css';
 ReactDOM.createRoot(document.getElementById('root')!).render(
   // Temporarily disable StrictMode to fix WebSocket multiple initialization
   // <React.StrictMode>
-    <App />
+  <App />,
   // </React.StrictMode>
 );

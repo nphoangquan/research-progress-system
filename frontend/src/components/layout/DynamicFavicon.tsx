@@ -9,7 +9,7 @@ export default function DynamicFavicon() {
 
   useEffect(() => {
     let link = document.querySelector("link[rel~='icon']") as HTMLLinkElement;
-    
+
     if (!link) {
       link = document.createElement('link');
       link.rel = 'icon';
@@ -26,4 +26,3 @@ export default function DynamicFavicon() {
 
   return null;
 }
-

@@ -227,4 +227,3 @@ export const deleteAllRead = async (req: Request, res: Response) => {
     res.status(500).json({ error: 'Không thể xóa thông báo' });
   }
 };
-

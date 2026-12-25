@@ -23,7 +23,7 @@ export function ProfileSettings({
   userProfile,
   onAvatarChange,
   isUploadingAvatar,
-  isStudent
+  isStudent,
 }: ProfileSettingsProps) {
   return (
     <div className="card">
@@ -125,11 +125,7 @@ export function ProfileSettings({
           </div>
 
           <div className="flex justify-end">
-            <button
-              type="submit"
-              className="btn-primary flex items-center"
-              disabled={isSubmitting}
-            >
+            <button type="submit" className="btn-primary flex items-center" disabled={isSubmitting}>
               <Save className="w-4 h-4 mr-2" />
               {isSubmitting ? 'Đang lưu...' : 'Lưu Thay đổi'}
             </button>

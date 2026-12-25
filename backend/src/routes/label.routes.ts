@@ -6,7 +6,7 @@ import {
   deleteLabel,
   getTaskLabels,
   addLabelToTask,
-  removeLabelFromTask
+  removeLabelFromTask,
 } from '../controllers/label.controller';
 import { verifyToken } from '../middleware/auth.middleware';
 
@@ -47,4 +47,3 @@ router.put('/:id', updateLabel);
 router.delete('/:id', deleteLabel);
 
 export default router;
-

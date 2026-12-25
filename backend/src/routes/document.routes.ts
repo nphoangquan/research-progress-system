@@ -1,12 +1,12 @@
 import { Router } from 'express';
-import { 
+import {
   uploadDocument,
   getDocuments,
   getDocumentById,
   updateDocument,
   deleteDocument,
   updateIndexStatus,
-  getDocumentStats
+  getDocumentStats,
 } from '../controllers/document.controller';
 import { verifyToken, requireAdmin, requireLecturer } from '../middleware/auth.middleware';
 import { upload, handleUploadError } from '../middleware/upload.middleware';

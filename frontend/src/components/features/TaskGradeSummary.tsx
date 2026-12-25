@@ -13,7 +13,7 @@ function TaskGradeSummaryComponent({
   grade,
   canManage,
   onManage,
-  formatDateTime
+  formatDateTime,
 }: TaskGradeSummaryProps) {
   const hasGrade = Boolean(grade);
   const gradeValue =
@@ -67,9 +67,7 @@ function TaskGradeSummaryComponent({
                   <MessageSquare className="w-4 h-4 text-gray-500" />
                   Nhận xét
                 </div>
-                <p className="text-gray-700 whitespace-pre-line">
-                  {grade.feedback}
-                </p>
+                <p className="text-gray-700 whitespace-pre-line">{grade.feedback}</p>
               </div>
             )}
 
@@ -79,7 +77,7 @@ function TaskGradeSummaryComponent({
                 <div>
                   <p className="text-xs uppercase text-gray-500">Chấm bởi</p>
                   <p className="font-medium text-gray-900">
-                {grade?.grader?.fullName || 'Không xác định'}
+                    {grade?.grader?.fullName || 'Không xác định'}
                   </p>
                 </div>
               </div>
@@ -88,9 +86,7 @@ function TaskGradeSummaryComponent({
                 <Clock3 className="w-4 h-4 text-gray-500" />
                 <div>
                   <p className="text-xs uppercase text-gray-500">Thời gian</p>
-                  <p className="font-medium text-gray-900">
-                    {formatDateTime(grade!.gradedAt)}
-                  </p>
+                  <p className="font-medium text-gray-900">{formatDateTime(grade!.gradedAt)}</p>
                 </div>
               </div>
             </div>
@@ -113,4 +109,3 @@ function TaskGradeSummaryComponent({
 const TaskGradeSummary = memo(TaskGradeSummaryComponent);
 
 export default TaskGradeSummary;
-

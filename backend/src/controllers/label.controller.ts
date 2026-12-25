@@ -24,9 +24,9 @@ export const getLabels = async (req: Request, res: Response) => {
           id: true,
           lecturerId: true,
           students: {
-            select: { studentId: true }
-          }
-        }
+            select: { studentId: true },
+          },
+        },
       });
 
       if (!project) {
@@ -37,18 +37,18 @@ export const getLabels = async (req: Request, res: Response) => {
       if (currentUserRole !== 'ADMIN') {
         if (currentUserRole === 'STUDENT') {
           const isStudentInProject = project.students.some(
-            (ps: any) => ps.studentId === currentUserId
+            (ps: any) => ps.studentId === currentUserId,
           );
           if (!isStudentInProject) {
             return res.status(403).json({
-              error: 'Access denied to this project'
+              error: 'Access denied to this project',
             });
           }
         }
 
         if (currentUserRole === 'LECTURER' && project.lecturerId !== currentUserId) {
           return res.status(403).json({
-            error: 'Access denied to this project'
+            error: 'Access denied to this project',
           });
         }
       }
@@ -58,27 +58,29 @@ export const getLabels = async (req: Request, res: Response) => {
         where: {
           OR: [
             { projectId: projectId as string },
-            { projectId: null } // Global labels
-          ]
+            { projectId: null }, // Global labels
+          ],
         },
         include: {
           creator: {
             select: {
               id: true,
-              fullName: true
-            }
+              fullName: true,
+            },
           },
-          project: projectId ? {
-            select: {
-              id: true,
-              title: true
-            }
-          } : false
+          project: projectId
+            ? {
+                select: {
+                  id: true,
+                  title: true,
+                },
+              }
+            : false,
         },
         orderBy: [
           { projectId: 'asc' }, // Global labels first (null)
-          { name: 'asc' }
-        ]
+          { name: 'asc' },
+        ],
       });
     } else {
       // Get all labels user has access to
@@ -89,88 +91,79 @@ export const getLabels = async (req: Request, res: Response) => {
             creator: {
               select: {
                 id: true,
-                fullName: true
-              }
+                fullName: true,
+              },
             },
             project: {
               select: {
                 id: true,
-                title: true
-              }
-            }
+                title: true,
+              },
+            },
           },
-          orderBy: [
-            { projectId: 'asc' },
-            { name: 'asc' }
-          ]
+          orderBy: [{ projectId: 'asc' }, { name: 'asc' }],
         });
       } else if (currentUserRole === 'LECTURER') {
         // Lecturer can see their project labels + global labels
         const lecturerProjects = await prisma.project.findMany({
           where: { lecturerId: currentUserId },
-          select: { id: true }
+          select: { id: true },
         });
-        const projectIds = lecturerProjects.map(p => p.id);
+        const projectIds = lecturerProjects.map((p) => p.id);
 
         labels = await prisma.label.findMany({
           where: {
             OR: [
               { projectId: { in: projectIds } },
-              { projectId: null } // Global labels
-            ]
+              { projectId: null }, // Global labels
+            ],
           },
           include: {
             creator: {
               select: {
                 id: true,
-                fullName: true
-              }
+                fullName: true,
+              },
             },
             project: {
               select: {
                 id: true,
-                title: true
-              }
-            }
+                title: true,
+              },
+            },
           },
-          orderBy: [
-            { projectId: 'asc' },
-            { name: 'asc' }
-          ]
+          orderBy: [{ projectId: 'asc' }, { name: 'asc' }],
         });
       } else {
         // Student can see labels from their projects + global labels
         const studentProjects = await prisma.projectStudent.findMany({
           where: { studentId: currentUserId },
-          select: { projectId: true }
+          select: { projectId: true },
         });
-        const projectIds = studentProjects.map(sp => sp.projectId);
+        const projectIds = studentProjects.map((sp) => sp.projectId);
 
         labels = await prisma.label.findMany({
           where: {
             OR: [
               { projectId: { in: projectIds } },
-              { projectId: null } // Global labels
-            ]
+              { projectId: null }, // Global labels
+            ],
           },
           include: {
             creator: {
               select: {
                 id: true,
-                fullName: true
-              }
+                fullName: true,
+              },
             },
             project: {
               select: {
                 id: true,
-                title: true
-              }
-            }
+                title: true,
+              },
+            },
           },
-          orderBy: [
-            { projectId: 'asc' },
-            { name: 'asc' }
-          ]
+          orderBy: [{ projectId: 'asc' }, { name: 'asc' }],
         });
       }
     }
@@ -180,7 +173,7 @@ export const getLabels = async (req: Request, res: Response) => {
     console.error('Error fetching labels:', error);
     res.status(500).json({
       error: 'Failed to fetch labels',
-      message: error.message
+      message: error.message,
     });
   }
 };
@@ -197,13 +190,13 @@ export const createLabel = async (req: Request, res: Response) => {
     // Validation
     if (!name || name.trim() === '') {
       return res.status(400).json({
-        error: 'Label name is required'
+        error: 'Label name is required',
       });
     }
 
     if (name.length > 50) {
       return res.status(400).json({
-        error: 'Label name must be 50 characters or less'
+        error: 'Label name must be 50 characters or less',
       });
     }
 
@@ -212,7 +205,7 @@ export const createLabel = async (req: Request, res: Response) => {
     const finalColor = color || '#3B82F6';
     if (!colorRegex.test(finalColor)) {
       return res.status(400).json({
-        error: 'Invalid color format. Use hex color (e.g., #3B82F6)'
+        error: 'Invalid color format. Use hex color (e.g., #3B82F6)',
       });
     }
 
@@ -220,7 +213,7 @@ export const createLabel = async (req: Request, res: Response) => {
     if (!projectId || projectId === null) {
       if (currentUserRole !== 'ADMIN') {
         return res.status(403).json({
-          error: 'Only administrators can create global labels'
+          error: 'Only administrators can create global labels',
         });
       }
 
@@ -228,13 +221,13 @@ export const createLabel = async (req: Request, res: Response) => {
       const existingGlobalLabel = await prisma.label.findFirst({
         where: {
           projectId: null,
-          name: name.trim()
-        }
+          name: name.trim(),
+        },
       });
 
       if (existingGlobalLabel) {
         return res.status(409).json({
-          error: 'A global label with this name already exists'
+          error: 'A global label with this name already exists',
         });
       }
 
@@ -243,16 +236,16 @@ export const createLabel = async (req: Request, res: Response) => {
           name: name.trim(),
           color: finalColor,
           projectId: null,
-          createdBy: currentUserId
+          createdBy: currentUserId,
         },
         include: {
           creator: {
             select: {
               id: true,
-              fullName: true
-            }
-          }
-        }
+              fullName: true,
+            },
+          },
+        },
       });
 
       return res.status(201).json(label);
@@ -266,9 +259,9 @@ export const createLabel = async (req: Request, res: Response) => {
         id: true,
         lecturerId: true,
         students: {
-          select: { studentId: true }
-        }
-      }
+          select: { studentId: true },
+        },
+      },
     });
 
     if (!project) {
@@ -281,18 +274,18 @@ export const createLabel = async (req: Request, res: Response) => {
       if (currentUserRole === 'STUDENT') {
         // Check if student is a member of the project
         const isStudentInProject = project.students.some(
-          (ps: any) => ps.studentId === currentUserId
+          (ps: any) => ps.studentId === currentUserId,
         );
         if (!isStudentInProject) {
           return res.status(403).json({
-            error: 'Access denied. You are not a member of this project'
+            error: 'Access denied. You are not a member of this project',
           });
         }
       } else if (currentUserRole === 'LECTURER') {
         // Check if lecturer is the project lecturer
         if (project.lecturerId !== currentUserId) {
           return res.status(403).json({
-            error: 'Access denied. Only project lecturer can create labels for this project'
+            error: 'Access denied. Only project lecturer can create labels for this project',
           });
         }
       }
@@ -302,14 +295,14 @@ export const createLabel = async (req: Request, res: Response) => {
     const userLabelCount = await prisma.label.count({
       where: {
         projectId: projectId,
-        createdBy: currentUserId
-      }
+        createdBy: currentUserId,
+      },
     });
 
     const MAX_LABELS_PER_PROJECT = 5;
     if (userLabelCount >= MAX_LABELS_PER_PROJECT) {
       return res.status(403).json({
-        error: `Bạn đã tạo tối đa ${MAX_LABELS_PER_PROJECT} nhãn cho dự án này. Vui lòng xóa một số nhãn trước khi tạo nhãn mới.`
+        error: `Bạn đã tạo tối đa ${MAX_LABELS_PER_PROJECT} nhãn cho dự án này. Vui lòng xóa một số nhãn trước khi tạo nhãn mới.`,
       });
     }
 
@@ -318,14 +311,14 @@ export const createLabel = async (req: Request, res: Response) => {
       where: {
         projectId_name: {
           projectId: projectId,
-          name: name.trim()
-        }
-      }
+          name: name.trim(),
+        },
+      },
     });
 
     if (existingLabel) {
       return res.status(409).json({
-        error: 'A label with this name already exists in this project'
+        error: 'A label with this name already exists in this project',
       });
     }
 
@@ -334,38 +327,38 @@ export const createLabel = async (req: Request, res: Response) => {
         name: name.trim(),
         color: finalColor,
         projectId: projectId,
-        createdBy: currentUserId
+        createdBy: currentUserId,
       },
       include: {
         creator: {
           select: {
             id: true,
-            fullName: true
-          }
+            fullName: true,
+          },
         },
         project: {
           select: {
             id: true,
-            title: true
-          }
-        }
-      }
+            title: true,
+          },
+        },
+      },
     });
 
     res.status(201).json(label);
   } catch (error: any) {
     console.error('Error creating label:', error);
-    
+
     // Handle unique constraint violation
     if (error.code === 'P2002') {
       return res.status(409).json({
-        error: 'A label with this name already exists'
+        error: 'A label with this name already exists',
       });
     }
 
     res.status(500).json({
       error: 'Failed to create label',
-      message: error.message
+      message: error.message,
     });
   }
 };
@@ -387,10 +380,10 @@ export const updateLabel = async (req: Request, res: Response) => {
         project: {
           select: {
             id: true,
-            lecturerId: true
-          }
-        }
-      }
+            lecturerId: true,
+          },
+        },
+      },
     });
 
     if (!label) {
@@ -401,21 +394,21 @@ export const updateLabel = async (req: Request, res: Response) => {
     if (currentUserRole !== 'ADMIN') {
       if (currentUserRole === 'STUDENT') {
         return res.status(403).json({
-          error: 'Students cannot update labels'
+          error: 'Students cannot update labels',
         });
       }
 
       // For global labels, only admin can update
       if (!label.projectId) {
         return res.status(403).json({
-          error: 'Only administrators can update global labels'
+          error: 'Only administrators can update global labels',
         });
       }
 
       // For project labels, only lecturer of that project can update
       if (label.project && label.project.lecturerId !== currentUserId) {
         return res.status(403).json({
-          error: 'Access denied. Only project lecturer can update labels'
+          error: 'Access denied. Only project lecturer can update labels',
         });
       }
     }
@@ -426,12 +419,12 @@ export const updateLabel = async (req: Request, res: Response) => {
     if (name !== undefined) {
       if (!name || name.trim() === '') {
         return res.status(400).json({
-          error: 'Label name cannot be empty'
+          error: 'Label name cannot be empty',
         });
       }
       if (name.length > 50) {
         return res.status(400).json({
-          error: 'Label name must be 50 characters or less'
+          error: 'Label name must be 50 characters or less',
         });
       }
       updateData.name = name.trim();
@@ -441,7 +434,7 @@ export const updateLabel = async (req: Request, res: Response) => {
       const colorRegex = /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/;
       if (!colorRegex.test(color)) {
         return res.status(400).json({
-          error: 'Invalid color format. Use hex color (e.g., #3B82F6)'
+          error: 'Invalid color format. Use hex color (e.g., #3B82F6)',
         });
       }
       updateData.color = color;
@@ -454,20 +447,20 @@ export const updateLabel = async (req: Request, res: Response) => {
             where: {
               projectId_name: {
                 projectId: label.projectId,
-                name: updateData.name
-              }
-            }
+                name: updateData.name,
+              },
+            },
           })
         : await prisma.label.findFirst({
             where: {
               projectId: null,
-              name: updateData.name
-            }
+              name: updateData.name,
+            },
           });
 
       if (existingLabel) {
         return res.status(409).json({
-          error: 'A label with this name already exists'
+          error: 'A label with this name already exists',
         });
       }
     }
@@ -479,31 +472,33 @@ export const updateLabel = async (req: Request, res: Response) => {
         creator: {
           select: {
             id: true,
-            fullName: true
-          }
+            fullName: true,
+          },
         },
-        project: label.projectId ? {
-          select: {
-            id: true,
-            title: true
-          }
-        } : false
-      }
+        project: label.projectId
+          ? {
+              select: {
+                id: true,
+                title: true,
+              },
+            }
+          : false,
+      },
     });
 
     res.json(updatedLabel);
   } catch (error: any) {
     console.error('Error updating label:', error);
-    
+
     if (error.code === 'P2002') {
       return res.status(409).json({
-        error: 'A label with this name already exists'
+        error: 'A label with this name already exists',
       });
     }
 
     res.status(500).json({
       error: 'Failed to update label',
-      message: error.message
+      message: error.message,
     });
   }
 };
@@ -524,10 +519,10 @@ export const deleteLabel = async (req: Request, res: Response) => {
         project: {
           select: {
             id: true,
-            lecturerId: true
-          }
-        }
-      }
+            lecturerId: true,
+          },
+        },
+      },
     });
 
     if (!label) {
@@ -538,28 +533,28 @@ export const deleteLabel = async (req: Request, res: Response) => {
     if (currentUserRole !== 'ADMIN') {
       if (currentUserRole === 'STUDENT') {
         return res.status(403).json({
-          error: 'Students cannot delete labels'
+          error: 'Students cannot delete labels',
         });
       }
 
       // For global labels, only admin can delete
       if (!label.projectId) {
         return res.status(403).json({
-          error: 'Only administrators can delete global labels'
+          error: 'Only administrators can delete global labels',
         });
       }
 
       // For project labels, only lecturer of that project can delete
       if (label.project && label.project.lecturerId !== currentUserId) {
         return res.status(403).json({
-          error: 'Access denied. Only project lecturer can delete labels'
+          error: 'Access denied. Only project lecturer can delete labels',
         });
       }
     }
 
     // Delete label (TaskLabel will be cascade deleted)
     await prisma.label.delete({
-      where: { id }
+      where: { id },
     });
 
     res.json({ message: 'Label deleted successfully' });
@@ -567,7 +562,7 @@ export const deleteLabel = async (req: Request, res: Response) => {
     console.error('Error deleting label:', error);
     res.status(500).json({
       error: 'Failed to delete label',
-      message: error.message
+      message: error.message,
     });
   }
 };
@@ -592,11 +587,11 @@ export const getTaskLabels = async (req: Request, res: Response) => {
             id: true,
             lecturerId: true,
             students: {
-              select: { studentId: true }
-            }
-          }
-        }
-      }
+              select: { studentId: true },
+            },
+          },
+        },
+      },
     });
 
     if (!task) {
@@ -607,18 +602,18 @@ export const getTaskLabels = async (req: Request, res: Response) => {
     if (currentUserRole !== 'ADMIN') {
       if (currentUserRole === 'STUDENT') {
         const isStudentInProject = task.project.students.some(
-          (ps: any) => ps.studentId === currentUserId
+          (ps: any) => ps.studentId === currentUserId,
         );
         if (!isStudentInProject) {
           return res.status(403).json({
-            error: 'Access denied to this task'
+            error: 'Access denied to this task',
           });
         }
       }
 
       if (currentUserRole === 'LECTURER' && task.project.lecturerId !== currentUserId) {
         return res.status(403).json({
-          error: 'Access denied to this task'
+          error: 'Access denied to this task',
         });
       }
     }
@@ -632,29 +627,29 @@ export const getTaskLabels = async (req: Request, res: Response) => {
             creator: {
               select: {
                 id: true,
-                fullName: true
-              }
+                fullName: true,
+              },
             },
             project: {
               select: {
                 id: true,
-                title: true
-              }
-            }
-          }
-        }
+                title: true,
+              },
+            },
+          },
+        },
       },
       orderBy: {
-        createdAt: 'asc'
-      }
+        createdAt: 'asc',
+      },
     });
 
-    res.json(taskLabels.map(tl => tl.label));
+    res.json(taskLabels.map((tl) => tl.label));
   } catch (error: any) {
     console.error('Error fetching task labels:', error);
     res.status(500).json({
       error: 'Failed to fetch task labels',
-      message: error.message
+      message: error.message,
     });
   }
 };
@@ -671,7 +666,7 @@ export const addLabelToTask = async (req: Request, res: Response) => {
 
     if (!labelId) {
       return res.status(400).json({
-        error: 'Label ID is required'
+        error: 'Label ID is required',
       });
     }
 
@@ -686,11 +681,11 @@ export const addLabelToTask = async (req: Request, res: Response) => {
             id: true,
             lecturerId: true,
             students: {
-              select: { studentId: true }
-            }
-          }
-        }
-      }
+              select: { studentId: true },
+            },
+          },
+        },
+      },
     });
 
     if (!task) {
@@ -701,18 +696,18 @@ export const addLabelToTask = async (req: Request, res: Response) => {
     if (currentUserRole !== 'ADMIN') {
       if (currentUserRole === 'STUDENT') {
         const isStudentInProject = task.project.students.some(
-          (ps: any) => ps.studentId === currentUserId
+          (ps: any) => ps.studentId === currentUserId,
         );
         if (!isStudentInProject) {
           return res.status(403).json({
-            error: 'Access denied to this task'
+            error: 'Access denied to this task',
           });
         }
       }
 
       if (currentUserRole === 'LECTURER' && task.project.lecturerId !== currentUserId) {
         return res.status(403).json({
-          error: 'Access denied to this task'
+          error: 'Access denied to this task',
         });
       }
     }
@@ -722,8 +717,8 @@ export const addLabelToTask = async (req: Request, res: Response) => {
       where: { id: labelId },
       select: {
         id: true,
-        projectId: true
-      }
+        projectId: true,
+      },
     });
 
     if (!label) {
@@ -733,7 +728,7 @@ export const addLabelToTask = async (req: Request, res: Response) => {
     // Verify label is accessible for this project
     if (label.projectId && label.projectId !== task.projectId) {
       return res.status(400).json({
-        error: 'Label does not belong to this project'
+        error: 'Label does not belong to this project',
       });
     }
 
@@ -742,14 +737,14 @@ export const addLabelToTask = async (req: Request, res: Response) => {
       where: {
         taskId_labelId: {
           taskId,
-          labelId
-        }
-      }
+          labelId,
+        },
+      },
     });
 
     if (existingTaskLabel) {
       return res.status(409).json({
-        error: 'Label is already assigned to this task'
+        error: 'Label is already assigned to this task',
       });
     }
 
@@ -757,7 +752,7 @@ export const addLabelToTask = async (req: Request, res: Response) => {
     const taskLabel = await prisma.taskLabel.create({
       data: {
         taskId,
-        labelId
+        labelId,
       },
       include: {
         label: {
@@ -765,33 +760,33 @@ export const addLabelToTask = async (req: Request, res: Response) => {
             creator: {
               select: {
                 id: true,
-                fullName: true
-              }
+                fullName: true,
+              },
             },
             project: {
               select: {
                 id: true,
-                title: true
-              }
-            }
-          }
-        }
-      }
+                title: true,
+              },
+            },
+          },
+        },
+      },
     });
 
     res.status(201).json(taskLabel.label);
   } catch (error: any) {
     console.error('Error adding label to task:', error);
-    
+
     if (error.code === 'P2002') {
       return res.status(409).json({
-        error: 'Label is already assigned to this task'
+        error: 'Label is already assigned to this task',
       });
     }
 
     res.status(500).json({
       error: 'Failed to add label to task',
-      message: error.message
+      message: error.message,
     });
   }
 };
@@ -816,11 +811,11 @@ export const removeLabelFromTask = async (req: Request, res: Response) => {
             id: true,
             lecturerId: true,
             students: {
-              select: { studentId: true }
-            }
-          }
-        }
-      }
+              select: { studentId: true },
+            },
+          },
+        },
+      },
     });
 
     if (!task) {
@@ -831,18 +826,18 @@ export const removeLabelFromTask = async (req: Request, res: Response) => {
     if (currentUserRole !== 'ADMIN') {
       if (currentUserRole === 'STUDENT') {
         const isStudentInProject = task.project.students.some(
-          (ps: any) => ps.studentId === currentUserId
+          (ps: any) => ps.studentId === currentUserId,
         );
         if (!isStudentInProject) {
           return res.status(403).json({
-            error: 'Access denied to this task'
+            error: 'Access denied to this task',
           });
         }
       }
 
       if (currentUserRole === 'LECTURER' && task.project.lecturerId !== currentUserId) {
         return res.status(403).json({
-          error: 'Access denied to this task'
+          error: 'Access denied to this task',
         });
       }
     }
@@ -852,14 +847,14 @@ export const removeLabelFromTask = async (req: Request, res: Response) => {
       where: {
         taskId_labelId: {
           taskId,
-          labelId
-        }
-      }
+          labelId,
+        },
+      },
     });
 
     if (!taskLabel) {
       return res.status(404).json({
-        error: 'Label is not assigned to this task'
+        error: 'Label is not assigned to this task',
       });
     }
 
@@ -868,9 +863,9 @@ export const removeLabelFromTask = async (req: Request, res: Response) => {
       where: {
         taskId_labelId: {
           taskId,
-          labelId
-        }
-      }
+          labelId,
+        },
+      },
     });
 
     res.json({ message: 'Label removed from task successfully' });
@@ -878,8 +873,7 @@ export const removeLabelFromTask = async (req: Request, res: Response) => {
     console.error('Error removing label from task:', error);
     res.status(500).json({
       error: 'Failed to remove label from task',
-      message: error.message
+      message: error.message,
     });
   }
 };
-

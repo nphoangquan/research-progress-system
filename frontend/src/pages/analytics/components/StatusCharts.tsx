@@ -18,7 +18,9 @@ export default function StatusCharts({ analytics }: StatusChartsProps) {
             {analytics.projects.byStatus.map((item) => (
               <div key={item.status} className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(item.status)}`}>
+                  <span
+                    className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(item.status)}`}
+                  >
                     {translateStatus(item.status)}
                   </span>
                 </div>
@@ -39,7 +41,9 @@ export default function StatusCharts({ analytics }: StatusChartsProps) {
             {analytics.tasks.byStatus.map((item) => (
               <div key={item.status} className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(item.status)}`}>
+                  <span
+                    className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor(item.status)}`}
+                  >
                     {translateStatus(item.status)}
                   </span>
                 </div>
@@ -49,8 +53,6 @@ export default function StatusCharts({ analytics }: StatusChartsProps) {
           </div>
         </div>
       </div>
-
-      </div>
-    );
+    </div>
+  );
 }
-

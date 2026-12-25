@@ -19,10 +19,7 @@ export const uploadFile = async (file: Express.Multer.File): Promise<CloudinaryR
       use_filename: true,
       unique_filename: true,
       overwrite: false,
-      transformation: [
-        { quality: 'auto' },
-        { fetch_format: 'auto' }
-      ]
+      transformation: [{ quality: 'auto' }, { fetch_format: 'auto' }],
     });
 
     return {
@@ -34,7 +31,7 @@ export const uploadFile = async (file: Express.Multer.File): Promise<CloudinaryR
       bytes: result.bytes,
       width: result.width,
       height: result.height,
-      created_at: result.created_at
+      created_at: result.created_at,
     };
   } catch (error) {
     console.error('Cloudinary upload error:', error);

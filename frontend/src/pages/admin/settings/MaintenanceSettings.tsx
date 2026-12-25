@@ -42,12 +42,18 @@ export default function MaintenanceSettings() {
   };
 
   // Fetch settings
-  const { data: settingsData, isLoading, isError, error, refetch } = useQuery({
+  const {
+    data: settingsData,
+    isLoading,
+    isError,
+    error,
+    refetch,
+  } = useQuery({
     queryKey: ['admin-settings-maintenance'],
     queryFn: async () => {
       const response = await api.get('/admin/settings/maintenance');
       const data = response.data.settings as MaintenanceSettingsData;
-      
+
       return {
         enabled: data.enabled ?? false,
         message: data.message ?? 'Hệ thống đang bảo trì. Vui lòng quay lại sau.',
@@ -137,8 +143,8 @@ export default function MaintenanceSettings() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-        {/* Enable Maintenance Mode */}
-        <div className="flex items-center justify-between p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
+      {/* Enable Maintenance Mode */}
+      <div className="flex items-center justify-between p-4 bg-yellow-50 border border-yellow-200 rounded-lg">
         <div>
           <label className="flex items-center cursor-pointer">
             <input
@@ -156,9 +162,7 @@ export default function MaintenanceSettings() {
               }}
               className="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
             />
-            <span className="ml-2 text-sm font-medium text-gray-900">
-              Bật chế độ bảo trì
-            </span>
+            <span className="ml-2 text-sm font-medium text-gray-900">Bật chế độ bảo trì</span>
           </label>
           <p className="mt-1 text-xs text-gray-600">
             Khi bật, chỉ admin và IP trong whitelist mới có thể truy cập hệ thống
@@ -168,9 +172,7 @@ export default function MaintenanceSettings() {
 
       {/* Maintenance Message */}
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          Thông báo bảo trì
-        </label>
+        <label className="block text-sm font-medium text-gray-700 mb-2">Thông báo bảo trì</label>
         <textarea
           value={formData.message}
           onChange={(e) => setFormData((prev) => ({ ...prev, message: e.target.value }))}
@@ -267,13 +269,19 @@ export default function MaintenanceSettings() {
           <input
             type="number"
             value={formData.duration || ''}
-            onChange={(e) => setFormData((prev) => ({ ...prev, duration: e.target.value ? parseInt(e.target.value) : null }))}
+            onChange={(e) =>
+              setFormData((prev) => ({
+                ...prev,
+                duration: e.target.value ? parseInt(e.target.value) : null,
+              }))
+            }
             min={1}
             placeholder="Nhập số phút (ví dụ: 60) hoặc để trống cho bảo trì vô thời hạn"
             className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
           />
           <p className="mt-1 text-xs text-gray-500">
-            Nếu đã nhập thời gian bắt đầu và thời gian bảo trì, hệ thống sẽ tự động tính thời gian kết thúc. Để trống để bảo trì vô thời hạn (chỉ tắt khi admin tắt thủ công).
+            Nếu đã nhập thời gian bắt đầu và thời gian bảo trì, hệ thống sẽ tự động tính thời gian
+            kết thúc. Để trống để bảo trì vô thời hạn (chỉ tắt khi admin tắt thủ công).
           </p>
         </div>
       </div>
@@ -301,4 +309,3 @@ export default function MaintenanceSettings() {
     </form>
   );
 }
-

@@ -39,9 +39,7 @@ export default function DeleteUserModal({ isOpen, user, onClose }: DeleteUserMod
   });
 
   const users = usersData || [];
-  const lecturersAndAdmins = users.filter(
-    (u: any) => u.role === 'LECTURER' || u.role === 'ADMIN'
-  );
+  const lecturersAndAdmins = users.filter((u: any) => u.role === 'LECTURER' || u.role === 'ADMIN');
 
   // Close modal on Escape key or click outside
   useEffect(() => {
@@ -82,9 +80,9 @@ export default function DeleteUserModal({ isOpen, user, onClose }: DeleteUserMod
       const params = new URLSearchParams();
       if (transferProjectsTo) params.append('transferProjectsTo', transferProjectsTo);
       if (transferTasksTo) params.append('transferTasksTo', transferTasksTo);
-      
+
       const response = await api.delete(
-        `/admin/users/${user.id}${params.toString() ? '?' + params.toString() : ''}`
+        `/admin/users/${user.id}${params.toString() ? '?' + params.toString() : ''}`,
       );
       return response.data;
     },
@@ -95,7 +93,7 @@ export default function DeleteUserModal({ isOpen, user, onClose }: DeleteUserMod
     onError: (error: any) => {
       const errorData = error.response?.data;
       const errorMessage = getErrorMessage(error, 'Không thể xóa người dùng');
-      
+
       // Check if transfer is required
       if (errorData?.requiresTransfer) {
         setRequiresTransfer({
@@ -116,13 +114,13 @@ export default function DeleteUserModal({ isOpen, user, onClose }: DeleteUserMod
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div ref={modalRef} className="bg-white rounded-lg p-6 max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto">
+      <div
+        ref={modalRef}
+        className="bg-white rounded-lg p-6 max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto"
+      >
         <div className="flex items-center justify-between mb-6">
           <h3 className="text-lg font-semibold text-gray-900">Xóa người dùng</h3>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
-          >
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -137,7 +135,8 @@ export default function DeleteUserModal({ isOpen, user, onClose }: DeleteUserMod
                   Cảnh báo: Hành động này không thể hoàn tác
                 </h4>
                 <p className="text-sm text-error-700">
-                  Bạn có chắc chắn muốn xóa người dùng <strong>{user.fullName}</strong> ({user.email})?
+                  Bạn có chắc chắn muốn xóa người dùng <strong>{user.fullName}</strong> (
+                  {user.email})?
                 </p>
               </div>
             </div>
@@ -162,7 +161,8 @@ export default function DeleteUserModal({ isOpen, user, onClose }: DeleteUserMod
                 placeholder="Chọn giảng viên hoặc admin"
               />
               <p className="mt-1 text-sm text-gray-500">
-                Người dùng này đang là giảng viên của các dự án. Vui lòng chọn người dùng để chuyển quyền sở hữu.
+                Người dùng này đang là giảng viên của các dự án. Vui lòng chọn người dùng để chuyển
+                quyền sở hữu.
               </p>
             </div>
           )}
@@ -186,7 +186,8 @@ export default function DeleteUserModal({ isOpen, user, onClose }: DeleteUserMod
                 placeholder="Chọn người dùng"
               />
               <p className="mt-1 text-sm text-gray-500">
-                Người dùng này có các nhiệm vụ được giao. Vui lòng chọn người dùng để chuyển quyền sở hữu.
+                Người dùng này có các nhiệm vụ được giao. Vui lòng chọn người dùng để chuyển quyền
+                sở hữu.
               </p>
             </div>
           )}
@@ -209,8 +210,11 @@ export default function DeleteUserModal({ isOpen, user, onClose }: DeleteUserMod
               <div>
                 <span className="text-gray-600">Vai trò:</span>
                 <span className="ml-2 text-gray-900">
-                  {user.role === 'ADMIN' ? 'Quản trị viên' :
-                   user.role === 'LECTURER' ? 'Giảng viên' : 'Sinh viên'}
+                  {user.role === 'ADMIN'
+                    ? 'Quản trị viên'
+                    : user.role === 'LECTURER'
+                      ? 'Giảng viên'
+                      : 'Sinh viên'}
                 </span>
               </div>
             </div>
@@ -244,4 +248,3 @@ export default function DeleteUserModal({ isOpen, user, onClose }: DeleteUserMod
     </div>
   );
 }
-

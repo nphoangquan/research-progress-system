@@ -37,19 +37,19 @@ interface SearchResult {
  */
 function cosineSimilarity(vecA: number[], vecB: number[]): number {
   if (vecA.length !== vecB.length) return 0;
-  
+
   let dotProduct = 0;
   let normA = 0;
   let normB = 0;
-  
+
   for (let i = 0; i < vecA.length; i++) {
     dotProduct += vecA[i] * vecB[i];
     normA += vecA[i] * vecA[i];
     normB += vecB[i] * vecB[i];
   }
-  
+
   if (normA === 0 || normB === 0) return 0;
-  
+
   return dotProduct / (Math.sqrt(normA) * Math.sqrt(normB));
 }
 
@@ -58,22 +58,22 @@ function cosineSimilarity(vecA: number[], vecB: number[]): number {
  */
 function calculateKeywordScore(text: string, query: string): number {
   if (!text || !query) return 0;
-  
+
   const textLower = text.toLowerCase();
   const queryLower = query.toLowerCase();
-  const queryWords = queryLower.split(/\s+/).filter(w => w.length > 0);
-  
+  const queryWords = queryLower.split(/\s+/).filter((w) => w.length > 0);
+
   let score = 0;
-  
+
   // Exact match
   if (textLower.includes(queryLower)) {
     score += 1.0;
   }
-  
+
   // Word matches
-  const matchedWords = queryWords.filter(word => textLower.includes(word));
+  const matchedWords = queryWords.filter((word) => textLower.includes(word));
   score += matchedWords.length / queryWords.length;
-  
+
   return Math.min(score, 1.0);
 }
 
@@ -89,20 +89,23 @@ export const globalSearch = async (req: Request, res: Response) => {
 
     if (!q || typeof q !== 'string') {
       return res.status(400).json({
-        error: 'Search query is required'
+        error: 'Search query is required',
       });
     }
 
     const searchQuery = q.trim();
     const searchTypes = types ? (types as string).split(',') : ['project', 'task', 'document'];
-    
+
     // Generate query embedding for semantic search
     let queryEmbedding: number[] | null = null;
     if (embeddingService.isAvailable()) {
       try {
         queryEmbedding = await embeddingService.generateEmbedding(searchQuery);
       } catch (error) {
-        logger.warn('Failed to generate query embedding, falling back to keyword-only search:', error);
+        logger.warn(
+          'Failed to generate query embedding, falling back to keyword-only search:',
+          error,
+        );
       }
     }
 
@@ -122,7 +125,7 @@ export const globalSearch = async (req: Request, res: Response) => {
         currentUserRole,
         status as string,
         dateFilter,
-        keywordEnabled
+        keywordEnabled,
       );
       results.push(...projectResults);
     }
@@ -137,7 +140,7 @@ export const globalSearch = async (req: Request, res: Response) => {
         status as string,
         priority as string,
         dateFilter,
-        keywordEnabled
+        keywordEnabled,
       );
       results.push(...taskResults);
     }
@@ -151,7 +154,7 @@ export const globalSearch = async (req: Request, res: Response) => {
         currentUserRole,
         status as string,
         dateFilter,
-        keywordEnabled
+        keywordEnabled,
       );
       results.push(...documentResults);
     }
@@ -166,13 +169,13 @@ export const globalSearch = async (req: Request, res: Response) => {
       semanticSearchEnabled: queryEmbedding !== null,
       keywordSearchEnabled: keywordEnabled,
       userRole: currentUserRole,
-      topResults: results.slice(0, 3).map(r => ({
+      topResults: results.slice(0, 3).map((r) => ({
         type: r.type,
         title: r.title,
         relevanceScore: r.relevanceScore,
         keywordScore: r.keywordScore,
-        semanticScore: r.semanticScore
-      }))
+        semanticScore: r.semanticScore,
+      })),
     });
 
     res.json({
@@ -181,13 +184,12 @@ export const globalSearch = async (req: Request, res: Response) => {
       results: results.slice(0, 20),
       total: results.length,
       semanticSearchEnabled: queryEmbedding !== null,
-      keywordSearchEnabled: keywordEnabled
+      keywordSearchEnabled: keywordEnabled,
     });
-
   } catch (error) {
     logger.error('Global search error:', error);
     res.status(500).json({
-      error: 'Search failed. Please try again.'
+      error: 'Search failed. Please try again.',
     });
   }
 };
@@ -202,7 +204,7 @@ async function searchProjects(
   userRole: string,
   status?: string,
   dateFilter?: any,
-  keywordEnabled: boolean = false
+  keywordEnabled: boolean = false,
 ): Promise<SearchResult[]> {
   if (queryEmbedding && !keywordEnabled) {
     try {
@@ -258,10 +260,10 @@ async function searchProjects(
   }
 
   let baseWhere: any = {};
-  
+
   if (userRole === 'STUDENT') {
     baseWhere.students = {
-      some: { studentId: userId }
+      some: { studentId: userId },
     };
   } else if (userRole === 'LECTURER') {
     baseWhere.lecturerId = userId;
@@ -282,7 +284,7 @@ async function searchProjects(
   if (!queryEmbedding || keywordEnabled) {
     where.OR = [
       { title: { contains: query, mode: 'insensitive' } },
-      { description: { contains: query, mode: 'insensitive' } }
+      { description: { contains: query, mode: 'insensitive' } },
     ];
   }
 
@@ -297,27 +299,29 @@ async function searchProjects(
       updatedAt: true,
       lecturer: {
         select: {
-          fullName: true
-        }
-      }
+          fullName: true,
+        },
+      },
     },
-    take: queryEmbedding ? 100 : 50 // Fetch more for semantic search
+    take: queryEmbedding ? 100 : 50, // Fetch more for semantic search
   });
 
   // Fetch embeddings separately if semantic search is enabled
   const projectEmbeddings = new Map<string, number[]>();
   if (queryEmbedding && projects.length > 0) {
     try {
-      const projectIds = projects.map(p => p.id);
+      const projectIds = projects.map((p) => p.id);
       const embedResults = await prisma.$queryRaw<Array<{ id: string; embedding: string }>>`
         SELECT id, embedding::text as embedding 
         FROM projects 
         WHERE id IN (${Prisma.join(projectIds)})
         AND embedding IS NOT NULL
       `;
-      
-      logger.debug(`Fetched ${embedResults.length} project embeddings out of ${projects.length} projects`);
-      
+
+      logger.debug(
+        `Fetched ${embedResults.length} project embeddings out of ${projects.length} projects`,
+      );
+
       for (const row of embedResults) {
         try {
           const parsed = JSON.parse(row.embedding);
@@ -331,48 +335,50 @@ async function searchProjects(
     }
   }
 
-  const results = projects.map(project => {
-    const rawKeywordScore = Math.max(
-      calculateKeywordScore(project.title, query),
-      calculateKeywordScore(project.description || '', query) * 0.8
-    );
-    const keywordScore = (keywordEnabled || !queryEmbedding) ? rawKeywordScore : 0;
+  const results = projects
+    .map((project) => {
+      const rawKeywordScore = Math.max(
+        calculateKeywordScore(project.title, query),
+        calculateKeywordScore(project.description || '', query) * 0.8,
+      );
+      const keywordScore = keywordEnabled || !queryEmbedding ? rawKeywordScore : 0;
 
-    let semanticScore = 0;
-    if (queryEmbedding) {
-      const projEmbedding = projectEmbeddings.get(project.id);
-      if (projEmbedding) {
-        semanticScore = cosineSimilarity(queryEmbedding, projEmbedding);
+      let semanticScore = 0;
+      if (queryEmbedding) {
+        const projEmbedding = projectEmbeddings.get(project.id);
+        if (projEmbedding) {
+          semanticScore = cosineSimilarity(queryEmbedding, projEmbedding);
+        }
       }
-    }
 
-    let relevanceScore = keywordScore;
-    if (queryEmbedding) {
-      const semanticWeight = keywordEnabled ? SEMANTIC_WEIGHT : 1;
-      const keywordWeight = keywordEnabled ? KEYWORD_WEIGHT : 0;
-      relevanceScore = (semanticScore * semanticWeight) + (keywordScore * keywordWeight);
-    }
-    return {
-      id: project.id,
-      type: 'project' as const,
-      title: project.title,
-      description: project.description,
-      status: project.status,
-      createdAt: project.createdAt,
-      updatedAt: project.updatedAt,
-      lecturer: project.lecturer.fullName,
-      relevanceScore,
-      keywordScore,
-      semanticScore
-    };
-  }).filter(r => r.relevanceScore > 0.1); // Filter out very low relevance results
+      let relevanceScore = keywordScore;
+      if (queryEmbedding) {
+        const semanticWeight = keywordEnabled ? SEMANTIC_WEIGHT : 1;
+        const keywordWeight = keywordEnabled ? KEYWORD_WEIGHT : 0;
+        relevanceScore = semanticScore * semanticWeight + keywordScore * keywordWeight;
+      }
+      return {
+        id: project.id,
+        type: 'project' as const,
+        title: project.title,
+        description: project.description,
+        status: project.status,
+        createdAt: project.createdAt,
+        updatedAt: project.updatedAt,
+        lecturer: project.lecturer.fullName,
+        relevanceScore,
+        keywordScore,
+        semanticScore,
+      };
+    })
+    .filter((r) => r.relevanceScore > 0.1); // Filter out very low relevance results
 
   logger.debug('Project search results', {
     query,
     totalProjects: projects.length,
     projectsWithEmbeddings: projectEmbeddings.size,
     resultsCount: results.length,
-    userRole
+    userRole,
   });
 
   return results;
@@ -389,7 +395,7 @@ async function searchTasks(
   status?: string,
   priority?: string,
   dateFilter?: any,
-  keywordEnabled: boolean = false
+  keywordEnabled: boolean = false,
 ): Promise<SearchResult[]> {
   if (queryEmbedding && !keywordEnabled) {
     try {
@@ -459,12 +465,12 @@ async function searchTasks(
   if (userRole === 'STUDENT') {
     where.project = {
       students: {
-        some: { studentId: userId }
-      }
+        some: { studentId: userId },
+      },
     };
   } else if (userRole === 'LECTURER') {
     where.project = {
-      lecturerId: userId
+      lecturerId: userId,
     };
   }
 
@@ -484,7 +490,7 @@ async function searchTasks(
   if (!queryEmbedding || keywordEnabled) {
     where.OR = [
       { title: { contains: query, mode: 'insensitive' } },
-      { description: { contains: query, mode: 'insensitive' } }
+      { description: { contains: query, mode: 'insensitive' } },
     ];
   }
 
@@ -501,32 +507,32 @@ async function searchTasks(
       project: {
         select: {
           id: true,
-          title: true
-        }
+          title: true,
+        },
       },
       assignee: {
         select: {
-          fullName: true
-        }
-      }
+          fullName: true,
+        },
+      },
     },
-    take: queryEmbedding ? 100 : 50
+    take: queryEmbedding ? 100 : 50,
   });
 
   // Fetch embeddings separately if semantic search is enabled
   const taskEmbeddings = new Map<string, number[]>();
   if (queryEmbedding && tasks.length > 0) {
     try {
-      const taskIds = tasks.map(t => t.id);
+      const taskIds = tasks.map((t) => t.id);
       const embedResults = await prisma.$queryRaw<Array<{ id: string; embedding: string }>>`
         SELECT id, embedding::text as embedding 
         FROM tasks 
         WHERE id IN (${Prisma.join(taskIds)})
         AND embedding IS NOT NULL
       `;
-      
+
       logger.debug(`Fetched ${embedResults.length} task embeddings out of ${tasks.length} tasks`);
-      
+
       for (const row of embedResults) {
         try {
           const parsed = JSON.parse(row.embedding);
@@ -540,44 +546,46 @@ async function searchTasks(
     }
   }
 
-  return tasks.map(task => {
-    const rawKeywordScore = Math.max(
-      calculateKeywordScore(task.title, query),
-      calculateKeywordScore(task.description || '', query) * 0.8
-    );
-    const keywordScore = (keywordEnabled || !queryEmbedding) ? rawKeywordScore : 0;
+  return tasks
+    .map((task) => {
+      const rawKeywordScore = Math.max(
+        calculateKeywordScore(task.title, query),
+        calculateKeywordScore(task.description || '', query) * 0.8,
+      );
+      const keywordScore = keywordEnabled || !queryEmbedding ? rawKeywordScore : 0;
 
-    let semanticScore = 0;
-    if (queryEmbedding) {
-      const taskEmbedding = taskEmbeddings.get(task.id);
-      if (taskEmbedding) {
-        semanticScore = cosineSimilarity(queryEmbedding, taskEmbedding);
+      let semanticScore = 0;
+      if (queryEmbedding) {
+        const taskEmbedding = taskEmbeddings.get(task.id);
+        if (taskEmbedding) {
+          semanticScore = cosineSimilarity(queryEmbedding, taskEmbedding);
+        }
       }
-    }
 
-    let relevanceScore = keywordScore;
-    if (queryEmbedding) {
-      const semanticWeight = keywordEnabled ? SEMANTIC_WEIGHT : 1;
-      const keywordWeight = keywordEnabled ? KEYWORD_WEIGHT : 0;
-      relevanceScore = (semanticScore * semanticWeight) + (keywordScore * keywordWeight);
-    }
+      let relevanceScore = keywordScore;
+      if (queryEmbedding) {
+        const semanticWeight = keywordEnabled ? SEMANTIC_WEIGHT : 1;
+        const keywordWeight = keywordEnabled ? KEYWORD_WEIGHT : 0;
+        relevanceScore = semanticScore * semanticWeight + keywordScore * keywordWeight;
+      }
 
-    return {
-      id: task.id,
-      type: 'task' as const,
-      title: task.title,
-      description: task.description,
-      status: task.status,
-      priority: task.priority,
-      createdAt: task.createdAt,
-      updatedAt: task.updatedAt,
-      projectTitle: task.project.title,
-      assignee: task.assignee?.fullName,
-      relevanceScore,
-      keywordScore,
-      semanticScore
-    };
-  }).filter(r => r.relevanceScore > 0.1);
+      return {
+        id: task.id,
+        type: 'task' as const,
+        title: task.title,
+        description: task.description,
+        status: task.status,
+        priority: task.priority,
+        createdAt: task.createdAt,
+        updatedAt: task.updatedAt,
+        projectTitle: task.project.title,
+        assignee: task.assignee?.fullName,
+        relevanceScore,
+        keywordScore,
+        semanticScore,
+      };
+    })
+    .filter((r) => r.relevanceScore > 0.1);
 }
 
 /**
@@ -590,7 +598,7 @@ async function searchDocuments(
   userRole: string,
   status?: string,
   dateFilter?: any,
-  keywordEnabled: boolean = false
+  keywordEnabled: boolean = false,
 ): Promise<SearchResult[]> {
   if (queryEmbedding && !keywordEnabled) {
     try {
@@ -657,12 +665,12 @@ async function searchDocuments(
   if (userRole === 'STUDENT') {
     where.project = {
       students: {
-        some: { studentId: userId }
-      }
+        some: { studentId: userId },
+      },
     };
   } else if (userRole === 'LECTURER') {
     where.project = {
-      lecturerId: userId
+      lecturerId: userId,
     };
   }
 
@@ -678,7 +686,7 @@ async function searchDocuments(
   if (!queryEmbedding || keywordEnabled) {
     where.OR = [
       { fileName: { contains: query, mode: 'insensitive' } },
-      { description: { contains: query, mode: 'insensitive' } }
+      { description: { contains: query, mode: 'insensitive' } },
     ];
   }
 
@@ -694,32 +702,34 @@ async function searchDocuments(
       project: {
         select: {
           id: true,
-          title: true
-        }
+          title: true,
+        },
       },
       uploader: {
         select: {
-          fullName: true
-        }
-      }
+          fullName: true,
+        },
+      },
     },
-    take: queryEmbedding ? 100 : 50
+    take: queryEmbedding ? 100 : 50,
   });
 
   // Fetch embeddings separately if semantic search is enabled
   const documentEmbeddings = new Map<string, number[]>();
   if (queryEmbedding && documents.length > 0) {
     try {
-      const documentIds = documents.map(d => d.id);
+      const documentIds = documents.map((d) => d.id);
       const embedResults = await prisma.$queryRaw<Array<{ id: string; embedding: string }>>`
         SELECT id, embedding::text as embedding 
         FROM documents 
         WHERE id IN (${Prisma.join(documentIds)})
         AND embedding IS NOT NULL
       `;
-      
-      logger.debug(`Fetched ${embedResults.length} document embeddings out of ${documents.length} documents`);
-      
+
+      logger.debug(
+        `Fetched ${embedResults.length} document embeddings out of ${documents.length} documents`,
+      );
+
       for (const row of embedResults) {
         try {
           const parsed = JSON.parse(row.embedding);
@@ -733,43 +743,45 @@ async function searchDocuments(
     }
   }
 
-  return documents.map(document => {
-    const rawKeywordScore = Math.max(
-      calculateKeywordScore(document.fileName, query),
-      calculateKeywordScore(document.description || '', query) * 0.8
-    );
-    const keywordScore = (keywordEnabled || !queryEmbedding) ? rawKeywordScore : 0;
+  return documents
+    .map((document) => {
+      const rawKeywordScore = Math.max(
+        calculateKeywordScore(document.fileName, query),
+        calculateKeywordScore(document.description || '', query) * 0.8,
+      );
+      const keywordScore = keywordEnabled || !queryEmbedding ? rawKeywordScore : 0;
 
-    let semanticScore = 0;
-    if (queryEmbedding) {
-      const docEmbedding = documentEmbeddings.get(document.id);
-      if (docEmbedding) {
-        semanticScore = cosineSimilarity(queryEmbedding, docEmbedding);
+      let semanticScore = 0;
+      if (queryEmbedding) {
+        const docEmbedding = documentEmbeddings.get(document.id);
+        if (docEmbedding) {
+          semanticScore = cosineSimilarity(queryEmbedding, docEmbedding);
+        }
       }
-    }
 
-    let relevanceScore = keywordScore;
-    if (queryEmbedding) {
-      const semanticWeight = keywordEnabled ? SEMANTIC_WEIGHT : 1;
-      const keywordWeight = keywordEnabled ? KEYWORD_WEIGHT : 0;
-      relevanceScore = (semanticScore * semanticWeight) + (keywordScore * keywordWeight);
-    }
+      let relevanceScore = keywordScore;
+      if (queryEmbedding) {
+        const semanticWeight = keywordEnabled ? SEMANTIC_WEIGHT : 1;
+        const keywordWeight = keywordEnabled ? KEYWORD_WEIGHT : 0;
+        relevanceScore = semanticScore * semanticWeight + keywordScore * keywordWeight;
+      }
 
-    return {
-      id: document.id,
-      type: 'document' as const,
-      title: document.fileName,
-      description: document.description,
-      status: document.status,
-      createdAt: document.createdAt,
-      updatedAt: document.updatedAt,
-      projectTitle: document.project.title,
-      uploader: document.uploader?.fullName,
-      relevanceScore,
-      keywordScore,
-      semanticScore
-    };
-  }).filter(r => r.relevanceScore > 0.1);
+      return {
+        id: document.id,
+        type: 'document' as const,
+        title: document.fileName,
+        description: document.description,
+        status: document.status,
+        createdAt: document.createdAt,
+        updatedAt: document.updatedAt,
+        projectTitle: document.project.title,
+        uploader: document.uploader?.fullName,
+        relevanceScore,
+        keywordScore,
+        semanticScore,
+      };
+    })
+    .filter((r) => r.relevanceScore > 0.1);
 }
 
 /**
@@ -816,8 +828,8 @@ export const getSearchSuggestions = async (req: Request, res: Response) => {
     if (currentUserRole === 'STUDENT') {
       projectWhere.students = {
         some: {
-          studentId: currentUserId
-        }
+          studentId: currentUserId,
+        },
       };
     } else if (currentUserRole === 'LECTURER') {
       projectWhere.lecturerId = currentUserId;
@@ -826,29 +838,28 @@ export const getSearchSuggestions = async (req: Request, res: Response) => {
     const recentProjects = await prisma.project.findMany({
       where: projectWhere,
       select: {
-        title: true
+        title: true,
       },
       take: 5,
-      orderBy: { updatedAt: 'desc' }
+      orderBy: { updatedAt: 'desc' },
     });
 
     const projectSuggestions = recentProjects.map((project, index) => ({
       id: `project-${index}`,
       text: project.title,
-      type: 'suggestion'
+      type: 'suggestion',
     }));
 
     suggestions.push(...projectSuggestions);
 
     res.json({
       message: 'Search suggestions retrieved successfully',
-      suggestions: suggestions.slice(0, 10)
+      suggestions: suggestions.slice(0, 10),
     });
-
   } catch (error) {
     logger.error('Get search suggestions error:', error);
     res.status(500).json({
-      error: 'Failed to retrieve search suggestions'
+      error: 'Failed to retrieve search suggestions',
     });
   }
 };

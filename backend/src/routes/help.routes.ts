@@ -55,4 +55,3 @@ router.patch('/:id', verifyToken, updateHelpArticle);
 router.delete('/:id', verifyToken, deleteHelpArticle);
 
 export default router;
-

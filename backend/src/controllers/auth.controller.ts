@@ -10,19 +10,26 @@ import logger from '../utils/logger';
 import { validatePassword } from '../utils/passwordValidator';
 import { createSession, deleteSession, deleteUserSessions } from '../services/session.service';
 import { getSecuritySettings, getMaintenanceSettings } from '../utils/systemSettings';
-import { isAccountLocked, recordFailedAttempt, recordSuccessfulAttempt } from '../services/loginAttempt.service';
+import {
+  isAccountLocked,
+  recordFailedAttempt,
+  recordSuccessfulAttempt,
+} from '../services/loginAttempt.service';
 
 const prisma = new PrismaClient();
 
 /**
  * Issue a token together with the session that verifyToken requires for it
  */
-const startSession = async (user: { id: string; role: string; email: string }, req: Request): Promise<string> => {
+const startSession = async (
+  user: { id: string; role: string; email: string },
+  req: Request,
+): Promise<string> => {
   const { sessionTimeout } = await getSecuritySettings();
   const tokenPayload: JWTPayload = {
     userId: user.id,
     role: user.role,
-    email: user.email
+    email: user.email,
   };
 
   const token = jwt.sign(tokenPayload, process.env.JWT_SECRET!, {
@@ -49,7 +56,9 @@ export const register = async (req: Request, res: Response) => {
     if (maintenance.enabled) {
       return res.status(503).json({
         error: 'Hệ thống đang bảo trì',
-        message: maintenance.message || 'Hệ thống đang bảo trì. Đăng ký tài khoản tạm thời bị tạm dừng. Vui lòng quay lại sau.',
+        message:
+          maintenance.message ||
+          'Hệ thống đang bảo trì. Đăng ký tài khoản tạm thời bị tạm dừng. Vui lòng quay lại sau.',
         maintenance: true,
       });
     }
@@ -57,20 +66,20 @@ export const register = async (req: Request, res: Response) => {
     const { email, password, fullName, studentId } = req.body;
 
     // Check if user already exists
-    const existingUser = await prisma.user.findUnique({ 
-      where: { email: email.toLowerCase() } 
+    const existingUser = await prisma.user.findUnique({
+      where: { email: email.toLowerCase() },
     });
-    
+
     if (existingUser) {
       throw createError.conflict('User with this email already exists');
     }
 
     // Check if studentId is unique (if provided)
     if (studentId) {
-      const existingStudent = await prisma.user.findUnique({ 
-        where: { studentId } 
+      const existingStudent = await prisma.user.findUnique({
+        where: { studentId },
       });
-      
+
       if (existingStudent) {
         throw createError.conflict('Student ID already exists');
       }
@@ -118,7 +127,7 @@ export const register = async (req: Request, res: Response) => {
     try {
       await emailService.sendVerificationEmail(
         { email: user.email, fullName: user.fullName },
-        verificationToken
+        verificationToken,
       );
     } catch (emailError) {
       logger.warn('Failed to send verification email:', { error: emailError, userId: user.id });
@@ -138,15 +147,14 @@ export const register = async (req: Request, res: Response) => {
       studentId: user.studentId,
       isActive: user.isActive,
       emailVerified: user.emailVerified,
-      createdAt: user.createdAt
+      createdAt: user.createdAt,
     };
 
     res.status(201).json({
       message: 'User registered successfully. Please check your email to verify your account.',
       user: userResponse,
-      token
+      token,
     });
-
   } catch (error) {
     // Let error handler middleware handle it
     throw error;
@@ -166,7 +174,7 @@ export const login = async (req: Request, res: Response) => {
     if (maintenance.enabled) {
       const userCheck = await prisma.user.findUnique({
         where: { email: email.toLowerCase() },
-        select: { role: true }
+        select: { role: true },
       });
 
       if (!userCheck || userCheck.role !== 'ADMIN') {
@@ -192,10 +200,10 @@ export const login = async (req: Request, res: Response) => {
     }
 
     // Find user
-    const user = await prisma.user.findUnique({ 
-      where: { email: email.toLowerCase() } 
+    const user = await prisma.user.findUnique({
+      where: { email: email.toLowerCase() },
     });
-    
+
     if (!user) {
       // Record failed attempt even if user doesn't exist (to prevent email enumeration)
       await recordFailedAttempt(email, ipAddress, userAgent);
@@ -212,7 +220,8 @@ export const login = async (req: Request, res: Response) => {
       return res.status(403).json({
         error: {
           code: 'ACCOUNT_DEACTIVATED',
-          message: 'Tài khoản của bạn đã bị vô hiệu hóa. Vui lòng liên hệ quản trị viên để được hỗ trợ.',
+          message:
+            'Tài khoản của bạn đã bị vô hiệu hóa. Vui lòng liên hệ quản trị viên để được hỗ trợ.',
         },
       });
     }
@@ -228,7 +237,7 @@ export const login = async (req: Request, res: Response) => {
     }
 
     const validPassword = await bcrypt.compare(password, user.passwordHash);
-    
+
     if (!validPassword) {
       // Record failed attempt
       await recordFailedAttempt(email, ipAddress, userAgent);
@@ -271,15 +280,16 @@ export const login = async (req: Request, res: Response) => {
       studentId: user.studentId,
       isActive: user.isActive,
       emailVerified: user.emailVerified,
-      createdAt: user.createdAt
+      createdAt: user.createdAt,
     };
 
     res.json({
-      message: user.emailVerified ? 'Login successful' : 'Login successful. Please verify your email address.',
+      message: user.emailVerified
+        ? 'Login successful'
+        : 'Login successful. Please verify your email address.',
       user: userResponse,
-      token
+      token,
     });
-
   } catch (error) {
     // Let error handler middleware handle it
     throw error;
@@ -292,20 +302,20 @@ export const login = async (req: Request, res: Response) => {
 export const logout = async (req: Request, res: Response) => {
   try {
     const token = req.headers.authorization?.split(' ')[1];
-    
+
     if (token) {
       // Delete session
       await deleteSession(token);
     }
-    
+
     res.json({
-      message: 'Logout successful'
+      message: 'Logout successful',
     });
   } catch (error) {
     logger.error('Logout error:', error);
     // Still return success even if session deletion fails
     res.json({
-      message: 'Logout successful'
+      message: 'Logout successful',
     });
   }
 };
@@ -329,8 +339,8 @@ export const getProfile = async (req: Request, res: Response) => {
         isActive: true,
         emailVerified: true,
         createdAt: true,
-        updatedAt: true
-      }
+        updatedAt: true,
+      },
     });
 
     if (!user) {
@@ -339,9 +349,8 @@ export const getProfile = async (req: Request, res: Response) => {
 
     res.json({
       message: 'Profile retrieved successfully',
-      user
+      user,
     });
-
   } catch (error) {
     throw error;
   }
@@ -369,15 +378,14 @@ export const updateProfile = async (req: Request, res: Response) => {
         studentId: true,
         avatarUrl: true,
         isActive: true,
-        updatedAt: true
-      }
+        updatedAt: true,
+      },
     });
 
     res.json({
       message: 'Profile updated successfully',
-      user: updatedUser
+      user: updatedUser,
     });
-
   } catch (error) {
     throw error;
   }
@@ -440,14 +448,16 @@ export const verifyEmail = async (req: Request, res: Response) => {
         fullName: verificationToken.user.fullName,
       });
     } catch (emailError) {
-      logger.warn('Failed to send welcome email after verification:', { error: emailError, userId: verificationToken.userId });
+      logger.warn('Failed to send welcome email after verification:', {
+        error: emailError,
+        userId: verificationToken.userId,
+      });
       // Continue even if welcome email fails - verification is already successful
     }
 
     res.json({
       message: 'Email verified successfully',
     });
-
   } catch (error) {
     throw error;
   }
@@ -496,7 +506,7 @@ export const resendVerificationEmail = async (req: Request, res: Response) => {
     try {
       await emailService.sendVerificationEmail(
         { email: user.email, fullName: user.fullName },
-        verificationToken
+        verificationToken,
       );
     } catch (emailError) {
       logger.error('Failed to send verification email:', { error: emailError, userId: user.id });
@@ -506,7 +516,6 @@ export const resendVerificationEmail = async (req: Request, res: Response) => {
     res.json({
       message: 'Verification email sent successfully. Please check your inbox.',
     });
-
   } catch (error) {
     throw error;
   }
@@ -561,7 +570,7 @@ export const forgotPassword = async (req: Request, res: Response) => {
     try {
       await emailService.sendPasswordResetEmail(
         { email: user.email, fullName: user.fullName },
-        resetToken
+        resetToken,
       );
     } catch (emailError) {
       logger.warn('Failed to send password reset email:', { error: emailError, email: user.email });
@@ -574,7 +583,6 @@ export const forgotPassword = async (req: Request, res: Response) => {
     res.json({
       message: 'If an account with that email exists, a password reset link has been sent.',
     });
-
   } catch (error) {
     throw error;
   }
@@ -613,7 +621,9 @@ export const resetPassword = async (req: Request, res: Response) => {
 
     // Check if token has been used
     if (resetToken.used) {
-      throw createError.badRequest('This reset token has already been used. Please request a new one.');
+      throw createError.badRequest(
+        'This reset token has already been used. Please request a new one.',
+      );
     }
 
     // Validate password against security settings
@@ -657,14 +667,16 @@ export const resetPassword = async (req: Request, res: Response) => {
         fullName: resetToken.user.fullName,
       });
     } catch (emailError) {
-      logger.warn('Failed to send password changed email:', { error: emailError, userId: resetToken.userId });
+      logger.warn('Failed to send password changed email:', {
+        error: emailError,
+        userId: resetToken.userId,
+      });
       // Continue even if email fails
     }
 
     res.json({
       message: 'Password reset successfully. You can now login with your new password.',
     });
-
   } catch (error) {
     throw error;
   }

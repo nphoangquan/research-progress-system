@@ -57,51 +57,60 @@ export default function DocumentUpload({ projectId, onSuccess }: DocumentUploadP
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   }, []);
 
-  const handleFileSelect = useCallback((selectedFile: File) => {
-    if (!storageSettings) {
-      toast.error('Đang tải cài đặt, vui lòng thử lại sau');
-      return;
-    }
+  const handleFileSelect = useCallback(
+    (selectedFile: File) => {
+      if (!storageSettings) {
+        toast.error('Đang tải cài đặt, vui lòng thử lại sau');
+        return;
+      }
 
-    // Check file type
-    if (!storageSettings.allowedFileTypes.includes(selectedFile.type)) {
-      const allowedTypesList = storageSettings.allowedFileTypes
-        .map(type => {
-          if (type.startsWith('image/')) return 'ảnh';
-          if (type.includes('pdf')) return 'PDF';
-          if (type.includes('word') || type.includes('msword')) return 'DOC/DOCX';
-          if (type.includes('excel') || type.includes('spreadsheet')) return 'Excel';
-          if (type.includes('powerpoint') || type.includes('presentation')) return 'PPT/PPTX';
-          if (type.includes('zip') || type.includes('rar') || type.includes('7z')) return 'tệp nén';
-          if (type.includes('text/plain')) return 'TXT';
-          return null;
-        })
-        .filter(Boolean)
-        .join(', ');
-      
-      toast.error(`Loại tệp không được phép. Chỉ cho phép: ${allowedTypesList || 'các loại tệp đã cấu hình'}`);
-      return;
-    }
+      // Check file type
+      if (!storageSettings.allowedFileTypes.includes(selectedFile.type)) {
+        const allowedTypesList = storageSettings.allowedFileTypes
+          .map((type) => {
+            if (type.startsWith('image/')) return 'ảnh';
+            if (type.includes('pdf')) return 'PDF';
+            if (type.includes('word') || type.includes('msword')) return 'DOC/DOCX';
+            if (type.includes('excel') || type.includes('spreadsheet')) return 'Excel';
+            if (type.includes('powerpoint') || type.includes('presentation')) return 'PPT/PPTX';
+            if (type.includes('zip') || type.includes('rar') || type.includes('7z'))
+              return 'tệp nén';
+            if (type.includes('text/plain')) return 'TXT';
+            return null;
+          })
+          .filter(Boolean)
+          .join(', ');
 
-    // Check file size
-    const maxSizeMB = Math.round(storageSettings.maxFileSize / (1024 * 1024));
-    if (selectedFile.size > storageSettings.maxFileSize) {
-      toast.error(`Kích thước tệp phải nhỏ hơn ${maxSizeMB}MB`);
-      return;
-    }
+        toast.error(
+          `Loại tệp không được phép. Chỉ cho phép: ${allowedTypesList || 'các loại tệp đã cấu hình'}`,
+        );
+        return;
+      }
 
-    setFile(selectedFile);
-  }, [storageSettings]);
+      // Check file size
+      const maxSizeMB = Math.round(storageSettings.maxFileSize / (1024 * 1024));
+      if (selectedFile.size > storageSettings.maxFileSize) {
+        toast.error(`Kích thước tệp phải nhỏ hơn ${maxSizeMB}MB`);
+        return;
+      }
 
-  const handleDrop = useCallback((e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragOver(false);
-    
-    const files = e.dataTransfer.files;
-    if (files.length > 0) {
-      handleFileSelect(files[0]);
-    }
-  }, [handleFileSelect]);
+      setFile(selectedFile);
+    },
+    [storageSettings],
+  );
+
+  const handleDrop = useCallback(
+    (e: DragEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      setIsDragOver(false);
+
+      const files = e.dataTransfer.files;
+      if (files.length > 0) {
+        handleFileSelect(files[0]);
+      }
+    },
+    [handleFileSelect],
+  );
 
   const handleDragOver = useCallback((e: DragEvent<HTMLDivElement>) => {
     e.preventDefault();
@@ -113,31 +122,32 @@ export default function DocumentUpload({ projectId, onSuccess }: DocumentUploadP
     setIsDragOver(false);
   }, []);
 
-  const handleSubmit = useCallback((e: FormEvent) => {
-    e.preventDefault();
-    if (!file) {
-      toast.error('Vui lòng chọn một tệp');
-      return;
-    }
+  const handleSubmit = useCallback(
+    (e: FormEvent) => {
+      e.preventDefault();
+      if (!file) {
+        toast.error('Vui lòng chọn một tệp');
+        return;
+      }
 
-    uploadMutation.mutate({
-      projectId,
-      file,
-      description: description.trim() || undefined,
-    });
-  }, [file, projectId, description, uploadMutation]);
+      uploadMutation.mutate({
+        projectId,
+        file,
+        description: description.trim() || undefined,
+      });
+    },
+    [file, projectId, description, uploadMutation],
+  );
 
   return (
     <div className="bg-white shadow rounded-lg p-6">
       <h2 className="text-lg font-medium text-gray-900 mb-4">Tải lên Tài liệu</h2>
-      
+
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* File Upload Area */}
         <div
           className={`border-2 border-dashed rounded-lg p-6 text-center transition-colors ${
-            isDragOver
-              ? 'border-indigo-500 bg-indigo-50'
-              : 'border-gray-300 hover:border-gray-400'
+            isDragOver ? 'border-indigo-500 bg-indigo-50' : 'border-gray-300 hover:border-gray-400'
           }`}
           onDrop={handleDrop}
           onDragOver={handleDragOver}
@@ -146,8 +156,18 @@ export default function DocumentUpload({ projectId, onSuccess }: DocumentUploadP
           {file ? (
             <div className="space-y-2">
               <div className="flex items-center justify-center">
-                <svg className="w-8 h-8 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                <svg
+                  className="w-8 h-8 text-green-500"
+                  fill="none"
+                  stroke="currentColor"
+                  viewBox="0 0 24 24"
+                >
+                  <path
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    strokeWidth={2}
+                    d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                  />
                 </svg>
               </div>
               <p className="text-sm font-medium text-gray-900">{file.name}</p>
@@ -162,8 +182,18 @@ export default function DocumentUpload({ projectId, onSuccess }: DocumentUploadP
             </div>
           ) : (
             <div className="space-y-2">
-              <svg className="mx-auto h-12 w-12 text-gray-400" stroke="currentColor" fill="none" viewBox="0 0 48 48">
-                <path d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+              <svg
+                className="mx-auto h-12 w-12 text-gray-400"
+                stroke="currentColor"
+                fill="none"
+                viewBox="0 0 48 48"
+              >
+                <path
+                  d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02"
+                  strokeWidth={2}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
               </svg>
               <div className="text-sm text-gray-600">
                 <label htmlFor="file-upload" className="cursor-pointer">
@@ -193,18 +223,21 @@ export default function DocumentUpload({ projectId, onSuccess }: DocumentUploadP
                 ) : storageSettings ? (
                   <>
                     {storageSettings.allowedFileTypes
-                      .map(type => {
+                      .map((type) => {
                         if (type.startsWith('image/')) return 'ảnh';
                         if (type.includes('pdf')) return 'PDF';
                         if (type.includes('word') || type.includes('msword')) return 'DOC/DOCX';
                         if (type.includes('excel') || type.includes('spreadsheet')) return 'Excel';
-                        if (type.includes('powerpoint') || type.includes('presentation')) return 'PPT/PPTX';
-                        if (type.includes('zip') || type.includes('rar') || type.includes('7z')) return 'tệp nén';
+                        if (type.includes('powerpoint') || type.includes('presentation'))
+                          return 'PPT/PPTX';
+                        if (type.includes('zip') || type.includes('rar') || type.includes('7z'))
+                          return 'tệp nén';
                         if (type.includes('text/plain')) return 'TXT';
                         return null;
                       })
                       .filter(Boolean)
-                      .join(', ')} tối đa {Math.round(storageSettings.maxFileSize / (1024 * 1024))}MB
+                      .join(', ')}{' '}
+                    tối đa {Math.round(storageSettings.maxFileSize / (1024 * 1024))}MB
                   </>
                 ) : (
                   'Vui lòng thử lại sau'
@@ -235,9 +268,24 @@ export default function DocumentUpload({ projectId, onSuccess }: DocumentUploadP
           >
             {uploadMutation.isPending ? (
               <>
-                <svg className="animate-spin -ml-1 mr-2 h-4 w-4 text-white" fill="none" viewBox="0 0 24 24">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                <svg
+                  className="animate-spin -ml-1 mr-2 h-4 w-4 text-white"
+                  fill="none"
+                  viewBox="0 0 24 24"
+                >
+                  <circle
+                    className="opacity-25"
+                    cx="12"
+                    cy="12"
+                    r="10"
+                    stroke="currentColor"
+                    strokeWidth="4"
+                  ></circle>
+                  <path
+                    className="opacity-75"
+                    fill="currentColor"
+                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                  ></path>
                 </svg>
                 Đang tải lên...
               </>

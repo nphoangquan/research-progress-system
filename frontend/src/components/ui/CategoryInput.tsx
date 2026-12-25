@@ -119,13 +119,8 @@ export default function CategoryInput({
         </div>
       )}
 
-      {error && (
-        <p className="mt-1 text-sm text-red-600">{error}</p>
-      )}
-      <p className="mt-1 text-xs text-gray-500">
-        Nhập danh mục mới hoặc chọn từ danh sách
-      </p>
+      {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
+      <p className="mt-1 text-xs text-gray-500">Nhập danh mục mới hoặc chọn từ danh sách</p>
     </div>
   );
 }
-

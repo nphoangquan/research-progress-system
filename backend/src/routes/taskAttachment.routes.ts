@@ -4,7 +4,7 @@ import {
   uploadMultipleAttachments,
   getAttachments,
   deleteAttachment,
-  updateAttachment
+  updateAttachment,
 } from '../controllers/taskAttachment.controller';
 import { verifyToken } from '../middleware/auth.middleware';
 import { upload, uploadMultiple, handleUploadError } from '../middleware/upload.middleware';
@@ -28,7 +28,12 @@ router.post('/:taskId/upload', upload.single('file'), handleUploadError, uploadA
  * @access  Private (Project member)
  * @body    { files: File[], descriptions?: string[] }
  */
-router.post('/:taskId/upload-multiple', uploadMultiple.array('files', 10), handleUploadError, uploadMultipleAttachments);
+router.post(
+  '/:taskId/upload-multiple',
+  uploadMultiple.array('files', 10),
+  handleUploadError,
+  uploadMultipleAttachments,
+);
 
 /**
  * @route   GET /api/task-attachments/:taskId

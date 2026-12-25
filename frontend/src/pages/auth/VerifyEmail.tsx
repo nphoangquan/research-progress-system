@@ -25,7 +25,7 @@ export default function VerifyEmail() {
         const response = await api.get(`/auth/verify-email/${token}`);
         setStatus('success');
         setMessage(response.data.message || 'Email đã được xác minh thành công!');
-        
+
         // Redirect to login after 3 seconds
         setTimeout(() => {
           navigate('/login');
@@ -44,15 +44,9 @@ export default function VerifyEmail() {
       <div className="max-w-md w-full space-y-8">
         <div className="text-center">
           <div className="flex items-center justify-center mx-auto mb-6">
-            {status === 'loading' && (
-              <Loader className="w-12 h-12 text-primary-600 animate-spin" />
-            )}
-            {status === 'success' && (
-              <CheckCircle className="w-12 h-12 text-green-600" />
-            )}
-            {status === 'error' && (
-              <XCircle className="w-12 h-12 text-red-600" />
-            )}
+            {status === 'loading' && <Loader className="w-12 h-12 text-primary-600 animate-spin" />}
+            {status === 'success' && <CheckCircle className="w-12 h-12 text-green-600" />}
+            {status === 'error' && <XCircle className="w-12 h-12 text-red-600" />}
           </div>
           <h2 className="text-3xl font-bold text-gray-900">
             {status === 'loading' && 'Đang xác minh Email...'}
@@ -63,9 +57,7 @@ export default function VerifyEmail() {
             {message || 'Vui lòng đợi trong khi chúng tôi xác minh địa chỉ email của bạn.'}
           </p>
           {status === 'success' && (
-            <p className="mt-4 text-sm text-gray-500">
-              Đang chuyển hướng đến trang đăng nhập...
-            </p>
+            <p className="mt-4 text-sm text-gray-500">Đang chuyển hướng đến trang đăng nhập...</p>
           )}
           {status === 'error' && (
             <div className="mt-6 space-y-4">
@@ -82,8 +74,6 @@ export default function VerifyEmail() {
           )}
         </div>
       </div>
-
-      </div>
-    );
+    </div>
+  );
 }
-

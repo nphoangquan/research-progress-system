@@ -1,24 +1,28 @@
 import { Router } from 'express';
-import { 
+import {
   createTask,
   getTasks,
   getTaskById,
   updateTask,
   deleteTask,
-  submitTask
+  submitTask,
 } from '../controllers/task.controller';
 import {
   createTaskGrade,
   getTaskGrade,
-  updateTaskGrade
+  updateTaskGrade,
 } from '../controllers/taskGrade.controller';
 import {
   getTaskLabels,
   addLabelToTask,
-  removeLabelFromTask
+  removeLabelFromTask,
 } from '../controllers/label.controller';
 import { verifyToken, requireLecturer } from '../middleware/auth.middleware';
-import { uploadMultiple, handleUploadError, cleanupFilesAfterResponse } from '../middleware/upload.middleware';
+import {
+  uploadMultiple,
+  handleUploadError,
+  cleanupFilesAfterResponse,
+} from '../middleware/upload.middleware';
 import { validate, taskSchemas } from '../middleware/validation.middleware';
 
 const router = Router();
@@ -48,7 +52,14 @@ router.get('/', getTasks);
  * @access  Private (Student)
  * @body    { taskId, content?, files? }
  */
-router.post('/submit', uploadMultiple.array('files', 10), handleUploadError, cleanupFilesAfterResponse, validate(taskSchemas.submit), submitTask);
+router.post(
+  '/submit',
+  uploadMultiple.array('files', 10),
+  handleUploadError,
+  cleanupFilesAfterResponse,
+  validate(taskSchemas.submit),
+  submitTask,
+);
 
 /**
  * @route   GET /api/tasks/:taskId/grade

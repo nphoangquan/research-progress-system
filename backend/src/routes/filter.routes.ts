@@ -1,10 +1,10 @@
 import { Router } from 'express';
-import { 
-  saveFilterPreset, 
-  getFilterPresets, 
-  updateFilterPreset, 
-  deleteFilterPreset, 
-  applyFilterPreset 
+import {
+  saveFilterPreset,
+  getFilterPresets,
+  updateFilterPreset,
+  deleteFilterPreset,
+  applyFilterPreset,
 } from '../controllers/filter.controller';
 import { verifyToken } from '../middleware/auth.middleware';
 

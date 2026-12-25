@@ -1,11 +1,11 @@
 import { Router } from 'express';
-import { 
+import {
   createProject,
   getProjects,
   getProjectById,
   updateProject,
   deleteProject,
-  getArchivedProjects
+  getArchivedProjects,
 } from '../controllers/project.controller';
 import { verifyToken, requireUser, requireLecturer } from '../middleware/auth.middleware';
 import { validate, projectSchemas } from '../middleware/validation.middleware';

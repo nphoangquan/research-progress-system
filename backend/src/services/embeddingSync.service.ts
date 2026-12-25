@@ -81,10 +81,10 @@ class EmbeddingSyncService {
       return { total: 0, synced: 0, failed: 0 };
     }
 
-    const projectIds = projectsWithoutEmbedding.map(p => p.id);
+    const projectIds = projectsWithoutEmbedding.map((p) => p.id);
     const projects = await prisma.project.findMany({
       where: {
-        id: { in: projectIds }
+        id: { in: projectIds },
       },
       select: {
         id: true,
@@ -159,10 +159,10 @@ class EmbeddingSyncService {
       return { total: 0, synced: 0, failed: 0 };
     }
 
-    const taskIds = tasksWithoutEmbedding.map(t => t.id);
+    const taskIds = tasksWithoutEmbedding.map((t) => t.id);
     const tasks = await prisma.task.findMany({
       where: {
-        id: { in: taskIds }
+        id: { in: taskIds },
       },
       select: {
         id: true,
@@ -237,10 +237,10 @@ class EmbeddingSyncService {
       return { total: 0, synced: 0, failed: 0 };
     }
 
-    const documentIds = documentsWithoutEmbedding.map(d => d.id);
+    const documentIds = documentsWithoutEmbedding.map((d) => d.id);
     const documents = await prisma.document.findMany({
       where: {
-        id: { in: documentIds }
+        id: { in: documentIds },
       },
       select: {
         id: true,
@@ -301,4 +301,3 @@ class EmbeddingSyncService {
 }
 
 export default new EmbeddingSyncService();
-

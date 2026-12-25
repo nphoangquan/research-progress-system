@@ -3,17 +3,17 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../hooks/useAuth';
 import api from '../../lib/axios';
 import toast from 'react-hot-toast';
-import { 
-  Plus, 
-  Search, 
-  Edit, 
-  Trash2, 
-  UserCheck, 
-  UserX, 
+import {
+  Plus,
+  Search,
+  Edit,
+  Trash2,
+  UserCheck,
+  UserX,
   MoreVertical,
   RefreshCw,
   Download,
-  Upload
+  Upload,
 } from 'lucide-react';
 import Pagination from '../../components/ui/Pagination';
 import SelectDropdown from '../../components/ui/SelectDropdown';
@@ -70,7 +70,12 @@ export default function UserManagement() {
   const [importModalOpen, setImportModalOpen] = useState(false);
 
   // Fetch users
-  const { data: usersData, isLoading, isError, refetch } = useQuery({
+  const {
+    data: usersData,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
     queryKey: ['admin-users', filters, currentPage, pageSize],
     queryFn: async () => {
       const params = new URLSearchParams();
@@ -100,9 +105,7 @@ export default function UserManagement() {
     onSuccess: (data, variables) => {
       queryClient.invalidateQueries({ queryKey: ['admin-users'] });
       toast.success(
-        variables.isActive 
-          ? 'Người dùng đã được kích hoạt' 
-          : 'Người dùng đã được vô hiệu hóa'
+        variables.isActive ? 'Người dùng đã được kích hoạt' : 'Người dùng đã được vô hiệu hóa',
       );
     },
     onError: (error: any) => {
@@ -140,17 +143,20 @@ export default function UserManagement() {
     setActionMenuOpen(null);
   }, []);
 
-  const handleActivate = useCallback((user: User) => {
-    activateMutation.mutate({ userId: user.id, isActive: !user.isActive });
-    setActionMenuOpen(null);
-  }, [activateMutation]);
+  const handleActivate = useCallback(
+    (user: User) => {
+      activateMutation.mutate({ userId: user.id, isActive: !user.isActive });
+      setActionMenuOpen(null);
+    },
+    [activateMutation],
+  );
 
   const handleFilterChange = useCallback((key: keyof UserFilters, value: string) => {
-    setFilters(prev => ({ ...prev, [key]: value }));
+    setFilters((prev) => ({ ...prev, [key]: value }));
   }, []);
 
   const handleSort = useCallback((sortBy: string) => {
-    setFilters(prev => ({
+    setFilters((prev) => ({
       ...prev,
       sortBy,
       sortOrder: prev.sortBy === sortBy && prev.sortOrder === 'asc' ? 'desc' : 'asc',
@@ -253,9 +259,7 @@ export default function UserManagement() {
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
             {/* Search */}
             <div className="lg:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Tìm kiếm
-              </label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">Tìm kiếm</label>
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
                 <input
@@ -412,7 +416,9 @@ export default function UserManagement() {
                                 {userItem.fullName}
                               </div>
                               {!userItem.emailVerified && (
-                                <span className="text-xs text-warning-600">Chưa xác thực email</span>
+                                <span className="text-xs text-warning-600">
+                                  Chưa xác thực email
+                                </span>
                               )}
                             </div>
                           </div>
@@ -421,23 +427,27 @@ export default function UserManagement() {
                           <div className="text-sm text-gray-900">{userItem.email}</div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          <span className={`badge ${
-                            userItem.role === 'ADMIN' ? 'badge-primary' :
-                            userItem.role === 'LECTURER' ? 'badge-success' :
-                            'badge-gray'
-                          }`}>
+                          <span
+                            className={`badge ${
+                              userItem.role === 'ADMIN'
+                                ? 'badge-primary'
+                                : userItem.role === 'LECTURER'
+                                  ? 'badge-success'
+                                  : 'badge-gray'
+                            }`}
+                          >
                             {translateRole(userItem.role)}
                           </span>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="text-sm text-gray-900">
-                            {userItem.studentId || '-'}
-                          </div>
+                          <div className="text-sm text-gray-900">{userItem.studentId || '-'}</div>
                         </td>
                         <td className="px-6 py-4 whitespace-nowrap">
-                          <span className={`badge ${
-                            userItem.isActive ? 'badge-success' : 'badge-gray'
-                          }`}>
+                          <span
+                            className={`badge ${
+                              userItem.isActive ? 'badge-success' : 'badge-gray'
+                            }`}
+                          >
                             {userItem.isActive ? 'Đang hoạt động' : 'Đã vô hiệu hóa'}
                           </span>
                         </td>
@@ -451,7 +461,9 @@ export default function UserManagement() {
                             <button
                               onClick={(e) => {
                                 e.stopPropagation();
-                                setActionMenuOpen(actionMenuOpen === userItem.id ? null : userItem.id);
+                                setActionMenuOpen(
+                                  actionMenuOpen === userItem.id ? null : userItem.id,
+                                );
                               }}
                               className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
                             >
@@ -563,4 +575,3 @@ export default function UserManagement() {
     </div>
   );
 }
-

@@ -1,5 +1,9 @@
 import { Router } from 'express';
-import { getStorageSettings, getGeneralSettings, getMaintenanceStatus } from '../controllers/systemSettings.controller';
+import {
+  getStorageSettings,
+  getGeneralSettings,
+  getMaintenanceStatus,
+} from '../controllers/systemSettings.controller';
 
 const router = Router();
 
@@ -25,4 +29,3 @@ router.get('/general', getGeneralSettings);
 router.get('/maintenance-status', getMaintenanceStatus);
 
 export default router;
-

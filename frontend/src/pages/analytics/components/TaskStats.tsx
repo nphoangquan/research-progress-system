@@ -19,7 +19,9 @@ export default function TaskStats({ analytics }: TaskStatsProps) {
             {analytics.tasks.byPriority.map((item) => (
               <div key={item.priority} className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
-                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${getPriorityColor(item.priority)}`}>
+                  <span
+                    className={`px-2 py-1 rounded-full text-xs font-medium ${getPriorityColor(item.priority)}`}
+                  >
                     {translatePriority(item.priority)}
                   </span>
                 </div>
@@ -57,14 +59,15 @@ export default function TaskStats({ analytics }: TaskStatsProps) {
                 <span className="text-sm font-medium">Tỷ lệ Hoàn thành</span>
               </div>
               <span className="font-semibold">
-                {analytics.tasks.total > 0 ? Math.round((analytics.tasks.completed / analytics.tasks.total) * 100) : 0}%
+                {analytics.tasks.total > 0
+                  ? Math.round((analytics.tasks.completed / analytics.tasks.total) * 100)
+                  : 0}
+                %
               </span>
             </div>
           </div>
         </div>
       </div>
-
-      </div>
-    );
+    </div>
+  );
 }
-

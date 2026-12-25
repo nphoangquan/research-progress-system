@@ -9,20 +9,16 @@ interface DatePickerProps {
   disabled?: boolean;
 }
 
-export default function DatePicker({ 
-  value, 
-  onChange, 
-  placeholder = "Chọn ngày", 
-  className = "",
-  disabled = false 
+export default function DatePicker({
+  value,
+  onChange,
+  placeholder = 'Chọn ngày',
+  className = '',
+  disabled = false,
 }: DatePickerProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const [selectedDate, setSelectedDate] = useState<Date | null>(
-    value ? new Date(value) : null
-  );
-  const [currentMonth, setCurrentMonth] = useState(
-    selectedDate || new Date()
-  );
+  const [selectedDate, setSelectedDate] = useState<Date | null>(value ? new Date(value) : null);
+  const [currentMonth, setCurrentMonth] = useState(selectedDate || new Date());
   const datePickerRef = useRef<HTMLDivElement>(null);
 
   // Close dropdown when clicking outside
@@ -55,7 +51,7 @@ export default function DatePicker({
     return date.toLocaleDateString('vi-VN', {
       day: '2-digit',
       month: '2-digit',
-      year: 'numeric'
+      year: 'numeric',
     });
   };
 
@@ -82,7 +78,7 @@ export default function DatePicker({
   };
 
   const navigateMonth = (direction: 'prev' | 'next') => {
-    setCurrentMonth(prev => {
+    setCurrentMonth((prev) => {
       const newMonth = new Date(prev);
       if (direction === 'prev') {
         newMonth.setMonth(newMonth.getMonth() - 1);
@@ -102,17 +98,17 @@ export default function DatePicker({
     const startingDayOfWeek = firstDay.getDay();
 
     const days = [];
-    
+
     // Add empty cells for days before the first day of the month
     for (let i = 0; i < startingDayOfWeek; i++) {
       days.push(null);
     }
-    
+
     // Add days of the month
     for (let day = 1; day <= daysInMonth; day++) {
       days.push(new Date(year, month, day));
     }
-    
+
     return days;
   };
 
@@ -171,7 +167,12 @@ export default function DatePicker({
               className="p-1 hover:bg-gray-100 rounded transition-colors"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M15 19l-7-7 7-7"
+                />
               </svg>
             </button>
             <h3 className="text-sm font-medium text-gray-900">
@@ -183,7 +184,12 @@ export default function DatePicker({
               className="p-1 hover:bg-gray-100 rounded transition-colors"
             >
               <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M9 5l7 7-7 7"
+                />
               </svg>
             </button>
           </div>
@@ -192,7 +198,7 @@ export default function DatePicker({
           <div className="p-3">
             {/* Days of week header */}
             <div className="grid grid-cols-7 gap-1 mb-2">
-              {['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'].map(day => (
+              {['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'].map((day) => (
                 <div key={day} className="text-xs font-medium text-gray-500 text-center py-1">
                   {day}
                 </div>
@@ -211,8 +217,8 @@ export default function DatePicker({
                         isSelected(day)
                           ? 'bg-primary-600 text-white'
                           : isToday(day)
-                          ? 'bg-primary-100 text-primary-600 font-medium'
-                          : 'hover:bg-gray-100 text-gray-900'
+                            ? 'bg-primary-100 text-primary-600 font-medium'
+                            : 'hover:bg-gray-100 text-gray-900'
                       }`}
                     >
                       {day.getDate()}

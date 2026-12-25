@@ -13,7 +13,7 @@ export const saveFilterPreset = async (req: Request, res: Response) => {
 
     if (!name || !filters || !entityType) {
       return res.status(400).json({
-        error: 'Name, filters, and entityType are required'
+        error: 'Name, filters, and entityType are required',
       });
     }
 
@@ -22,13 +22,13 @@ export const saveFilterPreset = async (req: Request, res: Response) => {
       where: {
         userId: currentUserId,
         name: name,
-        entityType: entityType
-      }
+        entityType: entityType,
+      },
     });
 
     if (existingPreset) {
       return res.status(400).json({
-        error: 'A filter preset with this name already exists'
+        error: 'A filter preset with this name already exists',
       });
     }
 
@@ -39,8 +39,8 @@ export const saveFilterPreset = async (req: Request, res: Response) => {
         filters: JSON.stringify(filters),
         entityType,
         userId: currentUserId,
-        isPublic: false // Default to private
-      }
+        isPublic: false, // Default to private
+      },
     });
 
     res.json({
@@ -51,14 +51,13 @@ export const saveFilterPreset = async (req: Request, res: Response) => {
         description: preset.description,
         entityType: preset.entityType,
         filters: JSON.parse(preset.filters),
-        createdAt: preset.createdAt
-      }
+        createdAt: preset.createdAt,
+      },
     });
-
   } catch (error) {
     console.error('Save filter preset error:', error);
-    res.status(500).json({ 
-      error: 'Failed to save filter preset' 
+    res.status(500).json({
+      error: 'Failed to save filter preset',
     });
   }
 };
@@ -72,10 +71,7 @@ export const getFilterPresets = async (req: Request, res: Response) => {
     const currentUserId = req.user!.userId;
 
     let whereClause: any = {
-      OR: [
-        { userId: currentUserId },
-        { isPublic: true }
-      ]
+      OR: [{ userId: currentUserId }, { isPublic: true }],
     };
 
     if (entityType) {
@@ -88,17 +84,14 @@ export const getFilterPresets = async (req: Request, res: Response) => {
         user: {
           select: {
             id: true,
-            fullName: true
-          }
-        }
+            fullName: true,
+          },
+        },
       },
-      orderBy: [
-        { isPublic: 'desc' },
-        { createdAt: 'desc' }
-      ]
+      orderBy: [{ isPublic: 'desc' }, { createdAt: 'desc' }],
     });
 
-    const formattedPresets = presets.map(preset => ({
+    const formattedPresets = presets.map((preset) => ({
       id: preset.id,
       name: preset.name,
       description: preset.description,
@@ -107,18 +100,17 @@ export const getFilterPresets = async (req: Request, res: Response) => {
       isPublic: preset.isPublic,
       isOwner: preset.userId === currentUserId,
       createdBy: preset.user.fullName,
-      createdAt: preset.createdAt
+      createdAt: preset.createdAt,
     }));
 
     res.json({
       message: 'Filter presets retrieved successfully',
-      presets: formattedPresets
+      presets: formattedPresets,
     });
-
   } catch (error) {
     console.error('Get filter presets error:', error);
-    res.status(500).json({ 
-      error: 'Failed to retrieve filter presets' 
+    res.status(500).json({
+      error: 'Failed to retrieve filter presets',
     });
   }
 };
@@ -136,13 +128,13 @@ export const updateFilterPreset = async (req: Request, res: Response) => {
     const existingPreset = await prisma.filterPreset.findFirst({
       where: {
         id: id,
-        userId: currentUserId
-      }
+        userId: currentUserId,
+      },
     });
 
     if (!existingPreset) {
       return res.status(404).json({
-        error: 'Filter preset not found or you do not have permission to edit it'
+        error: 'Filter preset not found or you do not have permission to edit it',
       });
     }
 
@@ -151,8 +143,8 @@ export const updateFilterPreset = async (req: Request, res: Response) => {
       data: {
         ...(name && { name }),
         ...(description !== undefined && { description }),
-        ...(filters && { filters: JSON.stringify(filters) })
-      }
+        ...(filters && { filters: JSON.stringify(filters) }),
+      },
     });
 
     res.json({
@@ -163,14 +155,13 @@ export const updateFilterPreset = async (req: Request, res: Response) => {
         description: updatedPreset.description,
         entityType: updatedPreset.entityType,
         filters: JSON.parse(updatedPreset.filters),
-        createdAt: updatedPreset.createdAt
-      }
+        createdAt: updatedPreset.createdAt,
+      },
     });
-
   } catch (error) {
     console.error('Update filter preset error:', error);
-    res.status(500).json({ 
-      error: 'Failed to update filter preset' 
+    res.status(500).json({
+      error: 'Failed to update filter preset',
     });
   }
 };
@@ -187,28 +178,27 @@ export const deleteFilterPreset = async (req: Request, res: Response) => {
     const existingPreset = await prisma.filterPreset.findFirst({
       where: {
         id: id,
-        userId: currentUserId
-      }
+        userId: currentUserId,
+      },
     });
 
     if (!existingPreset) {
       return res.status(404).json({
-        error: 'Filter preset not found or you do not have permission to delete it'
+        error: 'Filter preset not found or you do not have permission to delete it',
       });
     }
 
     await prisma.filterPreset.delete({
-      where: { id: id }
+      where: { id: id },
     });
 
     res.json({
-      message: 'Filter preset deleted successfully'
+      message: 'Filter preset deleted successfully',
     });
-
   } catch (error) {
     console.error('Delete filter preset error:', error);
-    res.status(500).json({ 
-      error: 'Failed to delete filter preset' 
+    res.status(500).json({
+      error: 'Failed to delete filter preset',
     });
   }
 };
@@ -226,16 +216,13 @@ export const applyFilterPreset = async (req: Request, res: Response) => {
     const preset = await prisma.filterPreset.findFirst({
       where: {
         id: id,
-        OR: [
-          { userId: currentUserId },
-          { isPublic: true }
-        ]
-      }
+        OR: [{ userId: currentUserId }, { isPublic: true }],
+      },
     });
 
     if (!preset) {
       return res.status(404).json({
-        error: 'Filter preset not found'
+        error: 'Filter preset not found',
       });
     }
 
@@ -256,19 +243,19 @@ export const applyFilterPreset = async (req: Request, res: Response) => {
             lecturer: { select: { id: true, fullName: true } },
             students: {
               include: {
-                student: { select: { id: true, fullName: true } }
-              }
+                student: { select: { id: true, fullName: true } },
+              },
             },
             _count: {
               select: {
                 tasks: true,
-                documents: true
-              }
-            }
+                documents: true,
+              },
+            },
           },
           skip,
           take: Number(limit),
-          orderBy: { createdAt: 'desc' }
+          orderBy: { createdAt: 'desc' },
         });
         results = projects;
         totalCount = await prisma.project.count({ where: projectWhere });
@@ -280,11 +267,11 @@ export const applyFilterPreset = async (req: Request, res: Response) => {
           where: taskWhere,
           include: {
             project: { select: { id: true, title: true } },
-            assignee: { select: { id: true, fullName: true } }
+            assignee: { select: { id: true, fullName: true } },
           },
           skip,
           take: Number(limit),
-          orderBy: { createdAt: 'desc' }
+          orderBy: { createdAt: 'desc' },
         });
         results = tasks;
         totalCount = await prisma.task.count({ where: taskWhere });
@@ -296,11 +283,11 @@ export const applyFilterPreset = async (req: Request, res: Response) => {
           where: documentWhere,
           include: {
             project: { select: { id: true, title: true } },
-            uploader: { select: { id: true, fullName: true } }
+            uploader: { select: { id: true, fullName: true } },
           },
           skip,
           take: Number(limit),
-          orderBy: { createdAt: 'desc' }
+          orderBy: { createdAt: 'desc' },
         });
         results = documents;
         totalCount = await prisma.document.count({ where: documentWhere });
@@ -308,7 +295,7 @@ export const applyFilterPreset = async (req: Request, res: Response) => {
 
       default:
         return res.status(400).json({
-          error: 'Invalid entity type'
+          error: 'Invalid entity type',
         });
     }
 
@@ -318,21 +305,20 @@ export const applyFilterPreset = async (req: Request, res: Response) => {
         id: preset.id,
         name: preset.name,
         description: preset.description,
-        entityType: preset.entityType
+        entityType: preset.entityType,
       },
       results,
       pagination: {
         page: Number(page),
         limit: Number(limit),
         total: totalCount,
-        pages: Math.ceil(totalCount / Number(limit))
-      }
+        pages: Math.ceil(totalCount / Number(limit)),
+      },
     });
-
   } catch (error) {
     console.error('Apply filter preset error:', error);
-    res.status(500).json({ 
-      error: 'Failed to apply filter preset' 
+    res.status(500).json({
+      error: 'Failed to apply filter preset',
     });
   }
 };
@@ -344,7 +330,7 @@ function buildProjectFilters(filters: any, userId: string, role: string) {
   // Role-based access
   if (role === 'STUDENT') {
     whereClause.students = {
-      some: { studentId: userId }
+      some: { studentId: userId },
     };
   } else if (role === 'LECTURER') {
     whereClause.lecturerId = userId;
@@ -366,7 +352,7 @@ function buildProjectFilters(filters: any, userId: string, role: string) {
   if (filters.createdDate) {
     const now = new Date();
     let startDate: Date;
-    
+
     switch (filters.createdDate) {
       case 'today':
         startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -383,14 +369,14 @@ function buildProjectFilters(filters: any, userId: string, role: string) {
       default:
         startDate = new Date(0);
     }
-    
+
     whereClause.createdAt = { gte: startDate };
   }
 
   if (filters.search) {
     whereClause.OR = [
       { title: { contains: filters.search, mode: 'insensitive' } },
-      { description: { contains: filters.search, mode: 'insensitive' } }
+      { description: { contains: filters.search, mode: 'insensitive' } },
     ];
   }
 
@@ -404,12 +390,12 @@ function buildTaskFilters(filters: any, userId: string, role: string) {
   if (role === 'STUDENT') {
     whereClause.project = {
       students: {
-        some: { studentId: userId }
-      }
+        some: { studentId: userId },
+      },
     };
   } else if (role === 'LECTURER') {
     whereClause.project = {
-      lecturerId: userId
+      lecturerId: userId,
     };
   }
 
@@ -458,7 +444,7 @@ function buildTaskFilters(filters: any, userId: string, role: string) {
   if (filters.search) {
     whereClause.OR = [
       { title: { contains: filters.search, mode: 'insensitive' } },
-      { description: { contains: filters.search, mode: 'insensitive' } }
+      { description: { contains: filters.search, mode: 'insensitive' } },
     ];
   }
 
@@ -472,12 +458,12 @@ function buildDocumentFilters(filters: any, userId: string, role: string) {
   if (role === 'STUDENT') {
     whereClause.project = {
       students: {
-        some: { studentId: userId }
-      }
+        some: { studentId: userId },
+      },
     };
   } else if (role === 'LECTURER') {
     whereClause.project = {
-      lecturerId: userId
+      lecturerId: userId,
     };
   }
 
@@ -496,12 +482,21 @@ function buildDocumentFilters(filters: any, userId: string, role: string) {
 
   if (filters.fileType) {
     const mimeTypeMap: { [key: string]: string[] } = {
-      'pdf': ['application/pdf'],
-      'doc': ['application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'],
-      'xls': ['application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'],
-      'ppt': ['application/vnd.ms-powerpoint', 'application/vnd.openxmlformats-officedocument.presentationml.presentation'],
-      'image': ['image/jpeg', 'image/png', 'image/gif', 'image/webp'],
-      'archive': ['application/zip', 'application/x-rar-compressed', 'application/x-7z-compressed']
+      pdf: ['application/pdf'],
+      doc: [
+        'application/msword',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      ],
+      xls: [
+        'application/vnd.ms-excel',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      ],
+      ppt: [
+        'application/vnd.ms-powerpoint',
+        'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+      ],
+      image: ['image/jpeg', 'image/png', 'image/gif', 'image/webp'],
+      archive: ['application/zip', 'application/x-rar-compressed', 'application/x-7z-compressed'],
     };
 
     if (mimeTypeMap[filters.fileType]) {
@@ -512,7 +507,7 @@ function buildDocumentFilters(filters: any, userId: string, role: string) {
   if (filters.uploadDate) {
     const now = new Date();
     let startDate: Date;
-    
+
     switch (filters.uploadDate) {
       case 'today':
         startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -529,14 +524,14 @@ function buildDocumentFilters(filters: any, userId: string, role: string) {
       default:
         startDate = new Date(0);
     }
-    
+
     whereClause.createdAt = { gte: startDate };
   }
 
   if (filters.search) {
     whereClause.OR = [
       { fileName: { contains: filters.search, mode: 'insensitive' } },
-      { description: { contains: filters.search, mode: 'insensitive' } }
+      { description: { contains: filters.search, mode: 'insensitive' } },
     ];
   }
 

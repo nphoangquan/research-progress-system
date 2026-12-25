@@ -55,7 +55,13 @@ async function getCategorySettings(category: string): Promise<Record<string, any
     });
 
     const result: Record<string, any> = {};
-    const sensitiveEmailKeys = ['smtpHost', 'smtpPort', 'smtpSecure', 'smtpUsername', 'smtpPassword'];
+    const sensitiveEmailKeys = [
+      'smtpHost',
+      'smtpPort',
+      'smtpSecure',
+      'smtpUsername',
+      'smtpPassword',
+    ];
 
     settings.forEach((setting) => {
       // Remove category prefix from key (e.g., "maintenance.enabled" -> "enabled")
@@ -250,8 +256,10 @@ export async function getSecuritySettings(): Promise<{
 
   return {
     passwordMinLength: settings.passwordMinLength ?? defaults.passwordMinLength,
-    passwordRequireUppercase: settings.passwordRequireUppercase ?? defaults.passwordRequireUppercase,
-    passwordRequireLowercase: settings.passwordRequireLowercase ?? defaults.passwordRequireLowercase,
+    passwordRequireUppercase:
+      settings.passwordRequireUppercase ?? defaults.passwordRequireUppercase,
+    passwordRequireLowercase:
+      settings.passwordRequireLowercase ?? defaults.passwordRequireLowercase,
     passwordRequireNumbers: settings.passwordRequireNumbers ?? defaults.passwordRequireNumbers,
     passwordRequireSpecialChars:
       settings.passwordRequireSpecialChars ?? defaults.passwordRequireSpecialChars,
@@ -263,4 +271,3 @@ export async function getSecuritySettings(): Promise<{
       settings.requireEmailVerification ?? defaults.requireEmailVerification,
   };
 }
-

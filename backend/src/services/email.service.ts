@@ -79,7 +79,9 @@ class EmailService {
     // Check if SMTP is configured
     if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
       logger.warn(`Email not sent to ${options.to}: SMTP credentials not configured`);
-      throw new Error('SMTP credentials not configured. Please set SMTP_USER and SMTP_PASS in your .env file.');
+      throw new Error(
+        'SMTP credentials not configured. Please set SMTP_USER and SMTP_PASS in your .env file.',
+      );
     }
 
     try {
@@ -105,7 +107,10 @@ class EmailService {
   /**
    * Send email verification email
    */
-  async sendVerificationEmail(user: { email: string; fullName: string }, verificationToken: string): Promise<void> {
+  async sendVerificationEmail(
+    user: { email: string; fullName: string },
+    verificationToken: string,
+  ): Promise<void> {
     const verificationUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/verify-email/${verificationToken}`;
 
     const html = `
@@ -199,7 +204,10 @@ class EmailService {
   /**
    * Send password reset email
    */
-  async sendPasswordResetEmail(user: { email: string; fullName: string }, resetToken: string): Promise<void> {
+  async sendPasswordResetEmail(
+    user: { email: string; fullName: string },
+    resetToken: string,
+  ): Promise<void> {
     const resetUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/reset-password/${resetToken}`;
 
     const html = `
@@ -254,7 +262,10 @@ class EmailService {
   /**
    * Send email verification reminder
    */
-  async sendVerificationReminderEmail(user: { email: string; fullName: string }, verificationToken: string): Promise<void> {
+  async sendVerificationReminderEmail(
+    user: { email: string; fullName: string },
+    verificationToken: string,
+  ): Promise<void> {
     const verificationUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/verify-email/${verificationToken}`;
 
     const html = `
@@ -350,7 +361,10 @@ class EmailService {
   /**
    * Send admin password reset email (with new password)
    */
-  async sendAdminPasswordResetEmail(user: { email: string; fullName: string }, newPassword: string): Promise<void> {
+  async sendAdminPasswordResetEmail(
+    user: { email: string; fullName: string },
+    newPassword: string,
+  ): Promise<void> {
     const html = `
       <!DOCTYPE html>
       <html>
@@ -413,4 +427,3 @@ class EmailService {
 }
 
 export default new EmailService();
-

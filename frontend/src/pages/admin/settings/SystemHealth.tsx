@@ -108,7 +108,9 @@ export default function SystemHealth() {
             <h3 className="text-sm font-medium text-gray-900">Database</h3>
             {getStatusIcon(data.database.status)}
           </div>
-          <p className={`text-xs px-2 py-1 rounded ${getStatusColor(data.database.status)} inline-block`}>
+          <p
+            className={`text-xs px-2 py-1 rounded ${getStatusColor(data.database.status)} inline-block`}
+          >
             {data.database.status === 'ok' ? 'Hoạt động bình thường' : data.database.error || 'Lỗi'}
           </p>
           {data.database.latency !== undefined && (
@@ -122,7 +124,9 @@ export default function SystemHealth() {
             <h3 className="text-sm font-medium text-gray-900">Storage</h3>
             {getStatusIcon(data.storage.status)}
           </div>
-          <p className={`text-xs px-2 py-1 rounded ${getStatusColor(data.storage.status)} inline-block`}>
+          <p
+            className={`text-xs px-2 py-1 rounded ${getStatusColor(data.storage.status)} inline-block`}
+          >
             {data.storage.status === 'ok' ? 'Hoạt động bình thường' : 'Lỗi'}
           </p>
         </div>
@@ -133,12 +137,14 @@ export default function SystemHealth() {
             <h3 className="text-sm font-medium text-gray-900">Email Service</h3>
             {getStatusIcon(data.email.status)}
           </div>
-          <p className={`text-xs px-2 py-1 rounded ${getStatusColor(data.email.status)} inline-block`}>
+          <p
+            className={`text-xs px-2 py-1 rounded ${getStatusColor(data.email.status)} inline-block`}
+          >
             {data.email.status === 'ok'
               ? 'Hoạt động bình thường'
               : data.email.status === 'not_configured'
-              ? 'Chưa cấu hình'
-              : 'Lỗi'}
+                ? 'Chưa cấu hình'
+                : 'Lỗi'}
           </p>
         </div>
       </div>
@@ -182,4 +188,3 @@ export default function SystemHealth() {
     </div>
   );
 }
-

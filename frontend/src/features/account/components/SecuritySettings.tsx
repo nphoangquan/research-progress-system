@@ -20,14 +20,14 @@ const PASSWORD_REQUIREMENTS = [
   {
     key: 'length',
     label: 'Ít nhất 6 ký tự',
-    check: (form: PasswordFormState) => form.newPassword.length >= 6
+    check: (form: PasswordFormState) => form.newPassword.length >= 6,
   },
   {
     key: 'match',
     label: 'Mật khẩu khớp nhau',
     check: (form: PasswordFormState) =>
-      Boolean(form.newPassword) && form.newPassword === form.confirmPassword
-  }
+      Boolean(form.newPassword) && form.newPassword === form.confirmPassword,
+  },
 ] as const;
 
 export function SecuritySettings({
@@ -41,11 +41,11 @@ export function SecuritySettings({
   showConfirmPassword,
   togglePasswordVisibility,
   toggleNewPasswordVisibility,
-  toggleConfirmPasswordVisibility
+  toggleConfirmPasswordVisibility,
 }: SecuritySettingsProps) {
   const requirements = useMemo(
-    () => PASSWORD_REQUIREMENTS.map(req => ({ ...req, satisfied: req.check(form) })),
-    [form]
+    () => PASSWORD_REQUIREMENTS.map((req) => ({ ...req, satisfied: req.check(form) })),
+    [form],
   );
 
   return (
@@ -57,7 +57,10 @@ export function SecuritySettings({
       <div className="card-body">
         <form onSubmit={onSubmit} className="space-y-6">
           <div>
-            <label htmlFor="currentPassword" className="block text-sm font-medium text-gray-700 mb-2">
+            <label
+              htmlFor="currentPassword"
+              className="block text-sm font-medium text-gray-700 mb-2"
+            >
               Mật khẩu Hiện tại *
             </label>
             <div className="relative">
@@ -119,7 +122,10 @@ export function SecuritySettings({
           </div>
 
           <div>
-            <label htmlFor="confirmPassword" className="block text-sm font-medium text-gray-700 mb-2">
+            <label
+              htmlFor="confirmPassword"
+              className="block text-sm font-medium text-gray-700 mb-2"
+            >
               Xác nhận Mật khẩu Mới *
             </label>
             <div className="relative">
@@ -152,7 +158,7 @@ export function SecuritySettings({
           <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
             <h4 className="text-sm font-medium text-blue-900 mb-2">Yêu cầu Mật khẩu:</h4>
             <ul className="text-sm text-blue-800 space-y-1">
-              {requirements.map(requirement => (
+              {requirements.map((requirement) => (
                 <li key={requirement.key} className="flex items-center">
                   {requirement.satisfied ? (
                     <Shield className="w-4 h-4 text-green-600 mr-2" />
@@ -166,11 +172,7 @@ export function SecuritySettings({
           </div>
 
           <div className="flex justify-end">
-            <button
-              type="submit"
-              className="btn-primary flex items-center"
-              disabled={isSubmitting}
-            >
+            <button type="submit" className="btn-primary flex items-center" disabled={isSubmitting}>
               <Shield className="w-4 h-4 mr-2" />
               {isSubmitting ? 'Đang cập nhật...' : 'Cập nhật Mật khẩu'}
             </button>

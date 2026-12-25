@@ -1,34 +1,26 @@
-import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Link } from "react-router-dom";
-import { useAuth } from "../../hooks/useAuth";
-import api from "../../lib/axios";
-import type { Project } from "../../types/project";
-import {
-  Archive,
-  FolderOpen,
-  CheckSquare,
-  FileText,
-  User,
-  Search,
-  RotateCcw,
-} from "lucide-react";
+import { useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
+import { useAuth } from '../../hooks/useAuth';
+import api from '../../lib/axios';
+import type { Project } from '../../types/project';
+import { Archive, FolderOpen, CheckSquare, FileText, User, Search, RotateCcw } from 'lucide-react';
 
 export default function ArchivedProjects() {
   const { getCurrentUser } = useAuth();
   const user = getCurrentUser();
 
-  const [searchTerm, setSearchTerm] = useState("");
+  const [searchTerm, setSearchTerm] = useState('');
 
   const {
     data: projects,
     isLoading,
     error,
   } = useQuery({
-    queryKey: ["archived-projects", searchTerm],
+    queryKey: ['archived-projects', searchTerm],
     queryFn: async () => {
       const params = new URLSearchParams();
-      if (searchTerm) params.append("search", searchTerm);
+      if (searchTerm) params.append('search', searchTerm);
 
       const response = await api.get(`/projects/archived?${params.toString()}`);
       return response.data.projects;
@@ -61,9 +53,7 @@ export default function ArchivedProjects() {
       {/* Search Bar */}
       <div className="card mb-6">
         <div className="card-body">
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Tìm kiếm
-          </label>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Tìm kiếm</label>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
             <input
@@ -95,23 +85,18 @@ export default function ArchivedProjects() {
         <div className="text-center py-12">
           <div className="text-gray-400 mb-4">
             <Archive className="w-12 h-12 mx-auto mb-2" />
-            <p className="text-lg font-medium">
-              Không tìm thấy dự án đã lưu trữ
-            </p>
+            <p className="text-lg font-medium">Không tìm thấy dự án đã lưu trữ</p>
             <p className="text-sm text-gray-600">
               {searchTerm
-                ? "Thử điều chỉnh từ khóa tìm kiếm"
-                : "Các dự án sẽ xuất hiện ở đây khi được lưu trữ"}
+                ? 'Thử điều chỉnh từ khóa tìm kiếm'
+                : 'Các dự án sẽ xuất hiện ở đây khi được lưu trữ'}
             </p>
           </div>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {projects.map((project: Project) => (
-            <div
-              key={project.id}
-              className="card hover:shadow-lg transition-shadow"
-            >
+            <div key={project.id} className="card hover:shadow-lg transition-shadow">
               <div className="card-body">
                 <div className="flex items-start justify-between mb-4">
                   <div className="flex items-center space-x-2">
@@ -124,26 +109,24 @@ export default function ArchivedProjects() {
                     <div className="text-sm text-gray-500">
                       {project.updatedAt
                         ? new Date(project.updatedAt).toLocaleDateString()
-                        : "Không xác định"}
+                        : 'Không xác định'}
                     </div>
                   </div>
                 </div>
 
                 <h3 className="text-lg font-semibold text-gray-900 mb-2 line-clamp-2">
-                  {project.title || "Dự án chưa có tên"}
+                  {project.title || 'Dự án chưa có tên'}
                 </h3>
 
                 <p className="text-gray-600 text-sm mb-4 line-clamp-3">
-                  {project.description || "Chưa có mô tả"}
+                  {project.description || 'Chưa có mô tả'}
                 </p>
 
                 <div className="space-y-3">
                   {/* Lecturer */}
                   <div className="flex items-center space-x-2 text-sm text-gray-600">
                     <User className="w-4 h-4" />
-                    <span>
-                      {project.lecturer?.fullName || "Chưa xác định giảng viên"}
-                    </span>
+                    <span>{project.lecturer?.fullName || 'Chưa xác định giảng viên'}</span>
                   </div>
 
                   {/* Students */}
@@ -168,9 +151,7 @@ export default function ArchivedProjects() {
                   <div className="space-y-2">
                     <div className="flex justify-between text-sm">
                       <span className="text-gray-600">Tiến độ</span>
-                      <span className="font-medium">
-                        {project.progress || 0}%
-                      </span>
+                      <span className="font-medium">{project.progress || 0}%</span>
                     </div>
                     <div className="w-full bg-gray-200 rounded-full h-2">
                       <div

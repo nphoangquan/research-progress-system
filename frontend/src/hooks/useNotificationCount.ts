@@ -12,4 +12,3 @@ export function useNotificationCount() {
     staleTime: 10000, // Consider data stale after 10 seconds
   });
 }
-

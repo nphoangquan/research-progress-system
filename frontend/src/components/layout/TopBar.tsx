@@ -8,9 +8,7 @@ interface TopBarProps {
   onToggleSidebar: () => void;
 }
 
-export default function TopBar({
-  onToggleSidebar
-}: TopBarProps) {
+export default function TopBar({ onToggleSidebar }: TopBarProps) {
   const { getCurrentUser, logout } = useAuth();
   const user = getCurrentUser();
 
@@ -30,7 +28,7 @@ export default function TopBar({
           >
             <Menu className="w-5 h-5 text-gray-600" />
           </button>
-          
+
           <div className="flex-1 max-w-2xl">
             <GlobalSearch />
           </div>
@@ -39,7 +37,7 @@ export default function TopBar({
         {/* Right: Status, Notifications, User Menu */}
         <div className="flex items-center gap-2">
           <ConnectionStatus />
-          
+
           <Link
             to="/notifications"
             className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors relative"
@@ -48,7 +46,7 @@ export default function TopBar({
             <Bell className="w-5 h-5" />
             {/* Badge would go here */}
           </Link>
-          
+
           <Link
             to="/profile"
             className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors"
@@ -56,7 +54,7 @@ export default function TopBar({
           >
             <User className="w-5 h-5" />
           </Link>
-          
+
           <button
             onClick={logout}
             className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-md transition-colors"
@@ -69,4 +67,3 @@ export default function TopBar({
     </header>
   );
 }
-

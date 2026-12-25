@@ -120,10 +120,7 @@ export default function CreateHelpArticleModal({
       >
         <div className="flex items-center justify-between p-6 border-b border-gray-200">
           <h2 className="text-xl font-semibold text-gray-900">Tạo bài viết trợ giúp</h2>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
-          >
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -142,12 +139,8 @@ export default function CreateHelpArticleModal({
                 placeholder="Nhập tiêu đề bài viết"
                 maxLength={200}
               />
-              {errors.title && (
-                <p className="mt-1 text-sm text-red-600">{errors.title}</p>
-              )}
-              <p className="mt-1 text-xs text-gray-500">
-                {formData.title.length}/200 ký tự
-              </p>
+              {errors.title && <p className="mt-1 text-sm text-red-600">{errors.title}</p>}
+              <p className="mt-1 text-xs text-gray-500">{formData.title.length}/200 ký tự</p>
             </div>
 
             <div>
@@ -160,9 +153,7 @@ export default function CreateHelpArticleModal({
                 className={`input w-full min-h-[200px] ${errors.content ? 'border-red-500' : ''}`}
                 placeholder="Nhập nội dung bài viết (có thể xuống dòng)"
               />
-              {errors.content && (
-                <p className="mt-1 text-sm text-red-600">{errors.content}</p>
-              )}
+              {errors.content && <p className="mt-1 text-sm text-red-600">{errors.content}</p>}
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -200,9 +191,7 @@ export default function CreateHelpArticleModal({
                 <input
                   type="checkbox"
                   checked={formData.isPublished}
-                  onChange={(e) =>
-                    setFormData({ ...formData, isPublished: e.target.checked })
-                  }
+                  onChange={(e) => setFormData({ ...formData, isPublished: e.target.checked })}
                   className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
                 />
                 <span className="text-sm text-gray-700">Xuất bản ngay</span>
@@ -225,11 +214,7 @@ export default function CreateHelpArticleModal({
             >
               Hủy
             </button>
-            <button
-              type="submit"
-              className="btn-primary"
-              disabled={createMutation.isPending}
-            >
+            <button type="submit" className="btn-primary" disabled={createMutation.isPending}>
               {createMutation.isPending ? 'Đang tạo...' : 'Tạo bài viết'}
             </button>
           </div>
@@ -238,4 +223,3 @@ export default function CreateHelpArticleModal({
     </div>
   );
 }
-

@@ -1,13 +1,13 @@
-import React from "react";
-import { useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useAuth } from "../../hooks/useAuth";
-import SelectDropdown from "../../components/ui/SelectDropdown";
-import ProjectUserFilterSelector from "../../components/ProjectUserFilterSelector";
-import Pagination from "../../components/ui/Pagination";
-import api from "../../lib/axios";
-import toast from "react-hot-toast";
+import React from 'react';
+import { useState } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '../../hooks/useAuth';
+import SelectDropdown from '../../components/ui/SelectDropdown';
+import ProjectUserFilterSelector from '../../components/ProjectUserFilterSelector';
+import Pagination from '../../components/ui/Pagination';
+import api from '../../lib/axios';
+import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/errorUtils';
 import {
   Plus,
@@ -26,13 +26,13 @@ import {
   Upload,
   Filter,
   ArrowLeft,
-} from "lucide-react";
+} from 'lucide-react';
 import {
   useCategoryOptions,
   useStatusOptions,
   useFileTypeOptions,
   useUploadDateOptions,
-} from "../../hooks/useDocumentFilters";
+} from '../../hooks/useDocumentFilters';
 
 interface Document {
   id: string;
@@ -43,11 +43,11 @@ interface Document {
   mimeType: string;
   uploadedBy: string;
   description: string | null;
-  category: "PROJECT" | "REFERENCE" | "TEMPLATE" | "GUIDELINE" | "SYSTEM";
-  accessLevel: "RESTRICTED" | "STUDENT" | "LECTURER" | "PUBLIC";
+  category: 'PROJECT' | 'REFERENCE' | 'TEMPLATE' | 'GUIDELINE' | 'SYSTEM';
+  accessLevel: 'RESTRICTED' | 'STUDENT' | 'LECTURER' | 'PUBLIC';
   isPublic: boolean;
-  status: "PENDING" | "APPROVED" | "REJECTED";
-  indexStatus: "PENDING" | "PROCESSING" | "INDEXED" | "FAILED";
+  status: 'PENDING' | 'APPROVED' | 'REJECTED';
+  indexStatus: 'PENDING' | 'PROCESSING' | 'INDEXED' | 'FAILED';
   indexedAt: string | null;
   chunkCount: number | null;
   errorMessage: string | null;
@@ -94,19 +94,19 @@ export default function ProjectDocumentList() {
   const queryClient = useQueryClient();
 
   const [filters, setFilters] = useState({
-    status: "",
+    status: '',
     uploader: [] as string[],
-    fileType: "",
-    uploadDate: "",
-    search: "",
-    category: "",
+    fileType: '',
+    uploadDate: '',
+    search: '',
+    category: '',
   });
   const [currentPage, setCurrentPage] = useState(1);
   const pageSize = 20;
 
   // Fetch project details
   const { data: project } = useQuery({
-    queryKey: ["project", projectId],
+    queryKey: ['project', projectId],
     queryFn: async () => {
       const response = await api.get(`/projects/${projectId}`);
       return response.data.project;
@@ -116,24 +116,22 @@ export default function ProjectDocumentList() {
 
   // Fetch documents for this specific project
   const { data: documentsData, isLoading } = useQuery({
-    queryKey: ["documents", projectId, filters, currentPage, pageSize],
+    queryKey: ['documents', projectId, filters, currentPage, pageSize],
     queryFn: async () => {
       const params = new URLSearchParams();
-      if (projectId) params.append("projectId", projectId);
-      if (filters.status) params.append("status", filters.status);
+      if (projectId) params.append('projectId', projectId);
+      if (filters.status) params.append('status', filters.status);
       if (filters.uploader.length > 0) {
-        filters.uploader.forEach((uploaderId) =>
-          params.append("uploader", uploaderId)
-        );
+        filters.uploader.forEach((uploaderId) => params.append('uploader', uploaderId));
       }
-      if (filters.fileType) params.append("fileType", filters.fileType);
-      if (filters.uploadDate) params.append("uploadDate", filters.uploadDate);
-      if (filters.search) params.append("search", filters.search);
-      if (filters.category) params.append("category", filters.category);
+      if (filters.fileType) params.append('fileType', filters.fileType);
+      if (filters.uploadDate) params.append('uploadDate', filters.uploadDate);
+      if (filters.search) params.append('search', filters.search);
+      if (filters.category) params.append('category', filters.category);
 
       // Add pagination parameters
-      params.append("page", currentPage.toString());
-      params.append("limit", pageSize.toString());
+      params.append('page', currentPage.toString());
+      params.append('limit', pageSize.toString());
 
       const response = await api.get(`/documents?${params.toString()}`);
       return response.data;
@@ -150,10 +148,10 @@ export default function ProjectDocumentList() {
     isLoading: statsLoading,
     isError: statsError,
   } = useQuery({
-    queryKey: ["document-stats", projectId],
+    queryKey: ['document-stats', projectId],
     queryFn: async () => {
       const params = new URLSearchParams();
-      if (projectId) params.append("projectId", projectId);
+      if (projectId) params.append('projectId', projectId);
 
       const response = await api.get(`/documents/stats?${params.toString()}`);
       return response.data;
@@ -169,8 +167,8 @@ export default function ProjectDocumentList() {
       return response.data;
     },
     onSuccess: () => {
-      toast.success("Xóa tài liệu thành công!");
-      queryClient.invalidateQueries({ queryKey: ["documents"] });
+      toast.success('Xóa tài liệu thành công!');
+      queryClient.invalidateQueries({ queryKey: ['documents'] });
     },
     onError: (error: any) => {
       toast.error(getErrorMessage(error, 'Xóa tài liệu thất bại'));
@@ -179,9 +177,7 @@ export default function ProjectDocumentList() {
 
   const handleDeleteDocument = (documentId: string, fileName: string) => {
     if (
-      window.confirm(
-        `Bạn có chắc chắn muốn xóa "${fileName}"? Hành động này không thể hoàn tác.`
-      )
+      window.confirm(`Bạn có chắc chắn muốn xóa "${fileName}"? Hành động này không thể hoàn tác.`)
     ) {
       deleteDocumentMutation.mutate(documentId);
     }
@@ -189,11 +185,11 @@ export default function ProjectDocumentList() {
 
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case "PENDING":
+      case 'PENDING':
         return <Clock className="w-4 h-4 text-yellow-500" />;
-      case "APPROVED":
+      case 'APPROVED':
         return <CheckCircle className="w-4 h-4 text-green-500" />;
-      case "REJECTED":
+      case 'REJECTED':
         return <XCircle className="w-4 h-4 text-red-500" />;
       default:
         return <AlertCircle className="w-4 h-4 text-gray-500" />;
@@ -202,66 +198,66 @@ export default function ProjectDocumentList() {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case "PENDING":
-        return "bg-yellow-100 text-yellow-800";
-      case "APPROVED":
-        return "bg-green-100 text-green-800";
-      case "REJECTED":
-        return "bg-red-100 text-red-800";
+      case 'PENDING':
+        return 'bg-yellow-100 text-yellow-800';
+      case 'APPROVED':
+        return 'bg-green-100 text-green-800';
+      case 'REJECTED':
+        return 'bg-red-100 text-red-800';
       default:
-        return "bg-gray-100 text-gray-800";
+        return 'bg-gray-100 text-gray-800';
     }
   };
 
   const getCategoryColor = (category: string) => {
     switch (category) {
-      case "PROJECT":
-        return "bg-blue-50 text-blue-700 border border-blue-200";
-      case "REFERENCE":
-        return "bg-blue-50 text-blue-700 border border-blue-200";
-      case "TEMPLATE":
-        return "bg-gray-50 text-gray-700 border border-gray-200";
-      case "GUIDELINE":
-        return "bg-slate-50 text-slate-700 border border-slate-200";
-      case "SYSTEM":
-        return "bg-indigo-50 text-indigo-700 border border-indigo-200";
+      case 'PROJECT':
+        return 'bg-blue-50 text-blue-700 border border-blue-200';
+      case 'REFERENCE':
+        return 'bg-blue-50 text-blue-700 border border-blue-200';
+      case 'TEMPLATE':
+        return 'bg-gray-50 text-gray-700 border border-gray-200';
+      case 'GUIDELINE':
+        return 'bg-slate-50 text-slate-700 border border-slate-200';
+      case 'SYSTEM':
+        return 'bg-indigo-50 text-indigo-700 border border-indigo-200';
       default:
-        return "bg-gray-50 text-gray-700 border border-gray-200";
+        return 'bg-gray-50 text-gray-700 border border-gray-200';
     }
   };
 
   const getCategoryLabel = (category: string) => {
     switch (category) {
-      case "PROJECT":
-        return "Project";
-      case "REFERENCE":
-        return "Reference";
-      case "TEMPLATE":
-        return "Template";
-      case "GUIDELINE":
-        return "Guideline";
-      case "SYSTEM":
-        return "System";
+      case 'PROJECT':
+        return 'Project';
+      case 'REFERENCE':
+        return 'Reference';
+      case 'TEMPLATE':
+        return 'Template';
+      case 'GUIDELINE':
+        return 'Guideline';
+      case 'SYSTEM':
+        return 'System';
       default:
         return category;
     }
   };
 
   const formatFileSize = (bytes: number) => {
-    if (bytes === 0) return "0 Bytes";
+    if (bytes === 0) return '0 Bytes';
     const k = 1024;
-    const sizes = ["Bytes", "KB", "MB", "GB"];
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i];
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString("vi-VN", {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-      hour: "2-digit",
-      minute: "2-digit",
+    return new Date(dateString).toLocaleDateString('vi-VN', {
+      year: 'numeric',
+      month: 'short',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
     });
   };
 
@@ -270,7 +266,7 @@ export default function ProjectDocumentList() {
       const response = await fetch(doc.fileUrl);
       const blob = await response.blob();
       const url = window.URL.createObjectURL(blob);
-      const a = document.createElement("a");
+      const a = document.createElement('a');
       a.href = url;
       a.download = doc.fileName;
       document.body.appendChild(a);
@@ -278,7 +274,7 @@ export default function ProjectDocumentList() {
       window.URL.revokeObjectURL(url);
       document.body.removeChild(a);
     } catch (error) {
-      toast.error("Không thể tải xuống tệp");
+      toast.error('Không thể tải xuống tệp');
     }
   };
 
@@ -310,17 +306,14 @@ export default function ProjectDocumentList() {
             <div>
               <h1 className="page-title">Tài liệu dự án</h1>
               <p className="page-subtitle">
-                {project ? `${project.title} - Tài liệu` : "Tài liệu dự án"} -
-                Quản lý tệp dự án
+                {project ? `${project.title} - Tài liệu` : 'Tài liệu dự án'} - Quản lý tệp dự án
               </p>
             </div>
           </div>
 
           <div className="flex items-center space-x-3">
             <button
-              onClick={() =>
-                navigate(`/projects/${projectId}/documents/upload`)
-              }
+              onClick={() => navigate(`/projects/${projectId}/documents/upload`)}
               className="btn-primary"
             >
               <Upload className="w-4 h-4 mr-2" />
@@ -344,9 +337,7 @@ export default function ProjectDocumentList() {
         <div className="bg-red-50 border border-red-200 rounded-lg p-4 mb-6">
           <div className="flex items-center">
             <div className="text-red-600 mr-2">WARNING</div>
-            <span className="text-sm text-red-700">
-              Tải thống kê thất bại. Vui lòng thử lại.
-            </span>
+            <span className="text-sm text-red-700">Tải thống kê thất bại. Vui lòng thử lại.</span>
           </div>
         </div>
       )}
@@ -364,17 +355,10 @@ export default function ProjectDocumentList() {
               </div>
 
               {(statsData as any).categoryStats.map((stat: any) => (
-                <div
-                  key={stat.category}
-                  className="flex items-center space-x-2"
-                >
+                <div key={stat.category} className="flex items-center space-x-2">
                   <FileText className="w-4 h-4 text-gray-600" />
-                  <span className="text-sm text-gray-500">
-                    {getCategoryLabel(stat.category)}:
-                  </span>
-                  <span className="text-lg font-semibold text-gray-900">
-                    {stat.count}
-                  </span>
+                  <span className="text-sm text-gray-500">{getCategoryLabel(stat.category)}:</span>
+                  <span className="text-lg font-semibold text-gray-900">{stat.count}</span>
                 </div>
               ))}
             </div>
@@ -389,9 +373,7 @@ export default function ProjectDocumentList() {
             {/* Search Row */}
             <div className="flex flex-col sm:flex-row gap-4">
               <div className="flex-1">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Tìm kiếm
-                </label>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Tìm kiếm</label>
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
                   <input
@@ -411,12 +393,12 @@ export default function ProjectDocumentList() {
               <button
                 onClick={() => {
                   setFilters({
-                    status: "",
+                    status: '',
                     uploader: [],
-                    fileType: "",
-                    uploadDate: "",
-                    search: "",
-                    category: "",
+                    fileType: '',
+                    uploadDate: '',
+                    search: '',
+                    category: '',
                   });
                   setCurrentPage(1);
                 }}
@@ -432,15 +414,13 @@ export default function ProjectDocumentList() {
               <SelectDropdown
                 label="Trạng thái"
                 options={[
-                  { id: "", fullName: "Tất cả trạng thái" },
-                  { id: "PENDING", fullName: "Chờ duyệt" },
-                  { id: "APPROVED", fullName: "Đã duyệt" },
-                  { id: "REJECTED", fullName: "Đã từ chối" },
+                  { id: '', fullName: 'Tất cả trạng thái' },
+                  { id: 'PENDING', fullName: 'Chờ duyệt' },
+                  { id: 'APPROVED', fullName: 'Đã duyệt' },
+                  { id: 'REJECTED', fullName: 'Đã từ chối' },
                 ]}
                 value={filters.status}
-                onChange={(status) =>
-                  setFilters((prev) => ({ ...prev, status }))
-                }
+                onChange={(status) => setFilters((prev) => ({ ...prev, status }))}
                 placeholder="Tất cả trạng thái"
               />
 
@@ -448,16 +428,14 @@ export default function ProjectDocumentList() {
               <SelectDropdown
                 label="Thời gian"
                 options={[
-                  { id: "", fullName: "Tất cả ngày" },
-                  { id: "today", fullName: "Today" },
-                  { id: "this_week", fullName: "This Week" },
-                  { id: "this_month", fullName: "This Month" },
-                  { id: "last_month", fullName: "Last Month" },
+                  { id: '', fullName: 'Tất cả ngày' },
+                  { id: 'today', fullName: 'Today' },
+                  { id: 'this_week', fullName: 'This Week' },
+                  { id: 'this_month', fullName: 'This Month' },
+                  { id: 'last_month', fullName: 'Last Month' },
                 ]}
                 value={filters.uploadDate}
-                onChange={(uploadDate) =>
-                  setFilters((prev) => ({ ...prev, uploadDate }))
-                }
+                onChange={(uploadDate) => setFilters((prev) => ({ ...prev, uploadDate }))}
                 placeholder="Tất cả ngày"
               />
 
@@ -465,18 +443,16 @@ export default function ProjectDocumentList() {
               <SelectDropdown
                 label="Loại tệp"
                 options={[
-                  { id: "", fullName: "Tất cả loại tệp" },
-                  { id: "pdf", fullName: "PDF" },
-                  { id: "doc", fullName: "Word Documents" },
-                  { id: "xls", fullName: "Excel Files" },
-                  { id: "ppt", fullName: "PowerPoint" },
-                  { id: "image", fullName: "Images" },
-                  { id: "archive", fullName: "Archives" },
+                  { id: '', fullName: 'Tất cả loại tệp' },
+                  { id: 'pdf', fullName: 'PDF' },
+                  { id: 'doc', fullName: 'Word Documents' },
+                  { id: 'xls', fullName: 'Excel Files' },
+                  { id: 'ppt', fullName: 'PowerPoint' },
+                  { id: 'image', fullName: 'Images' },
+                  { id: 'archive', fullName: 'Archives' },
                 ]}
                 value={filters.fileType}
-                onChange={(fileType) =>
-                  setFilters((prev) => ({ ...prev, fileType }))
-                }
+                onChange={(fileType) => setFilters((prev) => ({ ...prev, fileType }))}
                 placeholder="Tất cả loại tệp"
               />
 
@@ -484,16 +460,14 @@ export default function ProjectDocumentList() {
               <SelectDropdown
                 label="Danh mục"
                 options={[
-                  { id: "", fullName: "Tất cả danh mục" },
-                  { id: "PROJECT", fullName: "Tài liệu dự án" },
-                  { id: "REFERENCE", fullName: "Reference Materials" },
-                  { id: "TEMPLATE", fullName: "Templates" },
-                  { id: "GUIDELINE", fullName: "Guidelines" },
+                  { id: '', fullName: 'Tất cả danh mục' },
+                  { id: 'PROJECT', fullName: 'Tài liệu dự án' },
+                  { id: 'REFERENCE', fullName: 'Reference Materials' },
+                  { id: 'TEMPLATE', fullName: 'Templates' },
+                  { id: 'GUIDELINE', fullName: 'Guidelines' },
                 ]}
                 value={filters.category}
-                onChange={(category) =>
-                  setFilters((prev) => ({ ...prev, category }))
-                }
+                onChange={(category) => setFilters((prev) => ({ ...prev, category }))}
                 placeholder="Tất cả danh mục"
               />
             </div>
@@ -535,20 +509,23 @@ export default function ProjectDocumentList() {
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-2 flex-wrap">
                         <FileText className="w-5 h-5 text-gray-500 flex-shrink-0" />
-                        <h3 className="text-lg font-semibold text-gray-900 truncate flex-1 min-w-0" title={document.fileName}>
+                        <h3
+                          className="text-lg font-semibold text-gray-900 truncate flex-1 min-w-0"
+                          title={document.fileName}
+                        >
                           {document.fileName}
                         </h3>
                         <div className="flex items-center gap-2 flex-shrink-0 flex-wrap">
                           <span
                             className={`px-2 py-1 text-xs font-medium rounded-full whitespace-nowrap ${getCategoryColor(
-                              document.category
+                              document.category,
                             )}`}
                           >
                             {getCategoryLabel(document.category)}
                           </span>
                           <span
                             className={`px-2 py-1 text-xs font-medium rounded-full whitespace-nowrap ${getStatusColor(
-                              document.status
+                              document.status,
                             )}`}
                           >
                             {document.status}
@@ -557,7 +534,10 @@ export default function ProjectDocumentList() {
                       </div>
 
                       {document.description && (
-                        <p className="text-gray-600 text-sm mb-3 line-clamp-2" title={document.description || ''}>
+                        <p
+                          className="text-gray-600 text-sm mb-3 line-clamp-2"
+                          title={document.description || ''}
+                        >
                           {document.description}
                         </p>
                       )}
@@ -565,9 +545,11 @@ export default function ProjectDocumentList() {
                       <div className="flex items-center flex-wrap gap-3 text-sm text-gray-500">
                         <div className="flex items-center whitespace-nowrap">
                           <User className="w-4 h-4 mr-1 flex-shrink-0" />
-                          <span className="truncate max-w-xs" title={document.uploader?.fullName || "Người dùng không xác định"}>
-                            {document.uploader?.fullName ||
-                              "Người dùng không xác định"}
+                          <span
+                            className="truncate max-w-xs"
+                            title={document.uploader?.fullName || 'Người dùng không xác định'}
+                          >
+                            {document.uploader?.fullName || 'Người dùng không xác định'}
                           </span>
                         </div>
 
@@ -576,7 +558,9 @@ export default function ProjectDocumentList() {
                           <span>{formatDate(document.createdAt)}</span>
                         </div>
 
-                        <span className="whitespace-nowrap">{formatFileSize(document.fileSize)}</span>
+                        <span className="whitespace-nowrap">
+                          {formatFileSize(document.fileSize)}
+                        </span>
                       </div>
                     </div>
 
@@ -597,25 +581,17 @@ export default function ProjectDocumentList() {
                         <Download className="w-4 h-4" />
                       </button>
 
-                      {(user?.role === "ADMIN" ||
-                        user?.role === "LECTURER") && (
+                      {(user?.role === 'ADMIN' || user?.role === 'LECTURER') && (
                         <>
                           <button
-                            onClick={() =>
-                              navigate(`/documents/${document.id}/edit`)
-                            }
+                            onClick={() => navigate(`/documents/${document.id}/edit`)}
                             className="p-2 text-gray-400 hover:text-gray-600 rounded"
                             title="Chỉnh sửa tài liệu"
                           >
                             <Edit className="w-4 h-4" />
                           </button>
                           <button
-                            onClick={() =>
-                              handleDeleteDocument(
-                                document.id,
-                                document.fileName
-                              )
-                            }
+                            onClick={() => handleDeleteDocument(document.id, document.fileName)}
                             className="p-2 text-gray-400 hover:text-red-600 rounded"
                             title="Xóa tài liệu"
                           >
@@ -631,18 +607,14 @@ export default function ProjectDocumentList() {
           ) : (
             <div className="text-center py-12">
               <FileText className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
-                Không tìm thấy tài liệu
-              </h3>
+              <h3 className="text-lg font-medium text-gray-900 mb-2">Không tìm thấy tài liệu</h3>
               <p className="text-gray-600 mb-4">
                 {filters.search || filters.status
-                  ? "Thử điều chỉnh bộ lọc để xem thêm tài liệu."
-                  : "Bắt đầu bằng cách tải lên tài liệu đầu tiên."}
+                  ? 'Thử điều chỉnh bộ lọc để xem thêm tài liệu.'
+                  : 'Bắt đầu bằng cách tải lên tài liệu đầu tiên.'}
               </p>
               <button
-                onClick={() =>
-                  navigate(`/projects/${projectId}/documents/upload`)
-                }
+                onClick={() => navigate(`/projects/${projectId}/documents/upload`)}
                 className="btn-primary"
               >
                 <Upload className="w-4 h-4 mr-2" />
@@ -662,7 +634,7 @@ export default function ProjectDocumentList() {
           limit={pagination.limit}
           onPageChange={(page: number) => {
             setCurrentPage(page);
-            window.scrollTo({ top: 0, behavior: "smooth" });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
           }}
           className="mt-8"
         />

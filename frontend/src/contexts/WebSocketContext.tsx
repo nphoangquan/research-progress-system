@@ -1,4 +1,13 @@
-import React, { createContext, useContext, useEffect, useState, ReactNode, useCallback, useMemo, useSyncExternalStore } from 'react';
+import React, {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  ReactNode,
+  useCallback,
+  useMemo,
+  useSyncExternalStore,
+} from 'react';
 import { io, Socket } from 'socket.io-client';
 
 interface WebSocketContextType {
@@ -42,18 +51,16 @@ export const WebSocketProvider: React.FC<WebSocketProviderProps> = ({ children }
 
     const rawWs = import.meta.env.VITE_WS_URL as string | undefined;
     const wsBase =
-      rawWs != null && String(rawWs).trim() !== ''
-        ? String(rawWs).trim()
-        : window.location.origin;
+      rawWs != null && String(rawWs).trim() !== '' ? String(rawWs).trim() : window.location.origin;
 
     const newSocket = io(wsBase, {
       auth: {
-        token: token
+        token: token,
       },
       autoConnect: true,
       reconnection: true,
       reconnectionAttempts: 5,
-      reconnectionDelay: 1000
+      reconnectionDelay: 1000,
     });
 
     // Connection events
@@ -75,7 +82,7 @@ export const WebSocketProvider: React.FC<WebSocketProviderProps> = ({ children }
     // User presence events
     newSocket.on('user-online', (data) => {
       console.log('User online:', data.userId);
-      setConnectedUsers(prev => {
+      setConnectedUsers((prev) => {
         if (!prev.includes(data.userId)) {
           return [...prev, data.userId];
         }
@@ -85,7 +92,7 @@ export const WebSocketProvider: React.FC<WebSocketProviderProps> = ({ children }
 
     newSocket.on('user-offline', (data) => {
       console.log('User offline:', data.userId);
-      setConnectedUsers(prev => prev.filter(id => id !== data.userId));
+      setConnectedUsers((prev) => prev.filter((id) => id !== data.userId));
     });
 
     setSocket(newSocket);
@@ -101,33 +108,38 @@ export const WebSocketProvider: React.FC<WebSocketProviderProps> = ({ children }
     };
   }, [token]);
 
-  const joinProject = useCallback((projectId: string) => {
-    if (socket && isConnected) {
-      socket.emit('join-project', projectId);
-      console.log(`Joined project room: ${projectId}`);
-    }
-  }, [socket, isConnected]);
-
-  const leaveProject = useCallback((projectId: string) => {
-    if (socket && isConnected) {
-      socket.emit('leave-project', projectId);
-      console.log(`Left project room: ${projectId}`);
-    }
-  }, [socket, isConnected]);
-
-  const value: WebSocketContextType = useMemo(() => ({
-    socket,
-    isConnected,
-    connectedUsers,
-    joinProject,
-    leaveProject
-  }), [socket, isConnected, connectedUsers, joinProject, leaveProject]);
-
-  return (
-    <WebSocketContext.Provider value={value}>
-      {children}
-    </WebSocketContext.Provider>
+  const joinProject = useCallback(
+    (projectId: string) => {
+      if (socket && isConnected) {
+        socket.emit('join-project', projectId);
+        console.log(`Joined project room: ${projectId}`);
+      }
+    },
+    [socket, isConnected],
   );
+
+  const leaveProject = useCallback(
+    (projectId: string) => {
+      if (socket && isConnected) {
+        socket.emit('leave-project', projectId);
+        console.log(`Left project room: ${projectId}`);
+      }
+    },
+    [socket, isConnected],
+  );
+
+  const value: WebSocketContextType = useMemo(
+    () => ({
+      socket,
+      isConnected,
+      connectedUsers,
+      joinProject,
+      leaveProject,
+    }),
+    [socket, isConnected, connectedUsers, joinProject, leaveProject],
+  );
+
+  return <WebSocketContext.Provider value={value}>{children}</WebSocketContext.Provider>;
 };
 
 export const useWebSocket = (): WebSocketContextType => {
