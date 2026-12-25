@@ -1,9 +1,8 @@
 import { useState, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Tag, ChevronDown, X, Search } from 'lucide-react';
+import { ChevronDown, X, Search } from 'lucide-react';
 import { getLabels } from '../../lib/labelApi';
 import LabelChip from './LabelChip';
-import type { Label } from '../../types/label';
 
 interface LabelFilterProps {
   projectId?: string;

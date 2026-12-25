@@ -17,7 +17,7 @@ const transporter = nodemailer.createTransport({
 
 // Verify email configuration only if credentials are provided
 if (process.env.SMTP_USER && process.env.SMTP_PASS) {
-  transporter.verify((error, success) => {
+  transporter.verify((error) => {
     if (error) {
       logger.warn('Email service configuration error:', { error: error.message });
       logger.warn('Email functionality will be disabled until SMTP credentials are configured.');
@@ -100,7 +100,7 @@ class EmailService {
       logger.info(`Email sent successfully to ${options.to}`);
     } catch (error) {
       logger.error('Error sending email:', { error, to: options.to });
-      throw new Error('Failed to send email');
+      throw new Error('Failed to send email', { cause: error });
     }
   }
 

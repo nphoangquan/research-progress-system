@@ -1,5 +1,5 @@
 // Permission regressions. Needs the API running on a seeded dev database:
-//   npm run dev   (other terminal)   then   npm test
+//   yarn dev   (other terminal)   then   yarn test
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 

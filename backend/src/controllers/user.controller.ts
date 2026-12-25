@@ -2,7 +2,7 @@ import { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import { uploadFile, deleteFile } from '../utils/cloudinary';
 import { cleanupLocalFile } from '../middleware/upload.middleware';
-import { getStorageSettings } from '../utils/systemSettings';
+import bcrypt from 'bcrypt';
 import { validatePassword } from '../utils/passwordValidator';
 import { deleteUserSessions } from '../services/session.service';
 import logger from '../utils/logger';
@@ -14,7 +14,6 @@ const prisma = new PrismaClient();
  */
 export const getUsers = async (req: Request, res: Response) => {
   try {
-    const currentUserId = req.user!.userId;
     const currentUserRole = req.user!.role;
 
     // Only admins and lecturers can see all users
@@ -271,7 +270,6 @@ export const changePassword = async (req: Request, res: Response) => {
     }
 
     // Verify current password
-    const bcrypt = require('bcrypt');
     const isCurrentPasswordValid = await bcrypt.compare(currentPassword, existingUser.passwordHash);
 
     if (!isCurrentPasswordValid) {

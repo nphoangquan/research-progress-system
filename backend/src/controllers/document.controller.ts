@@ -304,7 +304,7 @@ export const getDocuments = async (req: Request, res: Response) => {
 
     // Build filter conditions
     const buildFilters = (baseWhere: any) => {
-      let filters = { ...baseWhere };
+      const filters = { ...baseWhere };
 
       // Status filter
       if (status) {
@@ -887,7 +887,7 @@ export const getDocumentStats = async (req: Request, res: Response) => {
     const userRole = req.user!.role;
 
     // Build base where clause
-    let whereClause: any = {};
+    const whereClause: any = {};
 
     if (projectId) {
       // Check if project exists and user has access

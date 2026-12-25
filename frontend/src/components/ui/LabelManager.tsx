@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Tag, Plus, Edit2, Trash2, X, Loader2 } from 'lucide-react';
+import { Tag, Plus, Edit2, Trash2, Loader2 } from 'lucide-react';
 import { getLabels, createLabel, updateLabel, deleteLabel } from '../../lib/labelApi';
 import LabelChip from './LabelChip';
 import type { Label, CreateLabelRequest, UpdateLabelRequest } from '../../types/label';
@@ -259,10 +259,8 @@ export default function LabelManager({ projectId, className = '' }: LabelManager
                     label={label}
                     editingId={editingId}
                     editLabelName={editLabelName}
-                    editLabelColor={editLabelColor}
                     onEditNameChange={setEditLabelName}
                     onEditNameErrorChange={setEditLabelNameError}
-                    onEditColorChange={setEditLabelColor}
                     validateLabelName={validateLabelName}
                     editLabelNameError={editLabelNameError}
                     onStartEdit={handleStartEdit}
@@ -274,7 +272,6 @@ export default function LabelManager({ projectId, className = '' }: LabelManager
                       setEditLabelColor('#9CA3AF'); // Default gray color (not displayed)
                       setEditLabelNameError('');
                     }}
-                    predefinedColors={[]}
                     isUpdating={updateMutation.isPending}
                     isDeleting={deleteMutation.isPending}
                   />
@@ -295,10 +292,8 @@ export default function LabelManager({ projectId, className = '' }: LabelManager
                   label={label}
                   editingId={editingId}
                   editLabelName={editLabelName}
-                  editLabelColor={editLabelColor}
                   onEditNameChange={setEditLabelName}
                   onEditNameErrorChange={setEditLabelNameError}
-                  onEditColorChange={setEditLabelColor}
                   validateLabelName={validateLabelName}
                   editLabelNameError={editLabelNameError}
                   onStartEdit={handleStartEdit}
@@ -310,7 +305,6 @@ export default function LabelManager({ projectId, className = '' }: LabelManager
                     setEditLabelColor('#9CA3AF'); // Default gray color (not displayed)
                     setEditLabelNameError('');
                   }}
-                  predefinedColors={[]}
                   isUpdating={updateMutation.isPending}
                   isDeleting={deleteMutation.isPending}
                 />
@@ -327,16 +321,13 @@ interface LabelItemProps {
   label: Label;
   editingId: string | null;
   editLabelName: string;
-  editLabelColor: string;
   editLabelNameError: string;
   onEditNameChange: (name: string) => void;
   onEditNameErrorChange: (error: string) => void;
-  onEditColorChange: (color: string) => void;
   onStartEdit: (label: Label) => void;
   onUpdate: (id: string) => void;
   onDelete: (id: string) => void;
   onCancelEdit: () => void;
-  predefinedColors: string[]; // Not used in minimalist design, kept for compatibility
   isUpdating: boolean;
   isDeleting: boolean;
   validateLabelName: (name: string) => string;
@@ -346,16 +337,13 @@ function LabelItem({
   label,
   editingId,
   editLabelName,
-  editLabelColor,
   editLabelNameError,
   onEditNameChange,
   onEditNameErrorChange,
-  onEditColorChange,
   onStartEdit,
   onUpdate,
   onDelete,
   onCancelEdit,
-  predefinedColors,
   isUpdating,
   isDeleting,
   validateLabelName,

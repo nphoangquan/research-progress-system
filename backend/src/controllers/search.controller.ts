@@ -259,7 +259,7 @@ async function searchProjects(
     }
   }
 
-  let baseWhere: any = {};
+  const baseWhere: any = {};
 
   if (userRole === 'STUDENT') {
     baseWhere.students = {
@@ -270,7 +270,7 @@ async function searchProjects(
   }
 
   // Build where clause - for semantic search, we fetch ALL records (or many more)
-  let where: any = { ...baseWhere };
+  const where: any = { ...baseWhere };
 
   if (status) {
     where.status = status;
@@ -460,7 +460,7 @@ async function searchTasks(
     }
   }
 
-  let where: any = {};
+  const where: any = {};
 
   if (userRole === 'STUDENT') {
     where.project = {
@@ -660,7 +660,7 @@ async function searchDocuments(
     }
   }
 
-  let where: any = {};
+  const where: any = {};
 
   if (userRole === 'STUDENT') {
     where.project = {
@@ -824,7 +824,7 @@ export const getSearchSuggestions = async (req: Request, res: Response) => {
     const suggestions: any[] = [];
 
     // Get recent project titles as suggestions
-    let projectWhere: any = {};
+    const projectWhere: any = {};
     if (currentUserRole === 'STUDENT') {
       projectWhere.students = {
         some: {

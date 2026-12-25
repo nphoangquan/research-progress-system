@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useMemo, useCallback } from 'react';
-import { Calendar, X, ChevronDown } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import DateRangePicker from './DateRangePicker';
 
 interface DueDateFilterProps {
@@ -63,7 +63,6 @@ export default function DueDateFilter({
 
   // Determine if current value is a preset or custom date range
   useEffect(() => {
-    const isPreset = PRESET_OPTIONS.some((opt) => opt.id === value && opt.id !== 'custom');
     const isCustom = value.startsWith('custom:') || customDateRange !== null;
 
     if (isCustom) {

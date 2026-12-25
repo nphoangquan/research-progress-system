@@ -11,7 +11,7 @@ export const errorHandler = (
   err: Error | AppError,
   req: Request,
   res: Response,
-  next: NextFunction,
+  _next: NextFunction,
 ) => {
   // If it's our custom AppError, use its properties
   if (err instanceof AppError) {

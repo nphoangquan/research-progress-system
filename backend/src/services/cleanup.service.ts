@@ -38,7 +38,7 @@ export function setupPeriodicCleanup(): NodeJS.Timeout {
   ); // 1 hour
 
   // Run deadline notifications every hour
-  const deadlineInterval = setInterval(
+  setInterval(
     async () => {
       await checkApproachingDeadlines();
     },

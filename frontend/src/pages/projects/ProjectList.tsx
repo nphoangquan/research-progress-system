@@ -8,17 +8,7 @@ import DateRangePicker from '../../components/ui/DateRangePicker';
 import Pagination from '../../components/ui/Pagination';
 import api from '../../lib/axios';
 import type { Project } from '../../types/project';
-import {
-  Plus,
-  FolderOpen,
-  CheckSquare,
-  FileText,
-  User,
-  Search,
-  Filter,
-  Edit,
-  Archive,
-} from 'lucide-react';
+import { Plus, FolderOpen, CheckSquare, FileText, User, Search, Edit, Archive } from 'lucide-react';
 
 export default function ProjectList() {
   const { getCurrentUser } = useAuth();

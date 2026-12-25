@@ -8,6 +8,7 @@ const prisma = new PrismaClient();
 
 // Extend Express Request interface to include user
 declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace -- how Express types are extended
   namespace Express {
     interface Request {
       user?: {

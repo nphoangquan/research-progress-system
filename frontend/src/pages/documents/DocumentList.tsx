@@ -132,14 +132,6 @@ export default function DocumentList() {
   const documents = documentsData?.documents || [];
   const pagination = documentsData?.pagination;
 
-  if (!user) {
-    return (
-      <div className="flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
-      </div>
-    );
-  }
-
   // Fetch project info
   const { data: project } = useQuery({
     queryKey: ['project', projectId],
@@ -317,6 +309,14 @@ export default function DocumentList() {
       filters.uploader.length > 0,
     );
   }, [filters]);
+
+  if (!user) {
+    return (
+      <div className="flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full">

@@ -1,4 +1,4 @@
-import { useMemo, useCallback } from 'react';
+import { useMemo } from 'react';
 import { BarChart3 } from 'lucide-react';
 
 interface ProgressData {
@@ -54,7 +54,7 @@ export default function ProgressChart({
 
   type ChartPoint = (typeof chartData.points)[number];
 
-  const createPath = useCallback((points: ChartPoint[], key: 'progress' | 'tasks') => {
+  const createPath = (points: ChartPoint[], key: 'progress' | 'tasks') => {
     if (points.length === 0) return '';
 
     let path = `M ${points[0].x} ${100 - points[0][key]}`;
@@ -65,12 +65,12 @@ export default function ProgressChart({
     }
 
     return path;
-  }, []);
+  };
 
   const progressPath = createPath(chartData.points, 'progress');
   const tasksPath = createPath(chartData.points, 'tasks');
 
-  const formatDate = useCallback((date: string | undefined) => {
+  const formatDate = (date: string | undefined) => {
     if (!date) return '';
     const parsedDate = new Date(date);
     if (Number.isNaN(parsedDate.getTime())) return '';
@@ -79,7 +79,7 @@ export default function ProgressChart({
       month: '2-digit',
       year: 'numeric',
     });
-  }, []);
+  };
 
   return (
     <div className="bg-white rounded-lg p-4">

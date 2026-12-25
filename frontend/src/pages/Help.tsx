@@ -1,6 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
 import api from '../lib/axios';
 import { HelpCircle, Search, BookOpen } from 'lucide-react';
 import SelectDropdown from '../components/ui/SelectDropdown';
@@ -20,7 +19,6 @@ interface HelpArticle {
 }
 
 export default function Help() {
-  const navigate = useNavigate();
   const [selectedArticle, setSelectedArticle] = useState<string | null>(null);
   const [filters, setFilters] = useState({
     category: '',

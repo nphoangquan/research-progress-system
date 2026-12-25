@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import type { KeyboardEvent } from 'react';
-import { Filter, X, Calendar, User, FileText, Search, ChevronDown, ChevronUp } from 'lucide-react';
+import { Filter, X, Search, ChevronDown, ChevronUp } from 'lucide-react';
 import FilterPresetManager from '../FilterPresetManager';
 import UserFilterSelector from './UserFilterSelector';
 

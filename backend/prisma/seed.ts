@@ -19,16 +19,16 @@ const DEFAULT_PREFERENCES = {
 };
 
 type SeededUsers = {
-  admin: Prisma.UserGetPayload<{}>;
-  lecturers: Prisma.UserGetPayload<{}>[];
-  students: Prisma.UserGetPayload<{}>[];
+  admin: Prisma.UserGetPayload<object>;
+  lecturers: Prisma.UserGetPayload<object>[];
+  students: Prisma.UserGetPayload<object>[];
 };
 
 type SeededProjects = {
-  systemProject: Prisma.ProjectGetPayload<{}>;
-  project1: Prisma.ProjectGetPayload<{}>;
-  project2: Prisma.ProjectGetPayload<{}>;
-  project3: Prisma.ProjectGetPayload<{}>;
+  systemProject: Prisma.ProjectGetPayload<object>;
+  project1: Prisma.ProjectGetPayload<object>;
+  project2: Prisma.ProjectGetPayload<object>;
+  project3: Prisma.ProjectGetPayload<object>;
 };
 
 async function cleanupDatabase(shouldReset: boolean) {
@@ -671,7 +671,7 @@ async function ensureDocument(input: SeedDocumentInput) {
 
 async function seedDocuments(projects: SeededProjects, users: SeededUsers) {
   console.log('Seeding documents...');
-  const [student1, student2, , , student5] = users.students;
+  const [student1, student2] = users.students;
   const [lecturer1] = users.lecturers;
 
   await Promise.all([
@@ -757,13 +757,6 @@ async function seedDocuments(projects: SeededProjects, users: SeededUsers) {
   ]);
 
   console.log('Documents ready');
-}
-
-async function ensureNotification(data: Prisma.NotificationCreateManyInput) {
-  await prisma.notification.createMany({
-    data,
-    skipDuplicates: true,
-  });
 }
 
 async function seedNotifications(projects: SeededProjects, users: SeededUsers) {

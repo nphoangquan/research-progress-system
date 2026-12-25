@@ -6,7 +6,7 @@ import { TextStyle } from '@tiptap/extension-text-style';
 import { Color } from '@tiptap/extension-color';
 import Underline from '@tiptap/extension-underline';
 import Strike from '@tiptap/extension-strike';
-import { useCallback, useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import type { ReactNode } from 'react';
 import {
   Bold,
@@ -112,76 +112,70 @@ export default function RichTextEditor({
   }
 
   // Handlers with useCallback
-  const handleFontSizeChange = useCallback(
-    (size: string) => {
-      if (size === '14') {
-        editor.chain().focus().setParagraph().run();
-      } else if (size === '18') {
-        editor.chain().focus().toggleHeading({ level: 3 }).run();
-      } else if (size === '24') {
-        editor.chain().focus().toggleHeading({ level: 2 }).run();
-      } else if (size === '32') {
-        editor.chain().focus().toggleHeading({ level: 1 }).run();
-      }
-    },
-    [editor],
-  );
+  const handleFontSizeChange = (size: string) => {
+    if (size === '14') {
+      editor.chain().focus().setParagraph().run();
+    } else if (size === '18') {
+      editor.chain().focus().toggleHeading({ level: 3 }).run();
+    } else if (size === '24') {
+      editor.chain().focus().toggleHeading({ level: 2 }).run();
+    } else if (size === '32') {
+      editor.chain().focus().toggleHeading({ level: 1 }).run();
+    }
+  };
 
-  const handleColorChange = useCallback(
-    (color: string) => {
-      editor.chain().focus().setColor(color).run();
-      setShowColorPicker(false);
-    },
-    [editor],
-  );
+  const handleColorChange = (color: string) => {
+    editor.chain().focus().setColor(color).run();
+    setShowColorPicker(false);
+  };
 
-  const handleToggleBold = useCallback(() => {
+  const handleToggleBold = () => {
     editor.chain().focus().toggleBold().run();
-  }, [editor]);
+  };
 
-  const handleToggleItalic = useCallback(() => {
+  const handleToggleItalic = () => {
     editor.chain().focus().toggleItalic().run();
-  }, [editor]);
+  };
 
-  const handleToggleUnderline = useCallback(() => {
+  const handleToggleUnderline = () => {
     editor.chain().focus().toggleUnderline().run();
-  }, [editor]);
+  };
 
-  const handleToggleStrike = useCallback(() => {
+  const handleToggleStrike = () => {
     editor.chain().focus().toggleStrike().run();
-  }, [editor]);
+  };
 
-  const handleAlignLeft = useCallback(() => {
+  const handleAlignLeft = () => {
     editor.chain().focus().setTextAlign('left').run();
-  }, [editor]);
+  };
 
-  const handleAlignCenter = useCallback(() => {
+  const handleAlignCenter = () => {
     editor.chain().focus().setTextAlign('center').run();
-  }, [editor]);
+  };
 
-  const handleAlignRight = useCallback(() => {
+  const handleAlignRight = () => {
     editor.chain().focus().setTextAlign('right').run();
-  }, [editor]);
+  };
 
-  const handleAlignJustify = useCallback(() => {
+  const handleAlignJustify = () => {
     editor.chain().focus().setTextAlign('justify').run();
-  }, [editor]);
+  };
 
-  const handleToggleBulletList = useCallback(() => {
+  const handleToggleBulletList = () => {
     editor.chain().focus().toggleBulletList().run();
-  }, [editor]);
+  };
 
-  const handleToggleOrderedList = useCallback(() => {
+  const handleToggleOrderedList = () => {
     editor.chain().focus().toggleOrderedList().run();
-  }, [editor]);
+  };
 
-  const handleUndo = useCallback(() => {
+  const handleUndo = () => {
     editor.chain().focus().undo().run();
-  }, [editor]);
+  };
 
-  const handleRedo = useCallback(() => {
+  const handleRedo = () => {
     editor.chain().focus().redo().run();
-  }, [editor]);
+  };
 
   // Common colors
   const commonColors = [

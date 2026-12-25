@@ -82,14 +82,6 @@ export default function ProjectProgress() {
 
   const [timeRange, setTimeRange] = useState<'week' | 'month' | 'quarter'>('month');
 
-  if (!user) {
-    return (
-      <div className="flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
-      </div>
-    );
-  }
-
   // Fetch project data
   const { data: project, isLoading } = useQuery({
     queryKey: ['project', id],
@@ -99,6 +91,14 @@ export default function ProjectProgress() {
     },
     enabled: !!id,
   });
+
+  if (!user) {
+    return (
+      <div className="flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+      </div>
+    );
+  }
 
   // Mock progress data (in real app, this would come from backend)
   const generateProgressData = (project: Project): ProgressData[] => {

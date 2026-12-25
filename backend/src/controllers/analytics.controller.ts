@@ -35,7 +35,7 @@ export const getAnalytics = async (req: Request, res: Response) => {
     }
 
     // Build base where clause based on user role
-    let baseWhereClause: any = {};
+    const baseWhereClause: any = {};
     if (currentUserRole === 'STUDENT') {
       baseWhereClause.students = {
         some: {
@@ -382,7 +382,7 @@ export const getDetailedAnalytics = async (req: Request, res: Response) => {
     const end = endDate ? new Date(endDate as string) : new Date();
 
     // Build filters
-    let filters: any = {
+    const filters: any = {
       createdAt: { gte: start, lte: end },
     };
 

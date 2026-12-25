@@ -25,14 +25,6 @@ export default function DocumentUpload() {
   const queryClient = useQueryClient();
   const { data: storageSettings, isLoading: isLoadingSettings } = useStorageSettings();
 
-  if (!user) {
-    return (
-      <div className="flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
-      </div>
-    );
-  }
-
   const [file, setFile] = useState<File | null>(null);
   const [description, setDescription] = useState('');
   const [isDragOver, setIsDragOver] = useState(false);
@@ -170,7 +162,7 @@ export default function DocumentUpload() {
       }
     } else {
       // For non-PROJECT categories, only ADMIN can upload
-      if (user.role !== 'ADMIN') {
+      if (user?.role !== 'ADMIN') {
         toast.error('Chỉ quản trị viên mới có thể tải lên tài liệu tham khảo, mẫu và hướng dẫn');
         return;
       }
@@ -225,6 +217,14 @@ export default function DocumentUpload() {
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
+
+  if (!user) {
+    return (
+      <div className="flex items-center justify-center">
+        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full">

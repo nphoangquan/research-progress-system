@@ -6,10 +6,10 @@
  * Can be run manually or as part of deployment/CI/CD pipeline.
  *
  * Usage:
- *   npm run sync-embeddings              - Sync all entities
- *   npm run sync-embeddings -- projects  - Sync projects only
- *   npm run sync-embeddings -- tasks     - Sync tasks only
- *   npm run sync-embeddings -- documents - Sync documents only
+ *   yarn sync-embeddings              - Sync all entities
+ *   yarn sync-embeddings projects  - Sync projects only
+ *   yarn sync-embeddings tasks     - Sync tasks only
+ *   yarn sync-embeddings documents - Sync documents only
  */
 
 import dotenv from 'dotenv';

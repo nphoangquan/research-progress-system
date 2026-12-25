@@ -3,46 +3,13 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/errorUtils';
-import {
-  ArrowLeft,
-  Save,
-  X,
-  FileText,
-  Calendar,
-  User,
-  Tag,
-  AlertCircle,
-  CheckSquare,
-} from 'lucide-react';
-import { useAuth } from '../../hooks/useAuth';
+import { Save, FileText, Calendar, User, Tag, AlertCircle, CheckSquare } from 'lucide-react';
 import SelectDropdown from '../../components/ui/SelectDropdown';
 import api from '../../lib/axios';
-
-interface Document {
-  id: string;
-  fileName: string;
-  description: string | null;
-  status: 'PENDING' | 'APPROVED' | 'REJECTED';
-  uploadedBy: string;
-  projectId: string;
-  createdAt: string;
-  updatedAt: string;
-  uploader: {
-    id: string;
-    fullName: string;
-    email: string;
-  };
-  project: {
-    id: string;
-    title: string;
-  };
-}
 
 export default function DocumentEdit() {
   const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const { getCurrentUser } = useAuth();
-  const user = getCurrentUser();
   const queryClient = useQueryClient();
 
   const [editData, setEditData] = useState({
@@ -104,14 +71,6 @@ export default function DocumentEdit() {
 
   const handleCancel = () => {
     navigate('/documents');
-  };
-
-  const formatFileSize = (bytes: number) => {
-    if (bytes === 0) return '0 Bytes';
-    const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
 
   const formatDate = (dateString: string) => {

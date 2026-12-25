@@ -2,11 +2,11 @@
  * Tạo nhanh nhiều project / task / document (placeholder) để test, đặc biệt semantic search.
  * Chạy từ thư mục backend. DB: .env (DATABASE_URL) — với Docker dùng localhost:5432.
  *
- *   npm run seed-bulk
- *   BULK_SEED_PROJECTS=300 BULK_SEED_TASKS_PER_PROJECT=5 npm run seed-bulk
- *   BULK_SEED_RESET=1 npm run seed-bulk   # xóa dữ liệu [Bulk Seed] cũ rồi tạo lại
+ *   yarn seed-bulk
+ *   BULK_SEED_PROJECTS=300 BULK_SEED_TASKS_PER_PROJECT=5 yarn seed-bulk
+ *   BULK_SEED_RESET=1 yarn seed-bulk   # xóa dữ liệu [Bulk Seed] cũ rồi tạo lại
  *
- * Sau đó (bắt buộc cho semantic): OPENAI_API_KEY trong .env → npm run sync-embeddings
+ * Sau đó (bắt buộc cho semantic): OPENAI_API_KEY trong .env → yarn sync-embeddings
  */
 
 import dotenv from 'dotenv';
@@ -158,7 +158,7 @@ async function main() {
   const lecturer = await prisma.user.findFirst({ where: { role: 'LECTURER' } });
   const student = await prisma.user.findFirst({ where: { role: 'STUDENT' } });
   if (!lecturer || !student) {
-    console.error('Cần ít nhất 1 LECTURER và 1 STUDENT. Chạy: npx prisma db seed');
+    console.error('Cần ít nhất 1 LECTURER và 1 STUDENT. Chạy: yarn prisma db seed');
     process.exit(1);
   }
 
@@ -300,7 +300,7 @@ async function main() {
   const sec = ((Date.now() - start) / 1000).toFixed(1);
   console.log(`\nXong trong ${sec}s.`);
   console.log('Bước tiếp theo (semantic search): đặt OPENAI_API_KEY trong backend/.env rồi chạy:');
-  console.log('  npm run sync-embeddings');
+  console.log('  yarn sync-embeddings');
 }
 
 main()

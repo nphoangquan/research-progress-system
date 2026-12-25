@@ -2,7 +2,6 @@ import { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import logger from '../utils/logger';
 import emailService from '../services/email.service';
-import { invalidateCache } from '../utils/systemSettings';
 import { invalidateUploadCache } from '../middleware/upload.middleware';
 import { wsService } from '../index';
 
@@ -499,8 +498,6 @@ export const updateStorageSettings = async (req: Request, res: Response) => {
 
     await Promise.all(updates);
 
-    // Invalidate caches to ensure new settings are used immediately
-    invalidateCache();
     invalidateUploadCache();
 
     res.json({ message: 'Cài đặt lưu trữ đã được cập nhật thành công' });
@@ -762,9 +759,6 @@ export const updateMaintenanceSettings = async (req: Request, res: Response) => 
     }
 
     await Promise.all(updates);
-
-    // Invalidate cache to ensure maintenance mode is checked immediately
-    invalidateCache();
 
     res.json({ message: 'Cài đặt bảo trì đã được cập nhật thành công' });
   } catch (error) {

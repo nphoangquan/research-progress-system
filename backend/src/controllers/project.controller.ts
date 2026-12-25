@@ -253,7 +253,7 @@ export const getProjects = async (req: Request, res: Response) => {
       limit = 10,
     } = req.query;
 
-    let whereClause: any = {};
+    const whereClause: any = {};
 
     // Filter by user role
     if (currentUserRole === 'STUDENT') {
@@ -848,7 +848,7 @@ export const getArchivedProjects = async (req: Request, res: Response) => {
     const currentUserRole = req.user!.role;
     const { page = 1, limit = 10 } = req.query;
 
-    let whereClause: any = {
+    const whereClause: any = {
       status: 'ARCHIVED',
     };
 

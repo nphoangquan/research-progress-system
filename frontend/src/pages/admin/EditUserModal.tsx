@@ -112,7 +112,7 @@ export default function EditUserModal({ isOpen, user, onClose }: EditUserModalPr
 
       updateUserMutation.mutate(formData);
     },
-    [formData, updateUserMutation, user.id],
+    [formData, updateUserMutation],
   );
 
   const handleChange = useCallback(

@@ -4,6 +4,7 @@ import bcrypt from 'bcrypt';
 import crypto from 'crypto';
 import emailService from '../services/email.service';
 import logger from '../utils/logger';
+import { getSecuritySettings } from '../utils/systemSettings';
 import { validatePassword } from '../utils/passwordValidator';
 import { deleteUserSessions } from '../services/session.service';
 import embeddingSyncService from '../services/embeddingSync.service';
@@ -817,7 +818,6 @@ export const resetUserPassword = async (req: Request, res: Response) => {
       const allChars = uppercase + lowercase + numbers + special;
 
       // Get security settings to ensure generated password meets requirements
-      const { getSecuritySettings } = require('../utils/systemSettings');
       const securitySettings = await getSecuritySettings();
       const minLength = Math.max(securitySettings.passwordMinLength, 12);
 
@@ -1136,7 +1136,6 @@ export const bulkImportUsers = async (req: Request, res: Response) => {
     });
 
     // Get security settings for password validation
-    const { getSecuritySettings } = require('../utils/systemSettings');
     const securitySettings = await getSecuritySettings();
 
     // Parse data rows

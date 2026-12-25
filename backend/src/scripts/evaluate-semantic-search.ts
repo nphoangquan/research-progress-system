@@ -7,8 +7,8 @@
  *   - File JSON qrels (xem prisma/eval/semantic-search-qrels.example.json)
  *
  * Chạy (từ thư mục backend):
- *   npm run eval-search -- ./prisma/eval/semantic-search-qrels.json
- *   npm run eval-search -- ./prisma/eval/semantic-search-qrels.json --verbose
+ *   yarn eval-search ./prisma/eval/semantic-search-qrels.json
+ *   yarn eval-search ./prisma/eval/semantic-search-qrels.json --verbose
  */
 
 import dotenv from 'dotenv';
@@ -140,11 +140,11 @@ async function main() {
       console.error(
         `Có file starter: ${starter}\n` +
           '  → Copy/rename thành semantic-search-qrels.json, hoặc chạy:\n' +
-          `  npm run eval-search -- ./prisma/eval/semantic-search-qrels.starter.json`,
+          `  yarn eval-search ./prisma/eval/semantic-search-qrels.starter.json`,
       );
     } else {
       console.error(
-        'Tạo file: npm run eval-starter-qrels  hoặc copy semantic-search-qrels.example.json → semantic-search-qrels.json',
+        'Tạo file: yarn eval-starter-qrels  hoặc copy semantic-search-qrels.example.json → semantic-search-qrels.json',
       );
     }
     process.exit(1);

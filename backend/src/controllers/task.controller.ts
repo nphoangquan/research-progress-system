@@ -259,7 +259,7 @@ export const getTasks = async (req: Request, res: Response) => {
 
     // Build filter conditions
     const buildFilters = (baseWhere: any) => {
-      let filters = { ...baseWhere };
+      const filters = { ...baseWhere };
 
       if (status) {
         filters.status = status;
@@ -323,11 +323,12 @@ export const getTasks = async (req: Request, res: Response) => {
             case 'this_week':
               filters.dueDate = { gte: today, lt: nextWeek };
               break;
-            case 'next_week':
+            case 'next_week': {
               const weekAfter = new Date(nextWeek);
               weekAfter.setDate(weekAfter.getDate() + 7);
               filters.dueDate = { gte: nextWeek, lt: weekAfter };
               break;
+            }
             case 'this_month':
               filters.dueDate = { gte: today, lt: nextMonth };
               break;

@@ -2,7 +2,6 @@ import { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import { uploadFile, deleteFile } from '../utils/cloudinary';
 import { cleanupLocalFile } from '../middleware/upload.middleware';
-import { getStorageSettings } from '../utils/systemSettings';
 import { isProjectClosed, PROJECT_CLOSED_ERROR } from '../utils/projectStatus';
 
 const prisma = new PrismaClient();
@@ -17,9 +16,6 @@ export const uploadMultipleAttachments = async (req: Request, res: Response) => 
         error: 'No files provided',
       });
     }
-
-    // Get storage settings for reference (validation already done by middleware)
-    const storageSettings = await getStorageSettings();
 
     // File validation and size check are handled by uploadMultiple middleware
     // No need to validate again here

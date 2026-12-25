@@ -3,47 +3,6 @@ import logger from './logger';
 
 const prisma = new PrismaClient();
 
-// Cache for system settings to avoid querying DB on every request
-interface SettingsCache {
-  [key: string]: {
-    value: any;
-    timestamp: number;
-  };
-}
-
-const cache: SettingsCache = {};
-const CACHE_TTL = 60000; // 1 minute cache
-
-/**
- * Get a system setting value from database with caching
- */
-async function getSetting(key: string, defaultValue: any = null): Promise<any> {
-  // Check cache first
-  const cached = cache[key];
-  if (cached && Date.now() - cached.timestamp < CACHE_TTL) {
-    return cached.value;
-  }
-
-  try {
-    const setting = await prisma.systemSetting.findUnique({
-      where: { key },
-    });
-
-    const value = setting ? setting.value : defaultValue;
-
-    // Update cache
-    cache[key] = {
-      value,
-      timestamp: Date.now(),
-    };
-
-    return value;
-  } catch (error) {
-    logger.error(`Error fetching system setting ${key}:`, error);
-    return defaultValue;
-  }
-}
-
 /**
  * Get all settings for a category
  * For email category, filters out sensitive SMTP credentials
@@ -81,17 +40,6 @@ async function getCategorySettings(category: string): Promise<Record<string, any
   } catch (error) {
     logger.error(`Error fetching category settings ${category}:`, error);
     return {};
-  }
-}
-
-/**
- * Invalidate cache for a specific key or all keys
- */
-export function invalidateCache(key?: string): void {
-  if (key) {
-    delete cache[key];
-  } else {
-    Object.keys(cache).forEach((k) => delete cache[k]);
   }
 }
 

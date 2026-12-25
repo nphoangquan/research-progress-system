@@ -70,7 +70,7 @@ export const getFilterPresets = async (req: Request, res: Response) => {
     const { entityType } = req.query;
     const currentUserId = req.user!.userId;
 
-    let whereClause: any = {
+    const whereClause: any = {
       OR: [{ userId: currentUserId }, { isPublic: true }],
     };
 
@@ -235,7 +235,7 @@ export const applyFilterPreset = async (req: Request, res: Response) => {
 
     // Apply filters based on entity type
     switch (entityType) {
-      case 'project':
+      case 'project': {
         const projectWhere = buildProjectFilters(filters, currentUserId, req.user!.role);
         const projects = await prisma.project.findMany({
           where: projectWhere,
@@ -260,8 +260,9 @@ export const applyFilterPreset = async (req: Request, res: Response) => {
         results = projects;
         totalCount = await prisma.project.count({ where: projectWhere });
         break;
+      }
 
-      case 'task':
+      case 'task': {
         const taskWhere = buildTaskFilters(filters, currentUserId, req.user!.role);
         const tasks = await prisma.task.findMany({
           where: taskWhere,
@@ -276,8 +277,9 @@ export const applyFilterPreset = async (req: Request, res: Response) => {
         results = tasks;
         totalCount = await prisma.task.count({ where: taskWhere });
         break;
+      }
 
-      case 'document':
+      case 'document': {
         const documentWhere = buildDocumentFilters(filters, currentUserId, req.user!.role);
         const documents = await prisma.document.findMany({
           where: documentWhere,
@@ -292,6 +294,7 @@ export const applyFilterPreset = async (req: Request, res: Response) => {
         results = documents;
         totalCount = await prisma.document.count({ where: documentWhere });
         break;
+      }
 
       default:
         return res.status(400).json({
@@ -325,7 +328,7 @@ export const applyFilterPreset = async (req: Request, res: Response) => {
 
 // Helper functions to build filters
 function buildProjectFilters(filters: any, userId: string, role: string) {
-  let whereClause: any = {};
+  const whereClause: any = {};
 
   // Role-based access
   if (role === 'STUDENT') {
@@ -384,7 +387,7 @@ function buildProjectFilters(filters: any, userId: string, role: string) {
 }
 
 function buildTaskFilters(filters: any, userId: string, role: string) {
-  let whereClause: any = {};
+  const whereClause: any = {};
 
   // Role-based access
   if (role === 'STUDENT') {
@@ -452,7 +455,7 @@ function buildTaskFilters(filters: any, userId: string, role: string) {
 }
 
 function buildDocumentFilters(filters: any, userId: string, role: string) {
-  let whereClause: any = {};
+  const whereClause: any = {};
 
   // Role-based access
   if (role === 'STUDENT') {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useParams, useSearchParams, useNavigate, Link } from 'react-router-dom';
 import api from '../../lib/axios';
-import { GraduationCap, CheckCircle, XCircle, Loader } from 'lucide-react';
+import { CheckCircle, XCircle, Loader } from 'lucide-react';
 import { getErrorMessage } from '../../utils/errorUtils';
 
 export default function VerifyEmail() {

@@ -1,6 +1,5 @@
 import { useMemo, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useAuth } from '../hooks/useAuth';
 import api from '../lib/axios';
 import { Activity, CheckSquare, FileText, MessageSquare, TrendingUp, Calendar } from 'lucide-react';
 
@@ -36,8 +35,6 @@ interface UserActivityData {
 }
 
 export default function UserActivity() {
-  const { getCurrentUser } = useAuth();
-
   // Must call hooks before any conditional returns
   const [timeRange, setTimeRange] = useState<'week' | 'month' | 'quarter' | 'year'>('month');
 

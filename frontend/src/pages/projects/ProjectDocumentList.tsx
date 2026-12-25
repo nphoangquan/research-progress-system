@@ -10,7 +10,6 @@ import api from '../../lib/axios';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/errorUtils';
 import {
-  Plus,
   Search,
   FileText,
   Download,
@@ -19,20 +18,9 @@ import {
   Trash2,
   Calendar,
   User,
-  AlertCircle,
-  Clock,
-  CheckCircle,
-  XCircle,
   Upload,
-  Filter,
   ArrowLeft,
 } from 'lucide-react';
-import {
-  useCategoryOptions,
-  useStatusOptions,
-  useFileTypeOptions,
-  useUploadDateOptions,
-} from '../../hooks/useDocumentFilters';
 
 interface Document {
   id: string;
@@ -58,32 +46,6 @@ interface Document {
     fullName: string;
     email: string;
   };
-}
-
-interface Project {
-  id: string;
-  title: string;
-  description: string;
-  lecturerId: string;
-  status: string;
-  startDate: string;
-  endDate: string | null;
-  progress: number;
-  createdAt: string;
-  updatedAt: string;
-  lecturer: {
-    id: string;
-    fullName: string;
-    email: string;
-  };
-  students: Array<{
-    studentId: string;
-    student: {
-      id: string;
-      fullName: string;
-      email: string;
-    };
-  }>;
 }
 
 export default function ProjectDocumentList() {
@@ -180,19 +142,6 @@ export default function ProjectDocumentList() {
       window.confirm(`Bạn có chắc chắn muốn xóa "${fileName}"? Hành động này không thể hoàn tác.`)
     ) {
       deleteDocumentMutation.mutate(documentId);
-    }
-  };
-
-  const getStatusIcon = (status: string) => {
-    switch (status) {
-      case 'PENDING':
-        return <Clock className="w-4 h-4 text-yellow-500" />;
-      case 'APPROVED':
-        return <CheckCircle className="w-4 h-4 text-green-500" />;
-      case 'REJECTED':
-        return <XCircle className="w-4 h-4 text-red-500" />;
-      default:
-        return <AlertCircle className="w-4 h-4 text-gray-500" />;
     }
   };
 

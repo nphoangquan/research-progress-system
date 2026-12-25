@@ -1,5 +1,5 @@
 import type { AccountSettingsTab } from '../hooks/useAccountSettings';
-import { User, Shield, Settings } from 'lucide-react';
+import { User, Shield } from 'lucide-react';
 
 interface SettingsSidebarProps {
   activeTab: AccountSettingsTab;

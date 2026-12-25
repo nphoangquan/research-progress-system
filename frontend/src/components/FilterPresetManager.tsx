@@ -1,19 +1,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../lib/axios';
-import {
-  Filter,
-  Save,
-  Trash2,
-  Edit3,
-  Play,
-  Plus,
-  X,
-  Star,
-  Users,
-  Calendar,
-  Search,
-} from 'lucide-react';
+import { Filter, Save, Trash2, Edit3, Play, Plus, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../utils/errorUtils';
 

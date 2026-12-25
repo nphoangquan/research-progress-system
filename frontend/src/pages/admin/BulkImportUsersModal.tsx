@@ -52,7 +52,7 @@ export default function BulkImportUsersModal({ isOpen, onClose }: BulkImportUser
       document.removeEventListener('keydown', handleEscape);
       document.removeEventListener('mousedown', handleClickOutside);
     };
-  }, [isOpen]);
+  });
 
   const handleClose = () => {
     setSelectedFile(null);

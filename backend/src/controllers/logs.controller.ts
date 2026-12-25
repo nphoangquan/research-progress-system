@@ -382,7 +382,7 @@ export const getSystemLogs = async (req: Request, res: Response) => {
     const lines = logContent.split('\n').filter((line) => line.trim());
 
     // Parse and filter logs
-    let parsedLogs: any[] = [];
+    const parsedLogs: any[] = [];
     for (let i = lines.length - 1; i >= 0 && parsedLogs.length < limitNum; i--) {
       try {
         const logLine = lines[i];

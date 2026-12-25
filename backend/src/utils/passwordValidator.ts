@@ -47,7 +47,7 @@ export async function validatePassword(password: string): Promise<PasswordValida
     // Check special characters requirement
     if (
       securitySettings.passwordRequireSpecialChars &&
-      !/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)
+      !/[!@#$%^&*()_+\-=[\]{};':"\\|,.<>/?]/.test(password)
     ) {
       errors.push('Mật khẩu phải chứa ít nhất một ký tự đặc biệt');
     }
