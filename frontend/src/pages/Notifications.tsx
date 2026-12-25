@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '../lib/axios';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../utils/errorUtils';
-import { Bell, Check, CheckCheck, Trash2, Clock, FileText, CheckSquare, FolderOpen, AlertCircle } from 'lucide-react';
+import { Bell, Check, CheckCheck, Trash2, Clock, FileText, CheckSquare, FolderOpen, AlertCircle, MessageSquare, Award } from 'lucide-react';
 import Pagination from '../components/ui/Pagination';
 import SelectDropdown from '../components/ui/SelectDropdown';
 import { useWebSocketEvents } from '../hooks/useWebSocketEvents';
@@ -12,7 +12,7 @@ import { useNotificationCount } from '../hooks/useNotificationCount';
 
 interface Notification {
   id: string;
-  type: 'TASK_ASSIGNED' | 'TASK_COMPLETED' | 'DOCUMENT_UPLOADED' | 'PROJECT_STATUS_CHANGED' | 'DEADLINE_APPROACHING';
+  type: 'TASK_ASSIGNED' | 'TASK_COMPLETED' | 'DOCUMENT_UPLOADED' | 'PROJECT_STATUS_CHANGED' | 'DEADLINE_APPROACHING' | 'COMMENT_ADDED' | 'TASK_GRADED' | 'TASK_GRADE_UPDATED';
   title: string;
   message: string;
   isRead: boolean;
@@ -30,6 +30,9 @@ const typeLabels: Record<Notification['type'], string> = {
   DOCUMENT_UPLOADED: 'Tài liệu mới',
   PROJECT_STATUS_CHANGED: 'Trạng thái dự án',
   DEADLINE_APPROACHING: 'Deadline sắp đến',
+  COMMENT_ADDED: 'Bình luận mới',
+  TASK_GRADED: 'Chấm điểm',
+  TASK_GRADE_UPDATED: 'Cập nhật điểm',
 };
 
 const typeIcons: Record<Notification['type'], React.ComponentType<{ className?: string }>> = {
@@ -38,6 +41,9 @@ const typeIcons: Record<Notification['type'], React.ComponentType<{ className?: 
   DOCUMENT_UPLOADED: FileText,
   PROJECT_STATUS_CHANGED: FolderOpen,
   DEADLINE_APPROACHING: AlertCircle,
+  COMMENT_ADDED: MessageSquare,
+  TASK_GRADED: Award,
+  TASK_GRADE_UPDATED: Award,
 };
 
 export default function Notifications() {
