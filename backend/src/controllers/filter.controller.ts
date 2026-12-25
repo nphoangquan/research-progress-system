@@ -441,6 +441,7 @@ function buildTaskFilters(filters: any, userId: string, role: string) {
     switch (filters.dueDate) {
       case 'overdue':
         whereClause.dueDate = { lt: today };
+        whereClause.NOT = { status: 'COMPLETED' };
         break;
       case 'today':
         whereClause.dueDate = { gte: today, lt: tomorrow };

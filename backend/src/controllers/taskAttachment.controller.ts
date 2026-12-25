@@ -3,6 +3,7 @@ import { PrismaClient } from '@prisma/client';
 import { uploadFile, deleteFile } from '../utils/cloudinary';
 import { cleanupLocalFile } from '../middleware/upload.middleware';
 import { getStorageSettings } from '../utils/systemSettings';
+import { isProjectClosed, PROJECT_CLOSED_ERROR } from '../utils/projectStatus';
 
 const prisma = new PrismaClient();
 
@@ -37,6 +38,7 @@ export const uploadMultipleAttachments = async (req: Request, res: Response) => 
         assigneeId: true,
         project: {
           select: {
+            status: true,
             lecturerId: true,
             students: {
               select: {
@@ -72,6 +74,11 @@ export const uploadMultipleAttachments = async (req: Request, res: Response) => 
       }
     }
     // ADMIN can access all tasks
+
+    if (isProjectClosed(task.project.status)) {
+      return res.status(409).json({ error: PROJECT_CLOSED_ERROR });
+    }
+
 
     const uploadedAttachments = [];
     const failedUploads = [];
@@ -187,6 +194,7 @@ export const uploadAttachment = async (req: Request, res: Response) => {
         assigneeId: true,
         project: {
           select: {
+            status: true,
             lecturerId: true,
             students: {
               select: {
@@ -222,6 +230,11 @@ export const uploadAttachment = async (req: Request, res: Response) => {
       }
     }
     // ADMIN can access all tasks
+
+    if (isProjectClosed(task.project.status)) {
+      return res.status(409).json({ error: PROJECT_CLOSED_ERROR });
+    }
+
 
     // Upload to Cloudinary
     const cloudinaryResult = await uploadFile(req.file);
@@ -376,10 +389,12 @@ export const deleteAttachment = async (req: Request, res: Response) => {
       include: {
         task: {
           select: {
+            status: true,
             projectId: true,
             assigneeId: true,
             project: {
               select: {
+                status: true,
                 lecturerId: true,
                 students: {
                   select: {
@@ -413,6 +428,14 @@ export const deleteAttachment = async (req: Request, res: Response) => {
         }
       }
       // ADMIN can delete any attachment
+    }
+
+    if (isProjectClosed(attachment.task.project.status)) {
+      return res.status(409).json({ error: PROJECT_CLOSED_ERROR });
+    }
+
+    if (currentUserRole === 'STUDENT' && attachment.task.status === 'COMPLETED') {
+      return res.status(409).json({ error: 'Nhiệm vụ đã được duyệt, không thể xóa tệp đã nộp' });
     }
 
     await prisma.taskAttachment.delete({

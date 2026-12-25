@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "../../hooks/useAuth";
 import api from "../../lib/axios";
+import { isOverdue } from "../../utils/taskUtils";
 import {
   ArrowLeft,
   AlertCircle,
@@ -217,11 +218,7 @@ export default function ProjectProgress() {
       }
 
       // Check if overdue
-      if (
-        task.dueDate &&
-        new Date(task.dueDate) < new Date() &&
-        task.status !== "COMPLETED"
-      ) {
+      if (isOverdue(task.dueDate, task.status)) {
         stats.overdue++;
       }
     });
@@ -449,7 +446,7 @@ export default function ProjectProgress() {
                           boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1)",
                         }}
                         labelFormatter={(value) =>
-                          new Date(value).toLocaleDateString("vi-VN", {
+                          new Date(String(value)).toLocaleDateString("vi-VN", {
                             year: "numeric",
                             month: "long",
                             day: "numeric",
@@ -872,7 +869,7 @@ export default function ProjectProgress() {
                               boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1)",
                             }}
                             labelFormatter={(value) =>
-                              new Date(value).toLocaleDateString("vi-VN", {
+                              new Date(String(value)).toLocaleDateString("vi-VN", {
                                 year: "numeric",
                                 month: "long",
                                 day: "numeric",

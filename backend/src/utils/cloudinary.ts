@@ -45,9 +45,9 @@ export const uploadFile = async (file: Express.Multer.File): Promise<CloudinaryR
 /**
  * Delete file from Cloudinary
  */
-export const deleteFile = async (publicId: string): Promise<void> => {
+export const deleteFile = async (publicId: string, resourceType = 'image'): Promise<void> => {
   try {
-    await cloudinary.uploader.destroy(publicId);
+    await cloudinary.uploader.destroy(publicId, { resource_type: resourceType });
   } catch (error) {
     console.error('Cloudinary delete error:', error);
     throw new Error('File deletion failed');

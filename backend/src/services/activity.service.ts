@@ -1,4 +1,4 @@
-import { PrismaClient, ActivityType } from '@prisma/client';
+import { Prisma, PrismaClient, ActivityType } from '@prisma/client';
 
 const prisma = new PrismaClient();
 
@@ -223,13 +223,18 @@ export class ActivityService {
   /**
    * Get top active users
    */
-  static async getTopActiveUsers(limit: number = 10, days: number = 30) {
+  static async getTopActiveUsers(
+    limit: number = 10,
+    days: number = 30,
+    where: Prisma.ActivityWhereInput = {}
+  ) {
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - days);
 
     const topUsers = await prisma.activity.groupBy({
       by: ['userId'],
       where: {
+        ...where,
         createdAt: {
           gte: startDate
         }
@@ -270,18 +275,12 @@ export class ActivityService {
   }
 
   /**
-   * Get recent activities across all users (for admin)
+   * Get recent activities matching `where`; the caller scopes it to what the user may see
    */
   static async getRecentActivities(
     limit: number = 20,
-    projectId?: string,
-    userId?: string
+    where: Prisma.ActivityWhereInput = {}
   ) {
-    const where: any = {};
-    
-    if (projectId) where.projectId = projectId;
-    if (userId) where.userId = userId;
-
     const activities = await prisma.activity.findMany({
       where,
       include: {

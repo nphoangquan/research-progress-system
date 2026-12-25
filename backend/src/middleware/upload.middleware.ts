@@ -28,6 +28,9 @@ const storage = multer.diskStorage({
  */
 const createFileFilter = (allowedTypes: string[]) => {
   return (req: any, file: Express.Multer.File, cb: any) => {
+    // multer reads names as latin1, which garbles Vietnamese ones sent as UTF-8
+    file.originalname = Buffer.from(file.originalname, 'latin1').toString('utf8');
+
     // Check file type
     if (allowedTypes.includes(file.mimetype)) {
       cb(null, true);
@@ -318,6 +321,12 @@ export const handleUploadError = async (error: any, req: any, res: any, next: an
   }
 
   next(error);
+};
+
+// Remove multer's temp files once the response is done, whichever way the request ended
+export const cleanupFilesAfterResponse = (req: any, res: any, next: any) => {
+  res.on('close', () => req.files?.forEach((file: Express.Multer.File) => cleanupLocalFile(file.path)));
+  next();
 };
 
 // Cleanup function to delete local file after upload

@@ -2,12 +2,16 @@ import { Server as SocketIOServer, Socket } from 'socket.io';
 import { Server as HTTPServer } from 'http';
 import jwt from 'jsonwebtoken';
 import { PrismaClient } from '@prisma/client';
+import { findLiveSessions } from './session.service';
 
 const prisma = new PrismaClient();
+
+const SESSION_CHECK_MS = 15 * 1000;
 
 interface AuthenticatedSocket extends Socket {
   userId?: string;
   userRole?: string;
+  token?: string;
 }
 
 export class WebSocketService {
@@ -26,6 +30,7 @@ export class WebSocketService {
 
     this.setupMiddleware();
     this.setupEventHandlers();
+    setInterval(() => this.dropStaleSockets(), SESSION_CHECK_MS);
   }
 
   private setupMiddleware() {
@@ -38,18 +43,15 @@ export class WebSocketService {
           return next(new Error('Authentication error: No token provided'));
         }
 
-        const decoded = jwt.verify(token, process.env.JWT_SECRET!) as any;
-        
-        // Verify user exists in database
-        const user = await prisma.user.findUnique({
-          where: { id: decoded.userId },
-          select: { id: true, role: true, fullName: true }
-        });
+        jwt.verify(token, process.env.JWT_SECRET!);
 
+        // Same rule as the HTTP API: a signed token is not enough, its session must be live
+        const user = (await findLiveSessions([token])).get(token);
         if (!user) {
-          return next(new Error('Authentication error: User not found'));
+          return next(new Error('Authentication error: Session expired'));
         }
 
+        socket.token = token;
         socket.userId = user.id;
         socket.userRole = user.role;
         
@@ -58,6 +60,21 @@ export class WebSocketService {
         next(new Error('Authentication error: Invalid token'));
       }
     });
+  }
+
+  // Close connections whose session ended (logout, timeout, deactivation...) or whose role changed.
+  // Closing the transport makes clients reconnect, so a still valid user re-enters with the right rooms.
+  private async dropStaleSockets() {
+    try {
+      const sockets = [...this.io.sockets.sockets.values()] as AuthenticatedSocket[];
+      if (sockets.length === 0) return;
+      const live = await findLiveSessions([...new Set(sockets.map((socket) => socket.token!))]);
+      for (const socket of sockets) {
+        if (live.get(socket.token!)?.role !== socket.userRole) socket.conn.close();
+      }
+    } catch (error) {
+      console.error('Error checking socket sessions:', error);
+    }
   }
 
   private setupEventHandlers() {
@@ -94,9 +111,14 @@ export class WebSocketService {
       });
 
       // Handle joining specific project room
-      socket.on('join-project', (projectId: string) => {
-        socket.join(`project:${projectId}`);
-        console.log(`User ${socket.userId} joined project room: ${projectId}`);
+      socket.on('join-project', async (projectId: string) => {
+        try {
+          if (typeof projectId !== 'string' || !(await this.canAccessProject(socket, projectId))) return;
+          socket.join(`project:${projectId}`);
+          console.log(`User ${socket.userId} joined project room: ${projectId}`);
+        } catch (error) {
+          console.error('Error joining project room:', error);
+        }
       });
 
       // Handle leaving specific project room
@@ -105,6 +127,21 @@ export class WebSocketService {
         console.log(`User ${socket.userId} left project room: ${projectId}`);
       });
     });
+  }
+
+  private async canAccessProject(socket: AuthenticatedSocket, projectId: string): Promise<boolean> {
+    if (socket.userRole === 'ADMIN') return true;
+    const project = await prisma.project.findFirst({
+      where: {
+        id: projectId,
+        OR: [
+          { lecturerId: socket.userId! },
+          { students: { some: { studentId: socket.userId! } } }
+        ]
+      },
+      select: { id: true }
+    });
+    return project !== null;
   }
 
   private async joinProjectRooms(socket: AuthenticatedSocket) {
@@ -141,6 +178,14 @@ export class WebSocketService {
     } catch (error) {
       console.error('Error joining project rooms:', error);
     }
+  }
+
+  // Move open connections when membership changes, so removed users stop receiving events at once
+  public updateProjectRoom(projectId: string, joinedIds: string[], removedIds: string[]) {
+    const userRooms = (ids: string[]) => ids.map((id) => `user:${id}`);
+    // in([]) would address every socket
+    if (removedIds.length > 0) this.io.in(userRooms(removedIds)).socketsLeave(`project:${projectId}`);
+    if (joinedIds.length > 0) this.io.in(userRooms(joinedIds)).socketsJoin(`project:${projectId}`);
   }
 
   // Task Events

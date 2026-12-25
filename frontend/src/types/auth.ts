@@ -19,12 +19,11 @@ export interface RegisterRequest {
   email: string;
   password: string;
   fullName: string;
-  role?: 'ADMIN' | 'LECTURER' | 'STUDENT';
   studentId?: string;
 }
 
 export interface AuthResponse {
   message: string;
   user: User;
-  token: string;
+  token?: string; // missing after sign-up when the email must be verified first
 }

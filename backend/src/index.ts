@@ -62,6 +62,10 @@ const server = createServer(app);
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST ?? '0.0.0.0';
 
+// How many of our own proxies sit in front (nginx = 1); req.ip then skips exactly those.
+// Too high and clients can fake their IP; too low and every user shares the proxy's.
+app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS) || 0);
+
 // Initialize WebSocket service
 const wsService = new WebSocketService(server);
 

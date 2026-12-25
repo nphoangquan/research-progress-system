@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import { wsService } from '../index';
 import ActivityService from '../services/activity.service';
+import { createNotificationsForUsers } from '../services/notification.service';
 
 const prisma = new PrismaClient();
 
@@ -98,13 +99,6 @@ export const addComment = async (req: Request, res: Response) => {
     const currentUserId = req.user!.userId;
     const currentUserRole = req.user!.role;
 
-    // Input length validation
-    if (content && content.length > 1000) {
-      return res.status(400).json({ 
-        error: 'Comment must be 1000 characters or less' 
-      });
-    }
-
     if (!content || content.trim().length === 0) {
       return res.status(400).json({ 
         error: 'Comment content is required' 
@@ -175,25 +169,20 @@ export const addComment = async (req: Request, res: Response) => {
       }
     });
 
-    // Create notification for task assignee (if different from commenter)
-    if (task.assigneeId !== currentUserId) {
-      // Get commenter's name
-      const commenter = await prisma.user.findUnique({
-        where: { id: currentUserId },
-        select: { fullName: true }
-      });
-
-      await prisma.notification.create({
-        data: {
-          userId: task.assigneeId,
-          projectId: task.projectId,
-          type: 'COMMENT_ADDED',
-          title: 'New Comment',
-          message: `${commenter?.fullName || 'Someone'} commented on a task`,
-          isRead: false
-        }
-      });
-    }
+    // Tell the assignee, the lecturer and the members who already joined the discussion
+    const earlierAuthors = await prisma.comment.findMany({
+      where: { taskId, author: { projectStudents: { some: { projectId: task.projectId } } } },
+      select: { authorId: true },
+      distinct: ['authorId']
+    });
+    const recipients = new Set([task.assigneeId, task.project.lecturerId, ...earlierAuthors.map((c) => c.authorId)]);
+    recipients.delete(currentUserId);
+    await createNotificationsForUsers([...recipients], {
+      projectId: task.projectId,
+      type: 'COMMENT_ADDED',
+      title: 'Bình luận mới',
+      message: `${comment.author.fullName} đã bình luận trong task "${task.title}"`,
+    });
 
     // Emit WebSocket event for comment addition
     wsService.emitCommentAdded(comment, taskId, task.projectId);
@@ -233,13 +222,6 @@ export const updateComment = async (req: Request, res: Response) => {
     const { content } = req.body;
     const currentUserId = req.user!.userId;
     const currentUserRole = req.user!.role;
-
-    // Input length validation
-    if (content && content.length > 1000) {
-      return res.status(400).json({ 
-        error: 'Comment must be 1000 characters or less' 
-      });
-    }
 
     if (!content || content.trim().length === 0) {
       return res.status(400).json({ 

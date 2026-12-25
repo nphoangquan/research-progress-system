@@ -8,7 +8,7 @@ import {
   updateIndexStatus,
   getDocumentStats
 } from '../controllers/document.controller';
-import { verifyToken } from '../middleware/auth.middleware';
+import { verifyToken, requireAdmin, requireLecturer } from '../middleware/auth.middleware';
 import { upload, handleUploadError } from '../middleware/upload.middleware';
 import { validate, documentSchemas } from '../middleware/validation.middleware';
 
@@ -21,8 +21,8 @@ router.post('/upload', upload.single('file'), handleUploadError, uploadDocument)
 router.get('/', getDocuments);
 router.get('/stats', getDocumentStats);
 router.get('/:id', getDocumentById);
-router.put('/:id', validate(documentSchemas.update), updateDocument);
-router.delete('/:id', deleteDocument);
-router.put('/:id/index-status', updateIndexStatus);
+router.put('/:id', requireLecturer, validate(documentSchemas.update), updateDocument);
+router.delete('/:id', requireLecturer, deleteDocument);
+router.put('/:id/index-status', requireAdmin, updateIndexStatus);
 
 export default router;

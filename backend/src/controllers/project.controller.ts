@@ -1,10 +1,20 @@
 import { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
+import { wsService } from '../index';
 import { createNotificationsForUsers } from '../services/notification.service';
 import embeddingService from '../services/embedding.service';
 import logger from '../utils/logger';
+import { PROJECT_STATUS_LABELS } from '../utils/projectStatus';
 
 const prisma = new PrismaClient();
+
+const notifyAddedToProject = (userIds: string[], project: { id: string; title: string }) =>
+  createNotificationsForUsers(userIds, {
+    projectId: project.id,
+    type: 'PROJECT_STATUS_CHANGED',
+    title: 'Bạn được thêm vào dự án',
+    message: `Bạn đã được thêm vào dự án "${project.title}"`,
+  });
 
 /**
  * Create a new project
@@ -174,6 +184,12 @@ export const createProject = async (req: Request, res: Response) => {
       });
     });
 
+    if (project) {
+      const memberIds = [lecturerId, ...studentIds];
+      wsService.updateProjectRoom(project.id, memberIds, []);
+      await notifyAddedToProject(memberIds.filter((userId) => userId !== currentUserId), project);
+    }
+
     // Generate and update embedding asynchronously
     if (project) {
       (async () => {
@@ -239,9 +255,9 @@ export const getProjects = async (req: Request, res: Response) => {
       whereClause.status = { not: 'ARCHIVED' };
     }
 
-    // Filter by lecturer if provided
-    if (lecturer && typeof lecturer === 'string') {
-      whereClause.lecturerId = lecturer;
+    // Filter by one or more lecturers; a lecturer only ever sees their own projects
+    if (lecturer && currentUserRole !== 'LECTURER') {
+      whereClause.lecturerId = { in: ([] as string[]).concat(lecturer as string | string[]) };
     }
 
     // Filter by progress range if provided
@@ -477,7 +493,7 @@ export const getProjectById = async (req: Request, res: Response) => {
 export const updateProject = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { title, description, status, progress, endDate } = req.body;
+    const { title, description, status, progress, studentIds, lecturerId, startDate, endDate } = req.body;
     const currentUserId = req.user!.userId;
     const currentUserRole = req.user!.role;
 
@@ -492,7 +508,8 @@ export const updateProject = async (req: Request, res: Response) => {
         startDate: true,
         students: {
           select: {
-            studentId: true
+            studentId: true,
+            role: true
           }
         }
       }
@@ -522,6 +539,56 @@ export const updateProject = async (req: Request, res: Response) => {
       });
     }
 
+    // Work out who joins and who leaves
+    const currentIds = existingProject.students.map((ps) => ps.studentId);
+    const nextIds: string[] = studentIds ? [...new Set<string>(studentIds)] : currentIds;
+    const joining = nextIds.filter((studentId) => !currentIds.includes(studentId));
+    const leaving = currentIds.filter((studentId) => !nextIds.includes(studentId));
+    const newLecturerId: string | null =
+      lecturerId && lecturerId !== existingProject.lecturerId ? lecturerId : null;
+
+    if (joining.length > 0) {
+      const validStudents = await prisma.user.count({ where: { id: { in: joining }, role: 'STUDENT' } });
+      if (validStudents !== joining.length) {
+        return res.status(400).json({ 
+          error: 'One or more student IDs are invalid or users are not students' 
+        });
+      }
+    }
+
+    if (newLecturerId) {
+      const lecturer = await prisma.user.findUnique({ where: { id: newLecturerId }, select: { role: true } });
+      if (lecturer?.role !== 'LECTURER') {
+        return res.status(400).json({ 
+          error: 'Invalid lecturer ID or user is not a lecturer' 
+        });
+      }
+    }
+
+    // Nobody leaves while still holding open tasks they could no longer reach
+    const removedIds = newLecturerId ? [...leaving, existingProject.lecturerId] : leaving;
+    if (removedIds.length > 0) {
+      const openTask = await prisma.task.findFirst({
+        where: { projectId: id, assigneeId: { in: removedIds }, status: { not: 'COMPLETED' } },
+        select: { title: true, assignee: { select: { fullName: true } } }
+      });
+      if (openTask) {
+        return res.status(409).json({ 
+          error: `${openTask.assignee.fullName} còn nhiệm vụ chưa hoàn thành ("${openTask.title}"). Hãy giao lại trước khi gỡ khỏi dự án` 
+        });
+      }
+    }
+
+    // Finished means every task is finished
+    if (status === 'COMPLETED' && existingProject.status !== 'COMPLETED') {
+      const openTasks = await prisma.task.count({ where: { projectId: id, status: { not: 'COMPLETED' } } });
+      if (openTasks > 0) {
+        return res.status(409).json({ 
+          error: `Dự án còn ${openTasks} nhiệm vụ chưa hoàn thành. Hãy duyệt hoặc xóa chúng trước khi đóng dự án` 
+        });
+      }
+    }
+
     // Prepare update data
     const updateData: any = {};
     if (title) updateData.title = title;
@@ -529,6 +596,27 @@ export const updateProject = async (req: Request, res: Response) => {
     if (status) updateData.status = status;
     if (progress !== undefined) updateData.progress = Math.max(0, Math.min(100, progress));
     
+    if (newLecturerId) updateData.lecturerId = newLecturerId;
+
+    if (joining.length > 0 || leaving.length > 0) {
+      // The current lead stays lead; if they leave, the first remaining student takes over
+      const lead = existingProject.students.find((ps) => ps.role === 'LEAD' && nextIds.includes(ps.studentId))?.studentId ?? nextIds[0];
+      updateData.students = {
+        deleteMany: { studentId: { in: leaving } },
+        updateMany: { where: { studentId: lead }, data: { role: 'LEAD' } },
+        create: joining.map((studentId) => ({ studentId, role: studentId === lead ? 'LEAD' : 'MEMBER' }))
+      };
+    }
+
+    const start = startDate ? new Date(startDate) : existingProject.startDate;
+    if (isNaN(start.getTime())) {
+      return res.status(400).json({
+        error: 'Invalid start date format'
+      });
+    }
+    if (startDate) updateData.startDate = start;
+    if (endDate === '') updateData.endDate = null;
+
     // Date validation for endDate
     if (endDate) {
       const end = new Date(endDate);
@@ -539,7 +627,7 @@ export const updateProject = async (req: Request, res: Response) => {
       }
       
       // Check if end date is after start date
-      if (existingProject.startDate && end <= existingProject.startDate) {
+      if (end <= start) {
         return res.status(400).json({
           error: 'End date must be after start date'
         });
@@ -580,6 +668,13 @@ export const updateProject = async (req: Request, res: Response) => {
       }
     });
 
+    wsService.updateProjectRoom(id, newLecturerId ? [...joining, newLecturerId] : joining, removedIds);
+
+    await notifyAddedToProject(
+      [...joining, newLecturerId].filter((userId): userId is string => !!userId && userId !== currentUserId),
+      updatedProject
+    );
+
     // Create notifications if project status changed
     if (status && status !== existingProject.status) {
       const userIdsToNotify: string[] = [];
@@ -619,7 +714,7 @@ export const updateProject = async (req: Request, res: Response) => {
           projectId: id,
           type: 'PROJECT_STATUS_CHANGED',
           title: 'Trạng thái dự án đã thay đổi',
-          message: `${updater?.fullName || 'Ai đó'} đã thay đổi trạng thái dự án "${existingProject.title}" thành ${status}`,
+          message: `${updater?.fullName || 'Ai đó'} đã thay đổi trạng thái dự án "${existingProject.title}" thành "${PROJECT_STATUS_LABELS[updatedProject.status]}"`,
         });
       }
     }

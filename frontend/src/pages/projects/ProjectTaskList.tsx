@@ -13,6 +13,8 @@ import api from "../../lib/axios";
 import type { Label } from "../../types/label";
 import toast from "react-hot-toast";
 import { getErrorMessage } from '../../utils/errorUtils';
+import { sanitizeHTML } from '../../utils/sanitize';
+import { isOverdue } from '../../utils/taskUtils';
 import {
   Plus,
   Search,
@@ -213,11 +215,6 @@ export default function ProjectTaskList() {
       day: "numeric",
       year: "numeric",
     });
-  };
-
-  const isOverdue = (dueDate: string | null, status: string) => {
-    if (!dueDate || status === "COMPLETED") return false;
-    return new Date(dueDate) < new Date();
   };
 
   const canViewGrades = user?.role === "ADMIN" || user?.role === "LECTURER";
@@ -459,7 +456,7 @@ export default function ProjectTaskList() {
                         <div className="text-gray-600 text-sm mb-3 line-clamp-2 prose prose-sm max-w-none" title={task.description || ''}>
                           <div
                             dangerouslySetInnerHTML={{
-                              __html: task.description,
+                              __html: sanitizeHTML(task.description),
                             }}
                           />
                         </div>

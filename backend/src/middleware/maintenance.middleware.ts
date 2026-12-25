@@ -19,7 +19,7 @@ export const checkMaintenanceMode = async (
       return next();
     }
     
-    if ((req.path === '/api/auth/login' || req.path === '/api/auth/register') && req.method === 'POST') {
+    if (['/api/auth/login', '/api/auth/register', '/api/auth/logout'].includes(req.path) && req.method === 'POST') {
       return next();
     }
 
@@ -28,7 +28,7 @@ export const checkMaintenanceMode = async (
       return next();
     }
 
-    // Check if user is admin (decode JWT manually since verifyToken runs after this)
+    // Check if user is admin (verify JWT manually since verifyToken runs after this)
     let userRole: string | undefined = req.user?.role;
     if (!userRole) {
       try {
@@ -36,14 +36,14 @@ export const checkMaintenanceMode = async (
         if (authHeader) {
           const token = authHeader.split(' ')[1];
           if (token) {
-            const decoded = jwt.decode(token) as { role?: string } | null;
+            const decoded = jwt.verify(token, process.env.JWT_SECRET!) as { role?: string } | null;
             if (decoded?.role) {
               userRole = decoded.role;
             }
           }
         }
       } catch (error) {
-        // Ignore decode errors
+        // Invalid token: treat as non-admin
       }
     }
     
@@ -53,12 +53,7 @@ export const checkMaintenanceMode = async (
     }
 
     // Check IP whitelist
-    let clientIP = req.ip || req.socket.remoteAddress || '';
-    const forwardedFor = req.headers['x-forwarded-for'];
-    if (forwardedFor) {
-      const ips = Array.isArray(forwardedFor) ? forwardedFor[0] : forwardedFor.toString();
-      clientIP = ips.split(',')[0].trim();
-    }
+    const clientIP = req.ip || '';
 
     if (maintenance.allowedIPs?.length > 0 && clientIP) {
       const isWhitelisted = maintenance.allowedIPs.some((allowedIP) => {

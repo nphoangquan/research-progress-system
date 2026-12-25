@@ -110,7 +110,7 @@ export default function TaskForm() {
   const { data: projects } = useQuery({
     queryKey: ['projects'],
     queryFn: async () => {
-      const response = await api.get('/projects');
+      const response = await api.get('/projects?limit=1000');
       return response.data.projects;
     },
     enabled: !isEditing,

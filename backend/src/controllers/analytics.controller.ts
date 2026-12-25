@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import ActivityService from '../services/activity.service';
 
 const prisma = new PrismaClient();
@@ -140,9 +140,10 @@ export const getAnalytics = async (req: Request, res: Response) => {
       return acc;
     }, {});
 
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()); // a task is on time all through its due day
     const overdueTasks = tasks.filter(task => {
       if (!task.dueDate) return false;
-      return new Date(task.dueDate) < now && task.status !== 'COMPLETED';
+      return new Date(task.dueDate) < startOfToday && task.status !== 'COMPLETED';
     }).length;
 
     const completedTasks = tasks.filter(task => task.status === 'COMPLETED').length;
@@ -415,7 +416,7 @@ export const getDetailedAnalytics = async (req: Request, res: Response) => {
       taskCount: project.tasks.length,
       completedTasks: project.tasks.filter(t => t.status === 'COMPLETED').length,
       overdueTasks: project.tasks.filter(t => 
-        t.dueDate && new Date(t.dueDate) < new Date() && t.status !== 'COMPLETED'
+        t.dueDate && new Date(t.dueDate) < new Date(new Date().setHours(0, 0, 0, 0)) && t.status !== 'COMPLETED'
       ).length,
       documentCount: project.documents.length,
       totalDocumentSize: project.documents.reduce((sum, doc) => sum + doc.fileSize, 0),
@@ -512,14 +513,29 @@ export const getUserActivity = async (req: Request, res: Response) => {
         startDate = new Date(now.getFullYear(), now.getMonth() - 1, now.getDate());
     }
 
+    // Admins see everything; others see their own activity and that of their projects
+    let visibleActivities: Prisma.ActivityWhereInput = {};
+    if (currentUserRole !== 'ADMIN') {
+      visibleActivities = {
+        OR: [
+          { userId: currentUserId },
+          {
+            project: currentUserRole === 'LECTURER'
+              ? { lecturerId: currentUserId }
+              : { students: { some: { studentId: currentUserId } } }
+          }
+        ]
+      };
+    }
+
     // Get recent activities
-    const recentActivities = await ActivityService.getRecentActivities(20);
+    const recentActivities = await ActivityService.getRecentActivities(20, visibleActivities);
 
     // Get user stats
     const userStats = await ActivityService.getUserActivityStats(currentUserId, startDate, now);
 
     // Get top active users
-    const topActiveUsers = await ActivityService.getTopActiveUsers(10, 30);
+    const topActiveUsers = await ActivityService.getTopActiveUsers(10, 30, visibleActivities);
 
     // Get activity by day data
     const activityByDay = await ActivityService.getUserActivityStats(currentUserId, startDate, now);

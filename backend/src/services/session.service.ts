@@ -120,6 +120,25 @@ export async function verifySession(token: string): Promise<{ valid: boolean; us
 }
 
 /**
+ * Users behind the given tokens whose session is still live, keyed by token.
+ * Read-only: unlike verifySession it does not count as activity.
+ */
+export async function findLiveSessions(tokens: string[]): Promise<Map<string, { id: string; role: string }>> {
+  const { sessionTimeout } = await getSecuritySettings();
+  const now = Date.now();
+  const sessions = await prisma.session.findMany({
+    where: {
+      token: { in: tokens },
+      expiresAt: { gt: new Date(now) },
+      lastActivityAt: { gte: new Date(now - Math.max(1, sessionTimeout) * 60 * 1000) },
+      user: { isActive: true },
+    },
+    select: { token: true, user: { select: { id: true, role: true } } },
+  });
+  return new Map(sessions.map((session) => [session.token, session.user]));
+}
+
+/**
  * Delete session by token
  */
 export async function deleteSession(token: string): Promise<void> {

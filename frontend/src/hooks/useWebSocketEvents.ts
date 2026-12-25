@@ -45,10 +45,11 @@ export const useWebSocketEvents = ({
       // Invalidate queries to refresh data
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['projects'] });
+      queryClient.invalidateQueries({ queryKey: ['project'] });
       queryClient.invalidateQueries({ queryKey: ['task'] });
       
       // Show notification
-      toast.success('New task created!', {
+      toast.success('Có nhiệm vụ mới', {
         duration: 3000,
       });
     };
@@ -61,10 +62,11 @@ export const useWebSocketEvents = ({
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['task'] });
       queryClient.invalidateQueries({ queryKey: ['projects'] });
+      queryClient.invalidateQueries({ queryKey: ['project'] });
       
       // Show notification for significant changes
       if (data.changes?.title || data.changes?.assigneeId) {
-        toast.success('Task updated!', {
+        toast.success('Nhiệm vụ đã được cập nhật', {
           duration: 3000,
         });
       }
@@ -78,9 +80,10 @@ export const useWebSocketEvents = ({
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['task'] });
       queryClient.invalidateQueries({ queryKey: ['projects'] });
+      queryClient.invalidateQueries({ queryKey: ['project'] });
       
       // Show notification
-      toast.success(`Task status changed to ${data.newStatus}`, {
+      toast.success('Trạng thái nhiệm vụ đã thay đổi', {
         duration: 3000,
       });
     };
@@ -93,9 +96,10 @@ export const useWebSocketEvents = ({
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['task'] });
       queryClient.invalidateQueries({ queryKey: ['projects'] });
+      queryClient.invalidateQueries({ queryKey: ['project'] });
       
       // Show notification
-      toast.success('Task deleted!', {
+      toast.success('Một nhiệm vụ đã bị xóa', {
         duration: 3000,
       });
     };
@@ -124,12 +128,7 @@ export const useWebSocketEvents = ({
       console.log('Comment added:', data);
       
       // Invalidate queries
-      queryClient.invalidateQueries({ queryKey: ['comments'] });
-      
-      // Show notification
-      toast.success('New comment added!', {
-        duration: 3000,
-      });
+      queryClient.invalidateQueries({ queryKey: ['task-comments'] });
     };
 
     // Comment updated
@@ -137,7 +136,7 @@ export const useWebSocketEvents = ({
       console.log('Comment updated:', data);
       
       // Invalidate queries
-      queryClient.invalidateQueries({ queryKey: ['comments'] });
+      queryClient.invalidateQueries({ queryKey: ['task-comments'] });
     };
 
     // Comment deleted
@@ -145,12 +144,7 @@ export const useWebSocketEvents = ({
       console.log('Comment deleted:', data);
       
       // Invalidate queries
-      queryClient.invalidateQueries({ queryKey: ['comments'] });
-      
-      // Show notification
-      toast.success('Comment deleted!', {
-        duration: 3000,
-      });
+      queryClient.invalidateQueries({ queryKey: ['task-comments'] });
     };
 
     // Register event listeners

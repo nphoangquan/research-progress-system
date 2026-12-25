@@ -9,6 +9,7 @@ import TaskInfoSidebar from "../../components/features/TaskInfoSidebar";
 import TaskSubmissionModal from "../../components/features/TaskSubmissionModal";
 import TaskAttachmentUploadModal from "../../components/features/TaskAttachmentUploadModal";
 import TaskGradeSummary from "../../components/features/TaskGradeSummary";
+import TaskReviewActions from "../../components/features/TaskReviewActions";
 import TaskGradeModal from "../../components/features/TaskGradeModal";
 import {
   getStatusColor,
@@ -22,6 +23,7 @@ import type { Label } from "../../types/label";
 import type { TaskGrade } from "../../types/task";
 import toast from "react-hot-toast";
 import { getErrorMessage } from '../../utils/errorUtils';
+import { sanitizeHTML } from '../../utils/sanitize';
 import { 
   ArrowLeft, 
   Edit, 
@@ -56,6 +58,7 @@ interface TaskData {
     id: string;
     title: string;
     lecturerId?: string;
+    status?: string;
   };
   labels?: Label[];
   createdAt: string;
@@ -389,7 +392,11 @@ export default function ProjectTaskDetail() {
                       Chỉnh sửa
                       </button>
                       <button
-                        onClick={() => deleteTaskMutation.mutate()}
+                        onClick={() => {
+                          if (window.confirm(`Bạn có chắc chắn muốn xóa "${task.title}"? Hành động này không thể hoàn tác.`)) {
+                            deleteTaskMutation.mutate();
+                          }
+                        }}
                         disabled={deleteTaskMutation.isPending}
                         className="btn-danger"
                       >
@@ -413,6 +420,13 @@ export default function ProjectTaskDetail() {
               onManage={() => setShowGradeModal(true)}
               formatDateTime={formatDateTime}
             />
+
+            {canManageGrade && !isEditing && task.status === "REVIEW" && (
+              <TaskReviewActions
+                disabled={updateTaskMutation.isPending}
+                onReview={(status) => updateTaskMutation.mutate({ status })}
+              />
+            )}
 
             {/* Task Details */}
             <div className="card">
@@ -461,7 +475,7 @@ export default function ProjectTaskDetail() {
             </div>
 
             {/* Submission History */}
-            {task.submissionContent && (
+            {task.submittedAt && (
               <div className="card">
                 <div className="card-header">
                   <h2 className="text-xl font-semibold text-gray-900 flex items-center">
@@ -510,9 +524,12 @@ export default function ProjectTaskDetail() {
                         <div 
                           className="text-sm text-gray-700 prose prose-sm max-w-none"
                           dangerouslySetInnerHTML={{ 
-                          __html:
-                            task.submissionContent.substring(0, 300) +
-                            (task.submissionContent.length > 300 ? "..." : ""),
+                          __html: sanitizeHTML(
+                            task.submissionContent
+                              ? task.submissionContent.substring(0, 300) +
+                                (task.submissionContent.length > 300 ? "..." : "")
+                              : "Chỉ nộp tệp, không có nội dung."
+                          ),
                           }}
                         />
                       </div>
@@ -531,6 +548,8 @@ export default function ProjectTaskDetail() {
             onUploadClick={() => setShowUploadModal(true)}
             onDownload={handleDownloadFile}
             onDelete={handleDeleteAttachment}
+            taskStatus={task.status}
+              projectStatus={task.project?.status}
             taskSubmission={{
                         content: task.submissionContent,
                         submittedAt: task.submittedAt,
@@ -562,9 +581,10 @@ export default function ProjectTaskDetail() {
 
         {/* Submission Details Modal */}
       <TaskSubmissionModal
-        isOpen={showSubmissionModal && !!task.submissionContent}
+        isOpen={showSubmissionModal && !!task.submittedAt}
         onClose={() => setShowSubmissionModal(false)}
         submissionContent={task.submissionContent || ""}
+        isApproved={task.status === "COMPLETED"}
         submittedByUser={task.submittedByUser}
         submittedAt={task.submittedAt}
         attachments={attachments}

@@ -44,18 +44,19 @@ router.patch('/:id/read', markAsRead);
 router.patch('/read-all', markAllAsRead);
 
 /**
+ * @route   DELETE /api/notifications/read
+ * @desc    Delete all read notifications
+ * @access  Private
+ * Must stay above '/:id', which would match 'read' as an id
+ */
+router.delete('/read', deleteAllRead);
+
+/**
  * @route   DELETE /api/notifications/:id
  * @desc    Delete notification
  * @access  Private
  */
 router.delete('/:id', deleteNotification);
-
-/**
- * @route   DELETE /api/notifications/read
- * @desc    Delete all read notifications
- * @access  Private
- */
-router.delete('/read', deleteAllRead);
 
 export default router;
 

@@ -571,6 +571,7 @@ export const getDocumentById = async (req: Request, res: Response) => {
             id: true,
             title: true,
             lecturerId: true,
+            isSystemProject: true,
             students: {
               select: {
                 studentId: true
@@ -594,8 +595,8 @@ export const getDocumentById = async (req: Request, res: Response) => {
       });
     }
 
-    // Check permissions
-    if (userRole === 'STUDENT') {
+    // Check permissions (everyone can read the public library)
+    if (userRole === 'STUDENT' && !document.project.isSystemProject) {
       const isStudentInProject = document.project.students.some(
         (ps: any) => ps.studentId === userId
       );
@@ -606,7 +607,7 @@ export const getDocumentById = async (req: Request, res: Response) => {
       }
     }
 
-    if (userRole === 'LECTURER' && document.project.lecturerId !== userId) {
+    if (userRole === 'LECTURER' && !document.project.isSystemProject && document.project.lecturerId !== userId) {
       return res.status(403).json({ 
         error: 'Access denied to this document' 
       });
@@ -705,6 +706,15 @@ export const updateDocument = async (req: Request, res: Response) => {
         }
       }
     });
+
+    if (status !== undefined && status !== existingDocument.status && status !== 'PENDING' && existingDocument.uploadedBy !== userId) {
+      await createNotificationsForUsers([existingDocument.uploadedBy], {
+        projectId: existingDocument.project.id,
+        type: 'DOCUMENT_UPLOADED',
+        title: status === 'APPROVED' ? 'Tài liệu đã được duyệt' : 'Tài liệu bị từ chối',
+        message: `Tài liệu "${existingDocument.fileName}" ${status === 'APPROVED' ? 'đã được duyệt' : 'bị từ chối'}`,
+      });
+    }
 
     // Regenerate embedding if description changed
     if (description !== undefined) {

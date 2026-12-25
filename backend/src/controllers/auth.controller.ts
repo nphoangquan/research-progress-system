@@ -15,6 +15,32 @@ import { isAccountLocked, recordFailedAttempt, recordSuccessfulAttempt } from '.
 const prisma = new PrismaClient();
 
 /**
+ * Issue a token together with the session that verifyToken requires for it
+ */
+const startSession = async (user: { id: string; role: string; email: string }, req: Request): Promise<string> => {
+  const { sessionTimeout } = await getSecuritySettings();
+  const tokenPayload: JWTPayload = {
+    userId: user.id,
+    role: user.role,
+    email: user.email
+  };
+
+  const token = jwt.sign(tokenPayload, process.env.JWT_SECRET!, {
+    expiresIn: `${Math.max(1, sessionTimeout)}m`,
+    jwtid: crypto.randomUUID(), // two logins in the same second must not share a token
+  });
+
+  await createSession({
+    userId: user.id,
+    token,
+    ipAddress: req.ip,
+    userAgent: req.get('user-agent'),
+  });
+
+  return token;
+};
+
+/**
  * Register a new user
  */
 export const register = async (req: Request, res: Response) => {
@@ -28,7 +54,7 @@ export const register = async (req: Request, res: Response) => {
       });
     }
 
-    const { email, password, fullName, role = 'STUDENT', studentId } = req.body;
+    const { email, password, fullName, studentId } = req.body;
 
     // Check if user already exists
     const existingUser = await prisma.user.findUnique({ 
@@ -69,7 +95,7 @@ export const register = async (req: Request, res: Response) => {
         email: email.toLowerCase(),
         passwordHash,
         fullName,
-        role,
+        role: 'STUDENT', // public sign-up never picks a role; admins create the others
         studentId: studentId || null,
         emailVerified: false, // New users need to verify email
       },
@@ -99,18 +125,9 @@ export const register = async (req: Request, res: Response) => {
       // Continue even if email fails - user can request resend
     }
 
-    // Generate JWT token
-    const tokenPayload: JWTPayload = {
-      userId: user.id,
-      role: user.role,
-      email: user.email
-    };
-
-    const token = jwt.sign(
-      tokenPayload,
-      process.env.JWT_SECRET!,
-      { expiresIn: '7d' }
-    );
+    // Sign in right away, unless the email must be verified first (same rule as login)
+    const { requireEmailVerification } = await getSecuritySettings();
+    const token = requireEmailVerification ? undefined : await startSession(user, req);
 
     // Return user data (without password)
     const userResponse = {
@@ -240,39 +257,10 @@ export const login = async (req: Request, res: Response) => {
       // Frontend can show a banner to remind user to verify
     }
 
-    // Generate JWT token with session timeout
-    const tokenPayload: JWTPayload = {
-      userId: user.id,
-      role: user.role,
-      email: user.email
-    };
-
-    // Validate sessionTimeout is positive
-    const sessionTimeoutMinutes = Math.max(1, securitySettings.sessionTimeout);
-    
-    const token = jwt.sign(
-      tokenPayload,
-      process.env.JWT_SECRET!,
-      { expiresIn: `${sessionTimeoutMinutes}m` }
-    );
+    const token = await startSession(user, req);
 
     // Record successful login attempt
     await recordSuccessfulAttempt(email, ipAddress, userAgent);
-
-    // Create session - if this fails, token won't be valid for session-based auth
-    try {
-      await createSession({
-        userId: user.id,
-        token,
-        ipAddress: ipAddress || undefined,
-        userAgent: userAgent || undefined,
-      });
-    } catch (sessionError) {
-      logger.error('Error creating session:', sessionError);
-      // Session creation failure means token won't pass verifyToken middleware
-      // But we still return token - user will need to login again if session check fails
-      // This is acceptable as session creation is not critical for basic JWT auth
-    }
 
     // Return user data (without password)
     const userResponse = {

@@ -358,6 +358,7 @@ export const updateUser = async (req: Request, res: Response) => {
         email: true,
         role: true,
         studentId: true,
+        _count: { select: { projectsAsLecturer: true, projectStudents: true } },
       },
     });
 
@@ -372,6 +373,23 @@ export const updateUser = async (req: Request, res: Response) => {
       return res.status(400).json({
         error: 'Vai trò không hợp lệ',
       });
+    }
+
+    if (role && role !== existingUser.role) {
+      if (existingUser.role === 'ADMIN') {
+        const adminCount = await prisma.user.count({ where: { role: 'ADMIN', isActive: true } });
+        if (adminCount <= 1) {
+          return res.status(400).json({
+            error: 'Không thể đổi vai trò của admin cuối cùng trong hệ thống',
+          });
+        }
+      }
+      const { projectsAsLecturer, projectStudents } = existingUser._count;
+      if (role !== 'ADMIN' && projectsAsLecturer + projectStudents > 0) {
+        return res.status(400).json({
+          error: 'Người dùng đang tham gia dự án. Hãy gỡ khỏi các dự án trước khi đổi vai trò',
+        });
+      }
     }
 
     // Check if email is unique (if changed)
@@ -502,6 +520,11 @@ export const deleteUser = async (req: Request, res: Response) => {
             projectsAsLecturer: true,
             projectStudents: true,
             tasks: true,
+            documents: true,
+            taskAttachments: true,
+            comments: true,
+            taskGrades: true,
+            createdLabels: true,
           },
         },
       },
@@ -524,6 +547,14 @@ export const deleteUser = async (req: Request, res: Response) => {
           error: 'Không thể xóa admin cuối cùng trong hệ thống',
         });
       }
+    }
+
+    // Deleting the account would erase this work too (or be refused by the database)
+    const { documents, taskAttachments, comments, taskGrades, createdLabels } = user._count;
+    if (documents + taskAttachments + comments + taskGrades + createdLabels > 0) {
+      return res.status(409).json({
+        error: 'Người dùng đã có tài liệu, bình luận hoặc điểm trong hệ thống. Hãy vô hiệu hóa tài khoản thay vì xóa để không mất dữ liệu',
+      });
     }
 
     // Check if user has active projects as lecturer
@@ -552,12 +583,6 @@ export const deleteUser = async (req: Request, res: Response) => {
           error: 'Chỉ có thể chuyển quyền sở hữu dự án cho giảng viên hoặc admin',
         });
       }
-
-      // Transfer projects
-      await prisma.project.updateMany({
-        where: { lecturerId: id },
-        data: { lecturerId: transferProjectsTo as string },
-      });
     }
 
     // Check if user has assigned tasks
@@ -581,17 +606,39 @@ export const deleteUser = async (req: Request, res: Response) => {
         });
       }
 
-      // Transfer tasks
-      await prisma.task.updateMany({
-        where: { assigneeId: id },
-        data: { assigneeId: transferTasksTo as string },
+      // The new assignee must be able to open every task they receive
+      const unreachable = await prisma.task.findFirst({
+        where: {
+          assigneeId: id,
+          project: {
+            lecturerId: { notIn: transferTasksTo === transferProjectsTo ? [transferTasksTo as string, id] : [transferTasksTo as string] },
+            students: { none: { studentId: transferTasksTo as string } },
+          },
+        },
+        select: { project: { select: { title: true } } },
       });
+
+      if (unreachable) {
+        return res.status(400).json({
+          error: `Người nhận nhiệm vụ không thuộc dự án "${unreachable.project.title}"`,
+          requiresTransfer: true,
+          transferType: 'tasks',
+        });
+      }
     }
 
-    // Delete user (cascade will handle related records)
-    await prisma.user.delete({
-      where: { id },
-    });
+    // Transfer and delete together (cascade will handle related records)
+    await prisma.$transaction([
+      prisma.project.updateMany({
+        where: { lecturerId: id },
+        data: { lecturerId: transferProjectsTo as string | undefined },
+      }),
+      prisma.task.updateMany({
+        where: { assigneeId: id },
+        data: { assigneeId: transferTasksTo as string | undefined },
+      }),
+      prisma.user.delete({ where: { id } }),
+    ]);
 
     // Log admin action
     await logAdminAction(

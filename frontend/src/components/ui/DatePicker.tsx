@@ -61,7 +61,8 @@ export default function DatePicker({
 
   const handleDateSelect = (date: Date) => {
     setSelectedDate(date);
-    onChange(date.toISOString().split('T')[0]);
+    // en-CA is YYYY-MM-DD in local time; toISOString would give the previous day in Vietnam
+    onChange(date.toLocaleDateString('en-CA'));
     setIsOpen(false);
   };
 

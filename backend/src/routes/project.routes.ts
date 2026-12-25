@@ -7,7 +7,7 @@ import {
   deleteProject,
   getArchivedProjects
 } from '../controllers/project.controller';
-import { verifyToken, requireUser } from '../middleware/auth.middleware';
+import { verifyToken, requireUser, requireLecturer } from '../middleware/auth.middleware';
 import { validate, projectSchemas } from '../middleware/validation.middleware';
 
 const router = Router();
@@ -49,10 +49,10 @@ router.get('/:id', getProjectById);
 /**
  * @route   PUT /api/projects/:id
  * @desc    Update project
- * @access  Private (Project member)
- * @body    { title?, description?, status?, progress?, endDate? }
+ * @access  Private (Admin, Lecturer)
+ * @body    { title?, description?, status?, progress?, studentIds?, lecturerId?, startDate?, endDate? }
  */
-router.put('/:id', validate(projectSchemas.update), updateProject);
+router.put('/:id', requireLecturer, validate(projectSchemas.update), updateProject);
 
 /**
  * @route   DELETE /api/projects/:id
