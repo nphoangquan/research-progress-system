@@ -14,11 +14,11 @@ Hệ thống quản lý tiến độ nghiên cứu khoa học (dự án, nhiệm
 
 ## Công nghệ
 
-| Tầng | Stack |
-|------|--------|
+| Tầng     | Stack                                                |
+| -------- | ---------------------------------------------------- |
 | Frontend | React 18, TypeScript, Vite, TailwindCSS, React Query |
-| Backend | Node.js, Express, TypeScript, Prisma, Socket.io |
-| Dữ liệu | PostgreSQL 16 + **pgvector** (semantic search) |
+| Backend  | Node.js, Express, TypeScript, Prisma, Socket.io      |
+| Dữ liệu  | PostgreSQL 16 + **pgvector** (semantic search)       |
 
 ## Chạy bằng Docker
 
@@ -47,26 +47,41 @@ Chi tiết image tag xem comment đầu `docker-compose.prod.yml`.
 
 ### Thiết lập
 
-1. Clone repo, vào thư mục project.
-
-2. Backend:
+Chạy ở thư mục gốc của repo:
 
 ```bash
-cd backend
-npm install
-cp .env.example .env
-# Cấu hình DATABASE_URL, JWT_SECRET, ...
-npx prisma db push
-npx prisma db seed
-npm run dev
+corepack enable        # bật Yarn, chỉ cần một lần (Windows: mở terminal bằng quyền Admin)
+yarn install
+yarn setup             # tạo các file .env còn thiếu từ file mẫu
 ```
 
-3. Frontend:
+Điền `DATABASE_URL`, `JWT_SECRET`... trong `backend/.env`, rồi:
 
 ```bash
-cd frontend
-npm install
-cp .env.example .env
-# API URL (ví dụ VITE_API_URL)
-npm run dev
+yarn db:up             # PostgreSQL + pgvector bằng Docker (bỏ qua nếu máy đã có sẵn)
+yarn db:migrate
+yarn db:seed           # dữ liệu mẫu
+yarn dev               # backend :3000 và frontend :5173
 ```
+
+Nếu dùng `yarn db:up`, user/mật khẩu/tên database trong `DATABASE_URL` phải khớp `.env.docker`.
+
+## Các lệnh
+
+| Lệnh                                           | Việc                                                                          |
+| ---------------------------------------------- | ----------------------------------------------------------------------------- |
+| `yarn dev`                                     | Chạy backend và frontend cùng lúc (chạy riêng: `dev:backend`, `dev:frontend`) |
+| `yarn build`                                   | Build cả hai (build riêng: `build:backend`, `build:frontend`)                 |
+| `yarn check`                                   | Kiểm tra định dạng, lint và kiểu dữ liệu, giống CI                            |
+| `yarn lint:fix`, `yarn format`                 | Tự sửa lỗi lint, định dạng code                                               |
+| `yarn test`                                    | Test API; cần backend đang chạy với dữ liệu mẫu                               |
+| `yarn clean`                                   | Xóa thư mục build                                                             |
+| `yarn db:migrate`                              | Áp dụng migration và tạo lại Prisma Client                                    |
+| `yarn db:migration <tên>`                      | Tạo migration mới sau khi sửa `schema.prisma`                                 |
+| `yarn db:seed`, `yarn db:studio`               | Nạp dữ liệu mẫu, mở Prisma Studio                                             |
+| `yarn docker:up`, `docker:down`, `docker:logs` | Bật, tắt, xem log toàn bộ hệ thống bằng Docker                                |
+| `yarn docker:prod`                             | Build và chạy bằng `docker-compose.prod.yml`                                  |
+
+Thêm gói: `yarn workspace backend add <gói>` hoặc `yarn workspace frontend add <gói>`.
+
+Khi commit, các file đã stage được lint và định dạng tự động.

@@ -1,5 +1,6 @@
 # Dependencies
 node_modules/
+.yarn/
 venv/
 __pycache__/
 *.pyc
@@ -24,7 +25,9 @@ build/
 *.pid.lock
 
 # IDE
-.vscode/
+.vscode/*
+!.vscode/settings.json
+!.vscode/extensions.json
 .idea/
 *.swp
 *.swo
@@ -61,9 +64,3 @@ docs/
 
 # Backup files
 backups/
-
-# Seed files
-
-backend/prisma/seed.ts
-
-

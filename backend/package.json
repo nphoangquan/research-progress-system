@@ -1,12 +1,14 @@
 {
   "name": "backend",
   "version": "1.0.0",
-  "main": "index.js",
   "scripts": {
+    "postinstall": "prisma generate",
     "dev": "nodemon --exec ts-node src/index.ts",
     "build": "tsc",
+    "typecheck": "tsc --noEmit",
     "start": "node dist/src/index.js",
     "test": "node --test --test-concurrency=1 tests/*.test.mjs",
+    "db:migrate": "prisma migrate deploy && prisma generate",
     "sync-embeddings": "ts-node src/scripts/sync-embeddings.ts",
     "seed-bulk": "ts-node src/scripts/seed-bulk.ts",
     "eval-search": "ts-node src/scripts/evaluate-semantic-search.ts",
@@ -15,13 +17,6 @@
   },
   "prisma": {
     "seed": "ts-node prisma/seed.ts"
-  },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
-  "overrides": {
-    "ws": "^8.18.0"
   },
   "dependencies": {
     "@prisma/client": "^6.17.0",
@@ -51,5 +46,6 @@
     "nodemon": "^3.1.10",
     "ts-node": "^10.9.2",
     "typescript": "^5.9.3"
-  }
+  },
+  "private": true
 }
