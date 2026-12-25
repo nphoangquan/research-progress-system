@@ -42,7 +42,7 @@ Chi tiết image tag xem comment đầu `docker-compose.prod.yml`.
 
 ### Yêu cầu
 
-- Node.js 20+
+- Node.js 24+
 - PostgreSQL 16+ có extension **pgvector**
 
 ### Thiết lập

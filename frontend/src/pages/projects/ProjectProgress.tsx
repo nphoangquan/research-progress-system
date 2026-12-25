@@ -446,7 +446,7 @@ export default function ProjectProgress() {
                           boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1)",
                         }}
                         labelFormatter={(value) =>
-                          new Date(value).toLocaleDateString("vi-VN", {
+                          new Date(String(value)).toLocaleDateString("vi-VN", {
                             year: "numeric",
                             month: "long",
                             day: "numeric",
@@ -869,7 +869,7 @@ export default function ProjectProgress() {
                               boxShadow: "0 4px 6px -1px rgba(0, 0, 0, 0.1)",
                             }}
                             labelFormatter={(value) =>
-                              new Date(value).toLocaleDateString("vi-VN", {
+                              new Date(String(value)).toLocaleDateString("vi-VN", {
                                 year: "numeric",
                                 month: "long",
                                 day: "numeric",
