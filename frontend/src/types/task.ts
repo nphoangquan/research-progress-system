@@ -11,6 +11,17 @@ export interface TaskGrade {
   grader?: Pick<User, 'id' | 'fullName' | 'email'>;
 }
 
+export interface TaskSubmission {
+  id: string;
+  content: string | null;
+  submittedAt: string;
+  approved: boolean | null; // null = not reviewed, false = sent back
+  feedback: string | null;
+  submitter: Pick<User, 'id' | 'fullName'> | null;
+  reviewer: Pick<User, 'id' | 'fullName'> | null;
+  attachments: { id: string; fileName: string; fileUrl: string; fileSize: number }[];
+}
+
 export interface Task {
   id: string;
   projectId: string;

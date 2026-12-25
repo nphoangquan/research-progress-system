@@ -668,6 +668,17 @@ export const getTaskById = async (req: Request, res: Response) => {
             }
           }
         },
+        submissions: {
+          orderBy: { submittedAt: 'desc' },
+          include: {
+            submitter: { select: { id: true, fullName: true } },
+            reviewer: { select: { id: true, fullName: true } },
+            attachments: {
+              select: { id: true, fileName: true, fileUrl: true, fileSize: true },
+              orderBy: { fileName: 'asc' }
+            }
+          }
+        },
         labels: {
           include: {
             label: {
@@ -740,6 +751,7 @@ export const updateTask = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
     const { title, description, status, priority, dueDate, assigneeId } = req.body;
+    const feedback = req.body.feedback?.trim() || null;
     const currentUserId = req.user!.userId;
     const currentUserRole = req.user!.role;
 
@@ -760,6 +772,7 @@ export const updateTask = async (req: Request, res: Response) => {
     const existingTask = await prisma.task.findUnique({
       where: { id },
       include: {
+        submissions: { orderBy: { submittedAt: 'desc' }, take: 1, select: { id: true } },
         project: {
           select: {
             id: true,
@@ -862,6 +875,24 @@ export const updateTask = async (req: Request, res: Response) => {
       updateData.completedAt = null;
     }
 
+    // Record the review on the latest submission
+    const [submission] = existingTask.submissions;
+    if (submission && status && status !== existingTask.status
+      && [status, existingTask.status].some((s) => ['REVIEW', 'COMPLETED'].includes(s))) {
+      const approved = status === 'REVIEW' ? null : status === 'COMPLETED';
+      updateData.submissions = {
+        update: {
+          where: { id: submission.id },
+          data: {
+            approved,
+            reviewedAt: approved === null ? null : new Date(),
+            reviewedBy: approved === null ? null : currentUserId,
+            ...(approved === false && { feedback })
+          }
+        }
+      };
+    }
+
     const updatedTask = await prisma.task.update({
       where: { id },
       data: updateData,
@@ -944,6 +975,7 @@ export const updateTask = async (req: Request, res: Response) => {
             ? `Task "${existingTask.title}" đã được duyệt`
             : existingTask.submittedAt
               ? `Giảng viên yêu cầu chỉnh sửa bài nộp của task "${existingTask.title}"`
+                + (feedback ? `: ${feedback.length > 200 ? feedback.slice(0, 200) + '...' : feedback}` : '')
               : `Giảng viên đã mở lại task "${existingTask.title}"`,
         });
       }
@@ -1205,6 +1237,7 @@ export const submitTask = async (req: Request, res: Response) => {
       });
     }
 
+    const submittedAt = new Date();
     let updatedTask;
     try {
       updatedTask = await prisma.task.update({
@@ -1212,17 +1245,25 @@ export const submitTask = async (req: Request, res: Response) => {
         data: {
           status: 'REVIEW',
           submissionContent: content,
-          submittedAt: new Date(),
+          submittedAt,
           submittedBy: currentUserId,
-          attachments: {
-            create: files.map((file, i) => ({
-              fileName: file.originalname,
-              fileUrl: stored[i].secure_url,
-              fileSize: file.size,
-              mimeType: file.mimetype,
-              uploadedBy: currentUserId,
-              description: 'Tệp nộp bài'
-            }))
+          submissions: {
+            create: {
+              content,
+              submittedAt,
+              submittedBy: currentUserId,
+              attachments: {
+                create: files.map((file, i) => ({
+                  taskId,
+                  fileName: file.originalname,
+                  fileUrl: stored[i].secure_url,
+                  fileSize: file.size,
+                  mimeType: file.mimetype,
+                  uploadedBy: currentUserId,
+                  description: 'Tệp nộp bài'
+                }))
+              }
+            }
           }
         },
         include: {

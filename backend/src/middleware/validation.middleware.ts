@@ -102,6 +102,7 @@ export const taskSchemas = {
     priority: z.enum(['LOW', 'MEDIUM', 'HIGH', 'URGENT']).optional(),
     dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, 'Ngày hết hạn phải có định dạng YYYY-MM-DD').optional().nullable().or(z.literal('')),
     assigneeId: z.string().uuid('ID người được giao không hợp lệ').optional().nullable(),
+    feedback: z.string().max(2000, 'Nhận xét không được vượt quá 2000 ký tự').optional(),
   }),
 
   submit: z.object({

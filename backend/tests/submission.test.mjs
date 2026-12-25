@@ -87,6 +87,41 @@ test('the student is told the review result, the lecturer about the submission',
   assert.ok((await titles(lecturer)).includes('Bài nộp chờ duyệt'));
 });
 
+test('every hand-in is kept, with the feedback it was sent back with', async () => {
+  const task = await newTask();
+  await submit(task.id, '<p>v1</p>');
+  await submit(task.id, '<p>v2</p>');
+  const sendBack = { status: 'IN_PROGRESS', feedback: ' Thiếu phần kết luận ' };
+  assert.equal((await call('PUT', `/tasks/${task.id}`, student.token, { feedback: 'x' })).status, 403);
+  assert.equal((await call('PUT', `/tasks/${task.id}`, lecturer.token, { ...sendBack, feedback: 'x'.repeat(2001) })).status, 400);
+  assert.equal((await call('PUT', `/tasks/${task.id}`, lecturer.token, sendBack)).status, 200);
+  await submit(task.id, '<p>v3</p>');
+  await setStatus(task.id, 'COMPLETED');
+
+  const { submissions } = (await call('GET', `/tasks/${task.id}`, student.token)).body.task;
+  assert.deepEqual(submissions.map((s) => [s.content, s.approved, s.feedback, s.submitter.id, s.reviewer?.id]), [
+    ['<p>v3</p>', true, null, student.id, lecturer.id],
+    ['<p>v2</p>', false, 'Thiếu phần kết luận', student.id, lecturer.id],
+    ['<p>v1</p>', null, null, student.id, undefined],
+  ]);
+  const { notifications } = (await call('GET', '/notifications?limit=50', student.token)).body;
+  assert.ok(notifications.some((n) => n.projectId === project.id && n.message.endsWith(': Thiếu phần kết luận')));
+
+  await setStatus(task.id, 'IN_PROGRESS'); // reopened: the approval no longer stands
+  assert.equal((await getTask(task.id)).submissions[0].approved, false);
+});
+
+test('files stay with their own hand-in and cannot be removed once reviewed', uploads, async () => {
+  const task = await newTask();
+  await submit(task.id, 'x', ['v1.pdf']);
+  await setStatus(task.id, 'IN_PROGRESS');
+  await submit(task.id, 'x', ['v2.pdf']);
+  const [second, first] = (await getTask(task.id)).submissions.map((s) => s.attachments);
+  assert.deepEqual([first, second].map((files) => files.map((f) => f.fileName)), [['v1.pdf'], ['v2.pdf']]);
+  assert.equal((await call('DELETE', `/task-attachments/${first[0].id}`, student.token)).status, 409);
+  assert.equal((await call('DELETE', `/task-attachments/${second[0].id}`, student.token)).status, 200);
+});
+
 test('an empty submission is refused', async () => {
   const task = await newTask();
   assert.equal((await submit(task.id, '')).status, 400);

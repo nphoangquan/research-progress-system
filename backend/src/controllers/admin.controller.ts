@@ -525,6 +525,8 @@ export const deleteUser = async (req: Request, res: Response) => {
             comments: true,
             taskGrades: true,
             createdLabels: true,
+            submissions: true,
+            reviewedSubmissions: true,
           },
         },
       },
@@ -550,10 +552,10 @@ export const deleteUser = async (req: Request, res: Response) => {
     }
 
     // Deleting the account would erase this work too (or be refused by the database)
-    const { documents, taskAttachments, comments, taskGrades, createdLabels } = user._count;
-    if (documents + taskAttachments + comments + taskGrades + createdLabels > 0) {
+    const { documents, taskAttachments, comments, taskGrades, createdLabels, submissions, reviewedSubmissions } = user._count;
+    if (documents + taskAttachments + comments + taskGrades + createdLabels + submissions + reviewedSubmissions > 0) {
       return res.status(409).json({
-        error: 'Người dùng đã có tài liệu, bình luận hoặc điểm trong hệ thống. Hãy vô hiệu hóa tài khoản thay vì xóa để không mất dữ liệu',
+        error: 'Người dùng đã có tài liệu, bài nộp, bình luận hoặc điểm trong hệ thống. Hãy vô hiệu hóa tài khoản thay vì xóa để không mất dữ liệu',
       });
     }
 

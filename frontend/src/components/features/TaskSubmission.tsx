@@ -1,10 +1,9 @@
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback } from 'react';
 import type { DragEvent } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import RichTextEditor from '../features/RichTextEditor';
 import api from '../../lib/axios';
 import toast from 'react-hot-toast';
-import { sanitizeHTML } from '../../utils/sanitize';
 import { getErrorMessage } from '../../utils/errorUtils';
 import { getDueDateEnd } from '../../utils/taskUtils';
 import { useStorageSettings } from '../../hooks/useStorageSettings';
@@ -20,18 +19,13 @@ import {
 interface TaskSubmissionProps {
   taskId: string;
   onSubmissionSuccess?: () => void;
-  currentSubmission?: {
-    content: string | null;
-    submittedAt: string | null;
-    submittedBy: string | null;
-  };
   taskDueDate?: string | null;
   sentBack?: boolean; // Work returned for changes can be handed in after the deadline
 }
 
 const MAX_FILES = 10; // Same limit as POST /tasks/submit
 
-export default function TaskSubmission({ taskId, onSubmissionSuccess, currentSubmission, taskDueDate, sentBack }: TaskSubmissionProps) {
+export default function TaskSubmission({ taskId, onSubmissionSuccess, taskDueDate, sentBack }: TaskSubmissionProps) {
   const isOverdue = Boolean(!sentBack && taskDueDate && getDueDateEnd(taskDueDate) < new Date());
   const [submissionContent, setSubmissionContent] = useState('');
   const [submissionFiles, setSubmissionFiles] = useState<File[]>([]);
@@ -208,13 +202,6 @@ export default function TaskSubmission({ taskId, onSubmissionSuccess, currentSub
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   }, []);
 
-  // Sanitize current submission content for preview
-  const sanitizedCurrentSubmission = useMemo(() => {
-    if (!currentSubmission?.content) return null;
-    const previewContent = currentSubmission.content.substring(0, 200) + (currentSubmission.content.length > 200 ? '...' : '');
-    return sanitizeHTML(previewContent);
-  }, [currentSubmission?.content]);
-
   return (
     <div className="space-y-6">
       {/* Due Date Warning */}
@@ -258,27 +245,6 @@ export default function TaskSubmission({ taskId, onSubmissionSuccess, currentSub
         
         return null;
       })()}
-
-      {/* Current Submission Info */}
-      {currentSubmission?.submittedAt && (
-        <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-          <div className="flex items-center space-x-2 mb-3">
-            <CheckCircle className="w-5 h-5 text-blue-600" />
-            <h4 className="text-sm font-medium text-blue-900">Bài nộp trước đó</h4>
-          </div>
-          <div className="text-sm text-blue-800 mb-2">
-            Đã nộp vào: {currentSubmission?.submittedAt ? new Date(currentSubmission.submittedAt).toLocaleString('vi-VN') : 'Không xác định'}
-          </div>
-          {sanitizedCurrentSubmission && (
-            <div className="bg-white border border-blue-200 rounded p-3 max-h-32 overflow-hidden">
-              <div 
-                className="text-sm text-gray-700 prose prose-sm max-w-none"
-                dangerouslySetInnerHTML={{ __html: sanitizedCurrentSubmission }}
-              />
-            </div>
-          )}
-        </div>
-      )}
 
       {/* Submission Content */}
       <div className="card">
@@ -447,7 +413,7 @@ export default function TaskSubmission({ taskId, onSubmissionSuccess, currentSub
               <li>• Cung cấp mô tả chi tiết về công việc và kết quả của bạn</li>
               <li>• Bao gồm tất cả các tệp và tài liệu hỗ trợ liên quan</li>
               <li>• Sau khi nộp, nhiệm vụ chuyển sang "Đang xem xét" để chờ giảng viên duyệt</li>
-              <li>• Bạn có thể nộp lại cho đến khi bài được duyệt; nội dung mới sẽ thay nội dung cũ</li>
+              <li>• Bạn có thể nộp lại cho đến khi bài được duyệt; các lần nộp trước vẫn được lưu</li>
             </ul>
           </div>
         </div>
