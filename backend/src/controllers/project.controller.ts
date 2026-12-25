@@ -4,8 +4,17 @@ import { wsService } from '../index';
 import { createNotificationsForUsers } from '../services/notification.service';
 import embeddingService from '../services/embedding.service';
 import logger from '../utils/logger';
+import { PROJECT_STATUS_LABELS } from '../utils/projectStatus';
 
 const prisma = new PrismaClient();
+
+const notifyAddedToProject = (userIds: string[], project: { id: string; title: string }) =>
+  createNotificationsForUsers(userIds, {
+    projectId: project.id,
+    type: 'PROJECT_STATUS_CHANGED',
+    title: 'Bạn được thêm vào dự án',
+    message: `Bạn đã được thêm vào dự án "${project.title}"`,
+  });
 
 /**
  * Create a new project
@@ -175,6 +184,12 @@ export const createProject = async (req: Request, res: Response) => {
       });
     });
 
+    if (project) {
+      const memberIds = [lecturerId, ...studentIds];
+      wsService.updateProjectRoom(project.id, memberIds, []);
+      await notifyAddedToProject(memberIds.filter((userId) => userId !== currentUserId), project);
+    }
+
     // Generate and update embedding asynchronously
     if (project) {
       (async () => {
@@ -240,9 +255,9 @@ export const getProjects = async (req: Request, res: Response) => {
       whereClause.status = { not: 'ARCHIVED' };
     }
 
-    // Filter by lecturer if provided
-    if (lecturer && typeof lecturer === 'string') {
-      whereClause.lecturerId = lecturer;
+    // Filter by one or more lecturers; a lecturer only ever sees their own projects
+    if (lecturer && currentUserRole !== 'LECTURER') {
+      whereClause.lecturerId = { in: ([] as string[]).concat(lecturer as string | string[]) };
     }
 
     // Filter by progress range if provided
@@ -564,6 +579,16 @@ export const updateProject = async (req: Request, res: Response) => {
       }
     }
 
+    // Finished means every task is finished
+    if (status === 'COMPLETED' && existingProject.status !== 'COMPLETED') {
+      const openTasks = await prisma.task.count({ where: { projectId: id, status: { not: 'COMPLETED' } } });
+      if (openTasks > 0) {
+        return res.status(409).json({ 
+          error: `Dự án còn ${openTasks} nhiệm vụ chưa hoàn thành. Hãy duyệt hoặc xóa chúng trước khi đóng dự án` 
+        });
+      }
+    }
+
     // Prepare update data
     const updateData: any = {};
     if (title) updateData.title = title;
@@ -645,6 +670,11 @@ export const updateProject = async (req: Request, res: Response) => {
 
     wsService.updateProjectRoom(id, newLecturerId ? [...joining, newLecturerId] : joining, removedIds);
 
+    await notifyAddedToProject(
+      [...joining, newLecturerId].filter((userId): userId is string => !!userId && userId !== currentUserId),
+      updatedProject
+    );
+
     // Create notifications if project status changed
     if (status && status !== existingProject.status) {
       const userIdsToNotify: string[] = [];
@@ -684,7 +714,7 @@ export const updateProject = async (req: Request, res: Response) => {
           projectId: id,
           type: 'PROJECT_STATUS_CHANGED',
           title: 'Trạng thái dự án đã thay đổi',
-          message: `${updater?.fullName || 'Ai đó'} đã thay đổi trạng thái dự án "${existingProject.title}" thành ${status}`,
+          message: `${updater?.fullName || 'Ai đó'} đã thay đổi trạng thái dự án "${existingProject.title}" thành "${PROJECT_STATUS_LABELS[updatedProject.status]}"`,
         });
       }
     }

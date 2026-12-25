@@ -134,11 +134,11 @@ export const documentSchemas = {
  */
 export const commentSchemas = {
   create: z.object({
-    content: z.string().min(1, 'Nội dung bình luận là bắt buộc').max(2000, 'Nội dung bình luận không được vượt quá 2000 ký tự'),
+    content: z.string().min(1, 'Nội dung bình luận là bắt buộc').max(5000, 'Nội dung bình luận không được vượt quá 5000 ký tự'),
   }),
 
   update: z.object({
-    content: z.string().min(1, 'Nội dung bình luận là bắt buộc').max(2000, 'Nội dung bình luận không được vượt quá 2000 ký tự'),
+    content: z.string().min(1, 'Nội dung bình luận là bắt buộc').max(5000, 'Nội dung bình luận không được vượt quá 5000 ký tự'),
   }),
 };
 

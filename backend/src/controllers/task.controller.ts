@@ -6,6 +6,7 @@ import { createNotification, createNotificationsForUsers } from '../services/not
 import { uploadFile, deleteFile } from '../utils/cloudinary';
 import embeddingService from '../services/embedding.service';
 import logger from '../utils/logger';
+import { isProjectClosed, PROJECT_CLOSED_ERROR } from '../utils/projectStatus';
 
 const prisma = new PrismaClient();
 
@@ -18,6 +19,12 @@ const recalculateProjectProgress = async (projectId: string) => {
   await prisma.project.update({
     where: { id: projectId },
     data: { progress: totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0 }
+  });
+
+  // The project starts with its first task
+  await prisma.project.updateMany({
+    where: { id: projectId, status: 'NOT_STARTED', tasks: { some: { status: { not: 'TODO' } } } },
+    data: { status: 'IN_PROGRESS' }
   });
 };
 
@@ -68,6 +75,7 @@ export const createTask = async (req: Request, res: Response) => {
       where: { id: projectId },
       select: { 
         id: true, 
+        status: true,
         lecturerId: true,
         title: true,
         students: {
@@ -102,6 +110,10 @@ export const createTask = async (req: Request, res: Response) => {
           error: 'Access denied to this project' 
         });
       }
+    }
+
+    if (isProjectClosed(project.status)) {
+      return res.status(409).json({ error: PROJECT_CLOSED_ERROR });
     }
 
     // Verify assignee exists and is part of the project
@@ -622,6 +634,7 @@ export const getTaskById = async (req: Request, res: Response) => {
           select: {
             id: true,
             title: true,
+            status: true,
             lecturerId: true,
             students: {
               select: {
@@ -750,6 +763,7 @@ export const updateTask = async (req: Request, res: Response) => {
         project: {
           select: {
             id: true,
+            status: true,
             lecturerId: true,
             students: {
               select: {
@@ -783,10 +797,17 @@ export const updateTask = async (req: Request, res: Response) => {
             error: 'Students can only change task status' 
           });
         }
-        if (status !== existingTask.status && [status, existingTask.status].includes('COMPLETED')) {
-          return res.status(403).json({ 
-            error: 'Chỉ giảng viên mới được duyệt hoặc mở lại nhiệm vụ' 
-          });
+        if (status !== existingTask.status) {
+          if ([status, existingTask.status].includes('COMPLETED') || existingTask.status === 'REVIEW') {
+            return res.status(403).json({ 
+              error: 'Chỉ giảng viên mới được duyệt, trả lại hoặc mở lại nhiệm vụ' 
+            });
+          }
+          if (status === 'REVIEW') {
+            return res.status(403).json({ 
+              error: 'Hãy nộp bài để chuyển nhiệm vụ sang chờ duyệt' 
+            });
+          }
         }
       }
 
@@ -795,6 +816,10 @@ export const updateTask = async (req: Request, res: Response) => {
           error: 'Access denied to this task' 
         });
       }
+    }
+
+    if (isProjectClosed(existingTask.project.status)) {
+      return res.status(409).json({ error: PROJECT_CLOSED_ERROR });
     }
 
     // Validate assignee if provided
@@ -861,6 +886,10 @@ export const updateTask = async (req: Request, res: Response) => {
     if (status && status !== existingTask.status) {
       await recalculateProjectProgress(existingTask.projectId);
 
+      // The assignee and whoever submitted hear the result themselves
+      const resultRecipients = [...new Set([existingTask.assigneeId, existingTask.submittedBy])]
+        .filter((userId): userId is string => !!userId && userId !== currentUserId);
+
       // Create notification when task is completed
       if (status === 'COMPLETED' && existingTask.status !== 'COMPLETED') {
         const project = await prisma.project.findUnique({
@@ -875,13 +904,13 @@ export const updateTask = async (req: Request, res: Response) => {
           const userIdsToNotify: string[] = [];
           
           // Notify lecturer
-          if (project.lecturerId !== currentUserId) {
+          if (project.lecturerId !== currentUserId && !resultRecipients.includes(project.lecturerId)) {
             userIdsToNotify.push(project.lecturerId);
           }
 
           // Notify other students in project
           project.students.forEach((ps) => {
-            if (ps.studentId !== currentUserId && ps.studentId !== existingTask.assigneeId) {
+            if (ps.studentId !== currentUserId && !resultRecipients.includes(ps.studentId)) {
               userIdsToNotify.push(ps.studentId);
             }
           });
@@ -902,17 +931,20 @@ export const updateTask = async (req: Request, res: Response) => {
         }
       }
 
-      // Tell the student the review result
-      if (existingTask.status === 'REVIEW' && currentUserRole !== 'STUDENT' && existingTask.assigneeId !== currentUserId) {
-        const approved = status === 'COMPLETED';
-        await createNotification({
-          userId: existingTask.assigneeId,
+      // Only lecturers and admins move tasks into COMPLETED or out of REVIEW and COMPLETED
+      const approved = status === 'COMPLETED';
+      if (approved || ['REVIEW', 'COMPLETED'].includes(existingTask.status)) {
+        await createNotificationsForUsers(resultRecipients, {
           projectId: existingTask.projectId,
           type: approved ? 'TASK_COMPLETED' : 'PROJECT_STATUS_CHANGED',
-          title: approved ? 'Bài nộp đã được duyệt' : 'Bài nộp cần chỉnh sửa',
+          title: approved
+            ? (existingTask.submittedAt ? 'Bài nộp đã được duyệt' : 'Task đã hoàn thành')
+            : (existingTask.submittedAt ? 'Bài nộp cần chỉnh sửa' : 'Task được mở lại'),
           message: approved
             ? `Task "${existingTask.title}" đã được duyệt`
-            : `Giảng viên yêu cầu chỉnh sửa bài nộp của task "${existingTask.title}"`,
+            : existingTask.submittedAt
+              ? `Giảng viên yêu cầu chỉnh sửa bài nộp của task "${existingTask.title}"`
+              : `Giảng viên đã mở lại task "${existingTask.title}"`,
         });
       }
 
@@ -1015,6 +1047,7 @@ export const deleteTask = async (req: Request, res: Response) => {
         project: {
           select: {
             id: true,
+            status: true,
             lecturerId: true,
             students: {
               select: {
@@ -1050,6 +1083,10 @@ export const deleteTask = async (req: Request, res: Response) => {
           error: 'Access denied to this task' 
         });
       }
+    }
+
+    if (isProjectClosed(existingTask.project.status)) {
+      return res.status(409).json({ error: PROJECT_CLOSED_ERROR });
     }
 
     await prisma.task.delete({
@@ -1128,9 +1165,22 @@ export const submitTask = async (req: Request, res: Response) => {
       });
     }
 
+    if (isProjectClosed(task.project.status)) {
+      return res.status(409).json({ error: PROJECT_CLOSED_ERROR });
+    }
+
     if (task.status === 'COMPLETED') {
       return res.status(409).json({ 
         error: 'Nhiệm vụ đã được duyệt, không thể nộp lại' 
+      });
+    }
+
+    // Work sent back for changes can still be handed in after the deadline.
+    // 36 h after the stored midnight UTC, the due day is over in every time zone.
+    const sentBack = task.submittedAt && task.status !== 'REVIEW';
+    if (task.dueDate && !sentBack && Date.now() > task.dueDate.getTime() + 36 * 60 * 60 * 1000) {
+      return res.status(409).json({ 
+        error: 'Hạn nộp bài đã qua. Hãy nhờ giảng viên gia hạn' 
       });
     }
 
@@ -1208,6 +1258,18 @@ export const submitTask = async (req: Request, res: Response) => {
       title: 'Bài nộp chờ duyệt',
       message: `${submitter?.fullName || 'Ai đó'} đã nộp bài cho task "${task.title}"`,
     });
+
+    if (task.assigneeId !== currentUserId && task.assigneeId !== task.project.lecturerId) {
+      await createNotification({
+        userId: task.assigneeId,
+        projectId: task.projectId,
+        type: 'PROJECT_STATUS_CHANGED',
+        title: 'Thành viên nhóm đã nộp bài',
+        message: `${submitter?.fullName || 'Ai đó'} đã nộp bài cho task "${task.title}" của bạn`,
+      });
+    }
+
+    await recalculateProjectProgress(task.projectId);
 
     if (task.status !== 'REVIEW') {
       wsService.emitTaskStatusChanged(updatedTask, task.projectId, task.status, 'REVIEW');

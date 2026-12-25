@@ -21,7 +21,7 @@ export default function TaskGradeModal({
   grade,
   onSuccess
 }: TaskGradeModalProps) {
-  const [score, setScore] = useState<string>('0');
+  const [score, setScore] = useState<string>('');
   const [feedback, setFeedback] = useState<string>('');
 
   useEffect(() => {
@@ -29,7 +29,7 @@ export default function TaskGradeModal({
       setScore(grade.score.toString());
       setFeedback(grade.feedback || '');
     } else if (open) {
-      setScore('0');
+      setScore('');
       setFeedback('');
     }
   }, [grade, open]);

@@ -26,11 +26,13 @@ interface TaskSubmissionProps {
     submittedBy: string | null;
   };
   taskDueDate?: string | null;
+  sentBack?: boolean; // Work returned for changes can be handed in after the deadline
 }
 
 const MAX_FILES = 10; // Same limit as POST /tasks/submit
 
-export default function TaskSubmission({ taskId, onSubmissionSuccess, currentSubmission, taskDueDate }: TaskSubmissionProps) {
+export default function TaskSubmission({ taskId, onSubmissionSuccess, currentSubmission, taskDueDate, sentBack }: TaskSubmissionProps) {
+  const isOverdue = Boolean(!sentBack && taskDueDate && getDueDateEnd(taskDueDate) < new Date());
   const [submissionContent, setSubmissionContent] = useState('');
   const [submissionFiles, setSubmissionFiles] = useState<File[]>([]);
   const [dragActive, setDragActive] = useState(false);
@@ -180,13 +182,9 @@ export default function TaskSubmission({ taskId, onSubmissionSuccess, currentSub
     }
 
     // Check due date validation
-    if (taskDueDate) {
-      const dueDate = getDueDateEnd(taskDueDate);
-      const now = new Date();
-      if (now > dueDate) {
-        toast.error('Hạn nộp bài đã qua. Bạn không thể nộp nhiệm vụ này nữa.');
-        return;
-      }
+    if (isOverdue) {
+      toast.error('Hạn nộp bài đã qua. Bạn không thể nộp nhiệm vụ này nữa.');
+      return;
     }
 
     // Final validation of files before submit
@@ -200,7 +198,7 @@ export default function TaskSubmission({ taskId, onSubmissionSuccess, currentSub
       content: submissionContent,
       files: submissionFiles,
     });
-  }, [submissionContent, submissionFiles, taskDueDate, submitTaskMutation, validateFile]);
+  }, [submissionContent, submissionFiles, isOverdue, submitTaskMutation, validateFile]);
 
   const formatFileSize = useCallback((bytes: number) => {
     if (bytes === 0) return '0 Bytes';
@@ -220,10 +218,9 @@ export default function TaskSubmission({ taskId, onSubmissionSuccess, currentSub
   return (
     <div className="space-y-6">
       {/* Due Date Warning */}
-      {taskDueDate && (() => {
+      {taskDueDate && !sentBack && (() => {
         const dueDate = getDueDateEnd(taskDueDate);
         const now = new Date();
-        const isOverdue = now > dueDate;
         
         if (isOverdue) {
           return (
@@ -412,8 +409,6 @@ export default function TaskSubmission({ taskId, onSubmissionSuccess, currentSub
       {/* Submit Button */}
       <div className="flex justify-end">
         {(() => {
-          const isOverdue = Boolean(taskDueDate && getDueDateEnd(taskDueDate) < new Date());
-          
           return (
             <button
               onClick={handleSubmit}

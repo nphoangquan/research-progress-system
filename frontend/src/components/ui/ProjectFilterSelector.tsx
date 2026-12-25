@@ -61,7 +61,7 @@ export default function ProjectFilterSelector({
   const { data: projects, isLoading } = useQuery({
     queryKey: ['projects'],
     queryFn: async () => {
-      const response = await api.get('/projects');
+      const response = await api.get('/projects?limit=1000');
       return response.data.projects as Project[];
     },
   });

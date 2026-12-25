@@ -58,6 +58,7 @@ interface TaskData {
     id: string;
     title: string;
     lecturerId?: string;
+    status?: string;
   };
   labels?: Label[];
   createdAt: string;
@@ -391,7 +392,11 @@ export default function ProjectTaskDetail() {
                       Chỉnh sửa
                       </button>
                       <button
-                        onClick={() => deleteTaskMutation.mutate()}
+                        onClick={() => {
+                          if (window.confirm(`Bạn có chắc chắn muốn xóa "${task.title}"? Hành động này không thể hoàn tác.`)) {
+                            deleteTaskMutation.mutate();
+                          }
+                        }}
                         disabled={deleteTaskMutation.isPending}
                         className="btn-danger"
                       >
@@ -544,6 +549,7 @@ export default function ProjectTaskDetail() {
             onDownload={handleDownloadFile}
             onDelete={handleDeleteAttachment}
             taskStatus={task.status}
+              projectStatus={task.project?.status}
             taskSubmission={{
                         content: task.submissionContent,
                         submittedAt: task.submittedAt,

@@ -707,6 +707,15 @@ export const updateDocument = async (req: Request, res: Response) => {
       }
     });
 
+    if (status !== undefined && status !== existingDocument.status && status !== 'PENDING' && existingDocument.uploadedBy !== userId) {
+      await createNotificationsForUsers([existingDocument.uploadedBy], {
+        projectId: existingDocument.project.id,
+        type: 'DOCUMENT_UPLOADED',
+        title: status === 'APPROVED' ? 'Tài liệu đã được duyệt' : 'Tài liệu bị từ chối',
+        message: `Tài liệu "${existingDocument.fileName}" ${status === 'APPROVED' ? 'đã được duyệt' : 'bị từ chối'}`,
+      });
+    }
+
     // Regenerate embedding if description changed
     if (description !== undefined) {
       (async () => {
