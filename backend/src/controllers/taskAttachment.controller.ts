@@ -387,6 +387,7 @@ export const deleteAttachment = async (req: Request, res: Response) => {
     const attachment = await prisma.taskAttachment.findUnique({
       where: { id: attachmentId },
       include: {
+        submission: { select: { approved: true } },
         task: {
           select: {
             status: true,
@@ -434,8 +435,9 @@ export const deleteAttachment = async (req: Request, res: Response) => {
       return res.status(409).json({ error: PROJECT_CLOSED_ERROR });
     }
 
-    if (currentUserRole === 'STUDENT' && attachment.task.status === 'COMPLETED') {
-      return res.status(409).json({ error: 'Nhiệm vụ đã được duyệt, không thể xóa tệp đã nộp' });
+    const reviewed = attachment.submission && attachment.submission.approved !== null;
+    if (currentUserRole === 'STUDENT' && (reviewed || attachment.task.status === 'COMPLETED')) {
+      return res.status(409).json({ error: 'Bài nộp đã được giảng viên xem xét, không thể xóa tệp' });
     }
 
     await prisma.taskAttachment.delete({

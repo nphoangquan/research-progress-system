@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../hooks/useAuth";
@@ -8,6 +8,7 @@ import TaskAttachments from "../../components/features/TaskAttachments";
 import TaskInfoSidebar from "../../components/features/TaskInfoSidebar";
 import TaskAttachmentUploadModal from "../../components/features/TaskAttachmentUploadModal";
 import TaskGradeSummary from "../../components/features/TaskGradeSummary";
+import TaskSubmissionHistory from "../../components/features/TaskSubmissionHistory";
 import TaskReviewActions from "../../components/features/TaskReviewActions";
 import TaskGradeModal from "../../components/features/TaskGradeModal";
 import {
@@ -17,17 +18,15 @@ import {
   formatDateTime,
   isOverdue,
 } from "../../utils/taskUtils";
-import { sanitizeHTML } from "../../utils/sanitize";
 import api from "../../lib/axios";
 import type { Label } from "../../types/label";
-import type { TaskGrade } from "../../types/task";
+import type { TaskGrade, TaskSubmission } from "../../types/task";
 import toast from "react-hot-toast";
 import { getErrorMessage } from '../../utils/errorUtils';
 import { 
   ArrowLeft, 
   Edit, 
   Trash2, 
-  CheckCircle,
   AlertCircle,
 } from "lucide-react";
 
@@ -39,19 +38,12 @@ interface TaskData {
   priority: "LOW" | "MEDIUM" | "HIGH" | "URGENT";
   dueDate: string | null;
   completedAt: string | null;
-  submissionContent: string | null;
-  submittedAt: string | null;
-  submittedBy: string | null;
+  submissions: TaskSubmission[];
   assignee: {
     id: string;
     fullName: string;
     email: string;
   };
-  submittedByUser: {
-    id: string;
-    fullName: string;
-    email: string;
-  } | null;
   project: {
     id: string;
     title: string;
@@ -212,13 +204,6 @@ export default function TaskDetail() {
       });
     }
   }, [task]);
-
-  const sanitizedSubmissionContent = useMemo(() => {
-    if (!task?.submissionContent) {
-      return "";
-    }
-    return sanitizeHTML(task.submissionContent);
-  }, [task?.submissionContent]);
 
   const deleteAttachmentMutation = useMutation({
     mutationFn: async (attachmentId: string) => {
@@ -436,7 +421,7 @@ export default function TaskDetail() {
             {canManageGrade && !isEditing && task.status === "REVIEW" && (
               <TaskReviewActions
                 disabled={updateTaskMutation.isPending}
-                onReview={(status) => updateTaskMutation.mutate({ status })}
+                onReview={(review) => updateTaskMutation.mutate(review)}
               />
             )}
 
@@ -486,34 +471,8 @@ export default function TaskDetail() {
               </div>
             </div>
 
-            {/* Task Submission Display (for Admin/Lecturer) */}
-            {task.submittedAt && (
-              <div className="card">
-                <div className="card-header">
-                  <h3 className="text-lg font-semibold text-gray-900 flex items-center">
-                    <CheckCircle className="w-5 h-5 mr-2 text-green-600" />
-                    Nộp bài của sinh viên
-                  </h3>
-                  <div className="text-sm text-gray-600 mt-1">
-                    Nộp bởi:{" "}
-                    {task.submittedByUser?.fullName || "Không xác định"} vào{" "}
-                    {task.submittedAt
-                      ? new Date(task.submittedAt).toLocaleString("vi-VN")
-                      : "Không xác định"}
-                  </div>
-                </div>
-                <div className="card-body">
-                  <div className="bg-green-50 border border-green-200 rounded-lg p-4">
-                    <div className="prose prose-sm max-w-none">
-                      <div
-                        dangerouslySetInnerHTML={{
-                          __html: sanitizedSubmissionContent || "Chỉ nộp tệp, không có nội dung.",
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
+            {task.submissions.length > 0 && (
+              <TaskSubmissionHistory submissions={task.submissions} onDownload={handleDownloadFile} />
             )}
 
             {/* Attachments */}
@@ -527,11 +486,7 @@ export default function TaskDetail() {
               onDelete={handleDeleteAttachment}
               taskStatus={task.status}
               projectStatus={task.project?.status}
-              taskSubmission={{
-                content: task.submissionContent,
-                submittedAt: task.submittedAt,
-                submittedBy: task.submittedBy,
-              }}
+              sentBack={task.submissions.length > 0 && task.status !== "REVIEW"}
               taskDueDate={task.dueDate}
             />
           </div>

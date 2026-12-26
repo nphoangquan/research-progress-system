@@ -6,9 +6,9 @@ import { useWebSocketEvents } from "../../hooks/useWebSocketEvents";
 import TaskComments from "../../components/features/TaskComments";
 import TaskAttachments from "../../components/features/TaskAttachments";
 import TaskInfoSidebar from "../../components/features/TaskInfoSidebar";
-import TaskSubmissionModal from "../../components/features/TaskSubmissionModal";
 import TaskAttachmentUploadModal from "../../components/features/TaskAttachmentUploadModal";
 import TaskGradeSummary from "../../components/features/TaskGradeSummary";
+import TaskSubmissionHistory from "../../components/features/TaskSubmissionHistory";
 import TaskReviewActions from "../../components/features/TaskReviewActions";
 import TaskGradeModal from "../../components/features/TaskGradeModal";
 import {
@@ -20,17 +20,13 @@ import {
 } from "../../utils/taskUtils";
 import api from "../../lib/axios";
 import type { Label } from "../../types/label";
-import type { TaskGrade } from "../../types/task";
+import type { TaskGrade, TaskSubmission } from "../../types/task";
 import toast from "react-hot-toast";
 import { getErrorMessage } from '../../utils/errorUtils';
-import { sanitizeHTML } from '../../utils/sanitize';
 import { 
   ArrowLeft, 
   Edit, 
   Trash2, 
-  CheckCircle,
-  User, 
-  Clock,
 } from "lucide-react";
 
 interface TaskData {
@@ -41,19 +37,12 @@ interface TaskData {
   priority: "LOW" | "MEDIUM" | "HIGH" | "URGENT";
   dueDate: string | null;
   completedAt: string | null;
-  submissionContent: string | null;
-  submittedAt: string | null;
-  submittedBy: string | null;
+  submissions: TaskSubmission[];
   assignee: {
     id: string;
     fullName: string;
     email: string;
   };
-  submittedByUser: {
-    id: string;
-    fullName: string;
-    email: string;
-  } | null;
   project: {
     id: string;
     title: string;
@@ -111,7 +100,6 @@ export default function ProjectTaskDetail() {
 
   const [isEditing, setIsEditing] = useState(false);
   const [showUploadModal, setShowUploadModal] = useState(false);
-  const [showSubmissionModal, setShowSubmissionModal] = useState(false);
   const [showGradeModal, setShowGradeModal] = useState(false);
   const [editData, setEditData] = useState({
     title: "",
@@ -424,7 +412,7 @@ export default function ProjectTaskDetail() {
             {canManageGrade && !isEditing && task.status === "REVIEW" && (
               <TaskReviewActions
                 disabled={updateTaskMutation.isPending}
-                onReview={(status) => updateTaskMutation.mutate({ status })}
+                onReview={(review) => updateTaskMutation.mutate(review)}
               />
             )}
 
@@ -474,69 +462,8 @@ export default function ProjectTaskDetail() {
               </div>
             </div>
 
-            {/* Submission History */}
-            {task.submittedAt && (
-              <div className="card">
-                <div className="card-header">
-                  <h2 className="text-xl font-semibold text-gray-900 flex items-center">
-                    <CheckCircle className="w-5 h-5 mr-2 text-green-500" />
-                  Lịch sử nộp bài
-                  </h2>
-                </div>
-                <div className="card-body">
-                  <div className="bg-white border border-gray-200 rounded-lg p-6 shadow-sm hover:shadow-md transition-shadow duration-200">
-                    <div className="flex items-center justify-between mb-4">
-                      <div className="flex items-center space-x-4">
-                        <div className="flex items-center space-x-2 text-sm text-gray-600">
-                          <User className="w-4 h-4" />
-                        <span>
-                          Nộp bởi:{" "}
-                          <span className="font-medium text-gray-900">
-                            {task.submittedByUser?.fullName || "Không xác định"}
-                          </span>
-                        </span>
-                        </div>
-                        <div className="flex items-center space-x-2 text-sm text-gray-600">
-                          <Clock className="w-4 h-4" />
-                        <span>
-                          Nộp vào:{" "}
-                          <span className="font-medium text-gray-900">
-                            {task.submittedAt
-                              ? formatDateTime(task.submittedAt)
-                              : "Không xác định"}
-                          </span>
-                        </span>
-                        </div>
-                      </div>
-                      <button
-                        onClick={() => setShowSubmissionModal(true)}
-                        className="btn-secondary text-sm"
-                      >
-                      Xem chi tiết đầy đủ
-                      </button>
-                    </div>
-                    
-                    <div className="mt-4">
-                    <p className="text-sm font-medium text-gray-700 mb-3">
-                      Xem trước nộp bài:
-                    </p>
-                      <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 max-h-40 overflow-hidden">
-                        <div 
-                          className="text-sm text-gray-700 prose prose-sm max-w-none"
-                          dangerouslySetInnerHTML={{ 
-                          __html: sanitizeHTML(
-                            task.submissionContent
-                              ? task.submissionContent.substring(0, 300) +
-                                (task.submissionContent.length > 300 ? "..." : "")
-                              : "Chỉ nộp tệp, không có nội dung."
-                          ),
-                          }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+            {task.submissions.length > 0 && (
+              <TaskSubmissionHistory submissions={task.submissions} onDownload={handleDownloadFile} />
             )}
 
             {/* Attachments */}
@@ -550,11 +477,7 @@ export default function ProjectTaskDetail() {
             onDelete={handleDeleteAttachment}
             taskStatus={task.status}
               projectStatus={task.project?.status}
-            taskSubmission={{
-                        content: task.submissionContent,
-                        submittedAt: task.submittedAt,
-              submittedBy: task.submittedBy,
-                      }}
+            sentBack={task.submissions.length > 0 && task.status !== "REVIEW"}
                       taskDueDate={task.dueDate}
             onSubmissionSuccess={() => {
               queryClient.invalidateQueries({ queryKey: ["task", id] });
@@ -578,18 +501,6 @@ export default function ProjectTaskDetail() {
           formatDateTime={formatDateTime}
         />
         </div>
-
-        {/* Submission Details Modal */}
-      <TaskSubmissionModal
-        isOpen={showSubmissionModal && !!task.submittedAt}
-        onClose={() => setShowSubmissionModal(false)}
-        submissionContent={task.submissionContent || ""}
-        isApproved={task.status === "COMPLETED"}
-        submittedByUser={task.submittedByUser}
-        submittedAt={task.submittedAt}
-        attachments={attachments}
-        onDownload={handleDownloadFile}
-      />
 
         {/* Upload Attachment Modal */}
       <TaskAttachmentUploadModal

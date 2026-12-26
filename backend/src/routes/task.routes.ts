@@ -104,7 +104,8 @@ router.get('/:id', getTaskById);
  * @route   PUT /api/tasks/:id
  * @desc    Update task
  * @access  Private (Project member; students may only change status, not approve)
- * @body    { title?, description?, status?, priority?, dueDate?, assigneeId? }
+ * @body    { title?, description?, status?, priority?, dueDate?, assigneeId?, feedback? }
+ *          feedback is kept on the submission when it is sent back
  */
 router.put('/:id', validate(taskSchemas.update), updateTask);
 

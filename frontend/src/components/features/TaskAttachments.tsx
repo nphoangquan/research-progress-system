@@ -29,11 +29,7 @@ interface TaskAttachmentsProps {
   onDelete: (attachmentId: string) => void;
   taskStatus: string;
   projectStatus?: string;
-  taskSubmission?: {
-    content: string | null;
-    submittedAt: string | null;
-    submittedBy: string | null;
-  };
+  sentBack: boolean;
   taskDueDate?: string | null;
   onSubmissionSuccess?: () => void;
 }
@@ -48,7 +44,7 @@ export default function TaskAttachments({
   onDelete,
   taskStatus,
   projectStatus,
-  taskSubmission,
+  sentBack,
   taskDueDate,
   onSubmissionSuccess,
 }: TaskAttachmentsProps) {
@@ -78,9 +74,8 @@ export default function TaskAttachments({
             <TaskSubmission 
               taskId={taskId} 
               onSubmissionSuccess={onSubmissionSuccess}
-              currentSubmission={taskSubmission}
               taskDueDate={taskDueDate}
-              sentBack={Boolean(taskSubmission?.submittedAt) && taskStatus !== 'REVIEW'}
+              sentBack={sentBack}
             />
           </div>
         ))}

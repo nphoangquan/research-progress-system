@@ -28,6 +28,8 @@ model User {
   projectStudents         ProjectStudent[]
   tasks                   Task[]
   submittedTasks          Task[]                   @relation("TaskSubmissions")
+  submissions             TaskSubmission[]         @relation("SubmissionAuthor")
+  reviewedSubmissions     TaskSubmission[]         @relation("SubmissionReviewer")
   notifications           Notification[]
   aiQueries               AIQuery[]
   comments                Comment[]
@@ -145,10 +147,32 @@ model Task {
   activities      Activity[]
   labels          TaskLabel[]
   grade           TaskGrade?
+  submissions     TaskSubmission[]
 
   @@index([projectId])
   @@index([assigneeId])
   @@map("tasks")
+}
+
+/// Every hand-in of a task; tasks.submission_* mirrors the latest one
+model TaskSubmission {
+  id          String    @id @default(uuid())
+  taskId      String    @map("task_id")
+  content     String?   @db.Text
+  submittedAt DateTime  @default(now()) @map("submitted_at")
+  submittedBy String?   @map("submitted_by")
+  approved    Boolean? // null = not reviewed, false = sent back
+  feedback    String?   @db.Text
+  reviewedAt  DateTime? @map("reviewed_at")
+  reviewedBy  String?   @map("reviewed_by")
+
+  task        Task             @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  submitter   User?            @relation("SubmissionAuthor", fields: [submittedBy], references: [id], onDelete: SetNull)
+  reviewer    User?            @relation("SubmissionReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
+  attachments TaskAttachment[]
+
+  @@index([taskId, submittedAt])
+  @@map("task_submissions")
 }
 
 model TaskGrade {
@@ -182,7 +206,6 @@ enum Priority {
   HIGH
   URGENT
 }
-
 
 // LABELS & TAGS
 
@@ -383,22 +406,25 @@ model Comment {
 // TASK ATTACHMENTS
 
 model TaskAttachment {
-  id          String   @id @default(uuid())
-  taskId      String   @map("task_id")
-  fileName    String   @map("file_name")
-  fileUrl     String   @map("file_url")
-  fileSize    Int      @map("file_size")
-  mimeType    String   @map("mime_type")
-  uploadedBy  String   @map("uploaded_by")
-  description String?  @db.Text
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  id           String   @id @default(uuid())
+  taskId       String   @map("task_id")
+  fileName     String   @map("file_name")
+  fileUrl      String   @map("file_url")
+  fileSize     Int      @map("file_size")
+  mimeType     String   @map("mime_type")
+  uploadedBy   String   @map("uploaded_by")
+  submissionId String?  @map("submission_id")
+  description  String?  @db.Text
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
 
   // Relations
-  task     Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  uploader User @relation(fields: [uploadedBy], references: [id], onDelete: Cascade)
+  task       Task            @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  uploader   User            @relation(fields: [uploadedBy], references: [id], onDelete: Cascade)
+  submission TaskSubmission? @relation(fields: [submissionId], references: [id], onDelete: SetNull)
 
   @@index([taskId])
+  @@index([submissionId])
   @@index([uploadedBy])
   @@map("task_attachments")
 }
