@@ -6,7 +6,7 @@
  *   BULK_SEED_PROJECTS=300 BULK_SEED_TASKS_PER_PROJECT=5 yarn seed-bulk
  *   BULK_SEED_RESET=1 yarn seed-bulk   # xóa dữ liệu [Bulk Seed] cũ rồi tạo lại
  *
- * Sau đó (bắt buộc cho semantic): OPENAI_API_KEY trong .env → yarn sync-embeddings
+ * Sau đó (bắt buộc cho semantic): GEMINI_API_KEY trong .env → yarn sync-embeddings
  */
 
 import dotenv from 'dotenv';
@@ -299,7 +299,7 @@ async function main() {
 
   const sec = ((Date.now() - start) / 1000).toFixed(1);
   console.log(`\nXong trong ${sec}s.`);
-  console.log('Bước tiếp theo (semantic search): đặt OPENAI_API_KEY trong backend/.env rồi chạy:');
+  console.log('Bước tiếp theo (semantic search): đặt GEMINI_API_KEY trong backend/.env rồi chạy:');
   console.log('  yarn sync-embeddings');
 }
 

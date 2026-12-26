@@ -56,12 +56,21 @@ for (const [name, q] of [
   ['no accents', 'phat hien dao van'],
   ['other word order, words from title and description', 'đồ thị câu đạo văn'],
   ['typo', 'phat hienn dao vann'],
+  ['a half typed last word', 'phát hiện đạo v'],
+  ['a whole question', 'có đề tài nào về phát hiện đạo văn trong luận án không'],
 ]) {
   test(`finds a project by ${name}`, async () => {
     const { body } = await search(member, q);
     assert.equal(body.results[0]?.id, project.id);
   });
 }
+
+test('results show why they matched', async () => {
+  const { body } = await search(member, 'do thi cau');
+  const result = body.results.find(({ id }) => id === project.id);
+  assert.equal(result.snippet, 'So sánh văn bản bằng đồ thị câu');
+  assert.deepEqual(result.matches.sort(), ['cau', 'do', 'thi']);
+});
 
 test('unrelated words find nothing from this project', async () => {
   assert.equal(await finds(member, 'kinh tế vĩ mô', project.id), false);
@@ -70,6 +79,27 @@ test('unrelated words find nothing from this project', async () => {
 test('students outside the project do not see it', async () => {
   assert.equal(await finds(outsider, 'phat hien dao van', project.id), false);
   assert.equal(await finds(outsider, 'gan nhan cap cau', task.id), false);
+});
+
+test('an edited or deleted task is found by its new text only', async () => {
+  const create = await call('POST', '/tasks', lecturer.token, {
+    projectId: project.id,
+    title: 'Viết chương mở đầu',
+    assigneeId: member.id,
+  });
+  const { id } = create.body.task;
+  await call('PUT', `/tasks/${id}`, lecturer.token, { title: 'Dựng biểu mẫu khảo nghiệm' });
+  assert.equal(await finds(member, 'viet chuong mo dau', id), false);
+  assert.equal(await finds(member, 'bieu mau khao nghiem', id), true);
+  await call('DELETE', `/tasks/${id}`, lecturer.token);
+  assert.equal(await finds(member, 'bieu mau khao nghiem', id), false);
+});
+
+test('everyone finds library documents, as everyone may open them', async () => {
+  const names = (await search(outsider, 'research paper template')).body.results.map(
+    ({ title }) => title,
+  );
+  assert.ok(names.includes('Research_Paper_Template.docx'), names.join());
 });
 
 test('type, status and priority filters apply together', async () => {
@@ -81,8 +111,42 @@ test('type, status and priority filters apply together', async () => {
   assert.equal(await finds(member, q, task.id, '&types=project'), false);
 });
 
-test('quotes, wildcards and blank queries are safe', async () => {
-  assert.equal((await search(member, `'; DROP TABLE x; -- % \\ & | !`)).status, 200);
+test('odd queries are safe', async () => {
+  for (const q of [`'; DROP TABLE x; -- % \\ & | ! <-> :*`, '???', '😀', 'a', 'x '.repeat(100)]) {
+    assert.equal((await search(member, q)).status, 200, q);
+  }
   assert.equal((await search(member, '   ')).status, 400);
   assert.equal((await search(member, 'a', '&types=nope')).status, 400);
 });
+
+test(
+  'an uploaded file is found by its content, by members only, until it is deleted',
+  { skip: process.env.TEST_UPLOADS !== '1' && 'set TEST_UPLOADS=1' },
+  async () => {
+    const form = new FormData();
+    form.append('projectId', project.id);
+    const content = `${'Mở đầu. '.repeat(400)}Thuật toán bầy ong xếp thời khóa biểu.`;
+    form.append('file', new Blob([content], { type: 'text/plain' }), 'BaoCaoThucTap.txt');
+    const upload = await fetch(`${API}/documents/upload`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${member.token}` },
+      body: form,
+    });
+    const { document } = await upload.json();
+    assert.equal(upload.status, 201);
+
+    let result;
+    for (let i = 0; i < 20 && !result; i++) {
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      const { body } = await search(member, 'thuat toan bay ong');
+      result = body.results.find(({ id }) => id === document.id);
+    }
+    assert.equal(result?.inContent, true);
+    assert.match(result.snippet, /bầy ong/);
+    assert.equal(await finds(member, 'bao cao thuc tap', document.id), true);
+    assert.equal(await finds(outsider, 'thuat toan bay ong', document.id), false);
+
+    await call('DELETE', `/documents/${document.id}`, lecturer.token);
+    assert.equal(await finds(member, 'thuat toan bay ong', document.id), false);
+  },
+);

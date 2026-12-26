@@ -7,7 +7,7 @@ import logger from '../utils/logger';
 import { getSecuritySettings } from '../utils/systemSettings';
 import { validatePassword } from '../utils/passwordValidator';
 import { deleteUserSessions } from '../services/session.service';
-import embeddingSyncService from '../services/embeddingSync.service';
+import { isIndexerRunning, retryIndexer } from '../services/searchIndexer.service';
 
 const prisma = new PrismaClient();
 
@@ -1393,24 +1393,21 @@ export const bulkImportUsers = async (req: Request, res: Response) => {
 };
 
 /**
- * Sync embeddings for all entities (Admin only)
+ * Index everything waiting for search, and retry what failed (Admin only)
  * @route POST /api/admin/sync-embeddings
  */
 export const syncEmbeddings = async (req: Request, res: Response) => {
   try {
     const adminUserId = req.user!.userId;
 
-    // Check if sync is already running
-    const status = embeddingSyncService.getStatus();
-    if (status.isRunning) {
+    if (isIndexerRunning()) {
       return res.status(409).json({
         error: 'Embedding sync đã đang chạy. Vui lòng đợi hoàn tất.',
       });
     }
 
     // Start sync in background
-    embeddingSyncService
-      .syncAll()
+    retryIndexer()
       .then((stats) => {
         logger.info('Embedding sync completed:', stats);
       })
@@ -1446,12 +1443,12 @@ export const syncEmbeddings = async (req: Request, res: Response) => {
  */
 export const getEmbeddingSyncStatus = async (req: Request, res: Response) => {
   try {
-    const status = embeddingSyncService.getStatus();
+    const isRunning = isIndexerRunning();
 
     res.json({
       message: 'Embedding sync status retrieved successfully',
-      status: status.isRunning ? 'running' : 'idle',
-      isRunning: status.isRunning,
+      status: isRunning ? 'running' : 'idle',
+      isRunning,
     });
   } catch (error) {
     logger.error('Get embedding sync status error:', error);

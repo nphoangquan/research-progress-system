@@ -6,7 +6,7 @@ Hệ thống quản lý tiến độ nghiên cứu khoa học (dự án, nhiệm
 
 - **Dự án & nhiệm vụ:** Kanban, trạng thái, deadline, chấm điểm nhiệm vụ, nhãn (labels), file đính kèm, bình luận
 - **Tài liệu:** upload, quản lý file (tùy chọn Cloudinary)
-- **Tìm kiếm:** full-text + **semantic** (pgvector + embedding, bật qua biến môi trường)
+- **Tìm kiếm:** theo từ (không dấu, gõ sai, cả nội dung tệp) + **semantic** (pgvector + embedding, Gemini, bật qua `GEMINI_API_KEY`)
 - **Người dùng:** đăng ký/đăng nhập, JWT, vai trò (admin / giảng viên / sinh viên)
 - **Admin:** quản lý user, import/export, cài đặt hệ thống (email, storage, bảo trì), nhật ký/audit
 - **Real-time:** thông báo qua Socket.io

@@ -5,6 +5,7 @@ import { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import { hybridSearch, SEARCH_TYPES, SearchHit } from '../services/search.service';
 import logger from '../utils/logger';
+import { makeSnippet, matchedWords } from '../utils/searchText';
 
 const prisma = new PrismaClient();
 
@@ -33,7 +34,7 @@ export const globalSearch = async (req: Request, res: Response) => {
       });
     }
 
-    const { hits, semantic } = await hybridSearch(prisma, {
+    const { hits, words, semantic } = await hybridSearch(prisma, {
       query,
       userId: req.user!.userId,
       role: req.user!.role,
@@ -43,10 +44,12 @@ export const globalSearch = async (req: Request, res: Response) => {
       from: buildDateFilter(dateRange as string)?.gte,
     });
 
+    const results = await loadResults(hits.slice(0, MAX_RESULTS), words);
+
     res.json({
       message: 'Search completed successfully',
       query,
-      results: await loadResults(hits.slice(0, MAX_RESULTS)),
+      results,
       total: hits.length,
       semanticSearchEnabled: semantic,
     });
@@ -58,20 +61,23 @@ export const globalSearch = async (req: Request, res: Response) => {
   }
 };
 
-/** Lấy dữ liệu hiển thị, giữ nguyên thứ tự xếp hạng. */
-async function loadResults(hits: SearchHit[]) {
+/** Lấy dữ liệu hiển thị và đoạn văn khớp, giữ nguyên thứ tự xếp hạng. */
+async function loadResults(hits: SearchHit[], words: string[]) {
   const idsOf = (type: SearchHit['type']) => ({
     id: { in: hits.filter((hit) => hit.type === type).map((hit) => hit.id) },
   });
   const common = {
     id: true,
-    description: true,
     status: true,
     createdAt: true,
     updatedAt: true,
   } as const;
 
-  const [projects, tasks, documents] = await Promise.all([
+  const [entries, projects, tasks, documents] = await Promise.all([
+    prisma.searchEntry.findMany({
+      where: { id: { in: hits.map((hit) => hit.entryId) } },
+      select: { id: true, title: true, body: true, position: true },
+    }),
     prisma.project.findMany({
       where: idsOf('project'),
       select: { ...common, title: true, lecturer: { select: { fullName: true } } },
@@ -117,8 +123,22 @@ async function loadResults(hits: SearchHit[]) {
       uploader: uploader?.fullName,
     })),
   ];
-  // Deleted between ranking and loading: skipped
-  return hits.flatMap((hit) => rows.filter((row) => row.id === hit.id && row.type === hit.type));
+  return hits.flatMap((hit) => {
+    const row = rows.find(({ id, type }) => id === hit.id && type === hit.type);
+    const entry = entries.find(({ id }) => id === hit.entryId);
+    // Deleted between ranking and loading
+    if (!row || !entry) return [];
+    const matches = matchedWords(`${entry.title} ${entry.body}`, words);
+    return [
+      {
+        ...row,
+        snippet: makeSnippet(entry.body, matches),
+        /** Khớp trong nội dung tệp, không phải mô tả. */
+        inContent: entry.position > 0,
+        matches,
+      },
+    ];
+  });
 }
 
 /**

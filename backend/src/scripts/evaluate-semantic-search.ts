@@ -3,7 +3,7 @@
  * Dùng đúng hàm xếp hạng của API tìm kiếm: hybridSearch.
  *
  * Chuẩn bị:
- *   - DATABASE_URL trong backend/.env; thiếu OPENAI_API_KEY thì chỉ đo phần tìm theo từ
+ *   - DATABASE_URL trong backend/.env; thiếu GEMINI_API_KEY thì chỉ đo phần tìm theo từ
  *   - File JSON qrels (xem prisma/eval/semantic-search-qrels.example.json)
  *
  * Chạy (từ thư mục backend):

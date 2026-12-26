@@ -2094,15 +2094,16 @@ __metadata:
     dotenv: "npm:^17.2.3"
     express: "npm:^5.1.0"
     express-rate-limit: "npm:^8.1.0"
+    fflate: "npm:^0.8.4"
     jsonwebtoken: "npm:^9.0.2"
     multer: "npm:^2.0.2"
     nodemailer: "npm:^11.1.0"
     nodemon: "npm:^3.1.10"
-    openai: "npm:^6.9.1"
     prisma: "npm:^6.17.0"
     socket.io: "npm:^4.8.1"
     ts-node: "npm:^10.9.2"
     typescript: "npm:^5.9.3"
+    unpdf: "npm:^3.1.0"
     winston: "npm:^3.18.3"
     zod: "npm:^4.1.12"
   languageName: unknown
@@ -3237,6 +3238,13 @@ __metadata:
   languageName: node
   linkType: hard
 
+"fflate@npm:^0.8.4":
+  version: 0.8.4
+  resolution: "fflate@npm:0.8.4"
+  checksum: 10c0/3153e13bf21afc3456eead0e895d12d964bfd89e36e67e2be1fb4197835b0618ef4f606049b4b712cc88aaada1175806d9821d7853adfc9cc8e7bc5e6a24e815
+  languageName: node
+  linkType: hard
+
 "file-entry-cache@npm:11.1.5 || >11.1.6 <12":
   version: 11.1.7
   resolution: "file-entry-cache@npm:11.1.7"
@@ -4368,30 +4376,6 @@ __metadata:
   dependencies:
     fn.name: "npm:1.x.x"
   checksum: 10c0/6e4887b331edbb954f4e915831cbec0a7b9956c36f4feb5f6de98c448ac02ff881fd8d9b55a6b1b55030af184c6b648f340a76eb211812f4ad8c9b4b8692fdaa
-  languageName: node
-  linkType: hard
-
-"openai@npm:^6.9.1":
-  version: 6.49.0
-  resolution: "openai@npm:6.49.0"
-  peerDependencies:
-    "@aws-sdk/credential-provider-node": ">=3.972.0 <4"
-    "@smithy/hash-node": ">=4.3.0 <5"
-    "@smithy/signature-v4": ">=5.4.0 <6"
-    ws: ^8.18.0
-    zod: ^3.25 || ^4.0
-  peerDependenciesMeta:
-    "@aws-sdk/credential-provider-node":
-      optional: true
-    "@smithy/hash-node":
-      optional: true
-    "@smithy/signature-v4":
-      optional: true
-    ws:
-      optional: true
-    zod:
-      optional: true
-  checksum: 10c0/c9e748e8a813f948ed925949e857d758505d246d7ec7e939f79cc2ab3383083ccdefff953479afb9dcb0f634cfddb0d442fcf02b6203cc9d6b7c95d3ddbc20ef
   languageName: node
   linkType: hard
 
@@ -5796,6 +5780,21 @@ __metadata:
   version: 8.14.1
   resolution: "undici@npm:8.14.1"
   checksum: 10c0/ce604ad22d8387b49a97d4e264f7ced1ec8468129baed6da7a9787ee5c90738726d6f14cfc70b983e23c4911df9c6b2f5b4a321ee85520598c0f755e01692d76
+  languageName: node
+  linkType: hard
+
+"unpdf@npm:^3.1.0":
+  version: 3.1.0
+  resolution: "unpdf@npm:3.1.0"
+  peerDependencies:
+    "@napi-rs/canvas": ^0.1.69 || ^1.0.0
+    pdfjs-dist: "*"
+  peerDependenciesMeta:
+    "@napi-rs/canvas":
+      optional: true
+    pdfjs-dist:
+      optional: true
+  checksum: 10c0/89b19d2080a32e3c462501731385136d7d8922479489f879b1bba50e40d8506bd7315eba5d9e41e192155f686905b88e636e12f21f0c836a7215008bc82f97b9
   languageName: node
   linkType: hard
 
