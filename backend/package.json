@@ -11,6 +11,7 @@
     "db:migrate": "prisma migrate deploy && prisma generate",
     "sync-embeddings": "ts-node src/scripts/sync-embeddings.ts",
     "seed-bulk": "ts-node src/scripts/seed-bulk.ts",
+    "measure-search": "ts-node src/scripts/measure-search.ts",
     "eval-search": "ts-node src/scripts/evaluate-semantic-search.ts",
     "eval-list-ids": "ts-node src/scripts/list-ids-for-eval.ts",
     "eval-starter-qrels": "ts-node src/scripts/list-ids-for-eval.ts --starter"
@@ -27,12 +28,13 @@
     "dotenv": "^17.2.3",
     "express": "^5.1.0",
     "express-rate-limit": "^8.1.0",
+    "fflate": "^0.8.4",
     "jsonwebtoken": "^9.0.2",
     "multer": "^2.0.2",
     "nodemailer": "^11.1.0",
-    "openai": "^6.9.1",
     "prisma": "^6.17.0",
     "socket.io": "^4.8.1",
+    "unpdf": "^3.1.0",
     "winston": "^3.18.3",
     "zod": "^4.1.12"
   },

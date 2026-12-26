@@ -1,9 +1,9 @@
 /**
- * Đánh giá định lượng semantic search (pgvector L2) so với file qrels (query relevance).
- * Dùng cùng pipeline xếp hạng với production: rankProjectIdsByEmbedding / Task / Document.
+ * Đánh giá định lượng tìm kiếm so với file qrels (query relevance).
+ * Dùng đúng hàm xếp hạng của API tìm kiếm: hybridSearch.
  *
  * Chuẩn bị:
- *   - OPENAI_API_KEY, DATABASE_URL trong backend/.env
+ *   - DATABASE_URL trong backend/.env; thiếu GEMINI_API_KEY thì chỉ đo phần tìm theo từ
  *   - File JSON qrels (xem prisma/eval/semantic-search-qrels.example.json)
  *
  * Chạy (từ thư mục backend):
@@ -11,18 +11,11 @@
  *   yarn eval-search ./prisma/eval/semantic-search-qrels.json --verbose
  */
 
-import dotenv from 'dotenv';
+import 'dotenv/config';
 import fs from 'fs';
 import path from 'path';
 import { PrismaClient } from '@prisma/client';
-import embeddingService from '../services/embedding.service';
-import {
-  rankProjectIdsByEmbedding,
-  rankTaskIdsByEmbedding,
-  rankDocumentIdsByEmbedding,
-} from '../services/searchVector.service';
-
-dotenv.config({ path: path.resolve(process.cwd(), '.env') });
+import { hybridSearch } from '../services/search.service';
 
 const prisma = new PrismaClient();
 
@@ -94,25 +87,6 @@ function ndcgAtK(ranked: string[], relevant: Set<string>, k: number): number {
   return idcg > 0 ? dcg / idcg : 0;
 }
 
-async function rankForType(
-  entity: Entity,
-  embedding: number[],
-  userId: string,
-  role: string,
-  limit: number,
-): Promise<string[]> {
-  if (entity === 'project') {
-    const r = await rankProjectIdsByEmbedding(prisma, embedding, userId, role, { limit });
-    return r.map((x) => x.id);
-  }
-  if (entity === 'task') {
-    const r = await rankTaskIdsByEmbedding(prisma, embedding, userId, role, { limit });
-    return r.map((x) => x.id);
-  }
-  const r = await rankDocumentIdsByEmbedding(prisma, embedding, userId, role, { limit });
-  return r.map((x) => x.id);
-}
-
 type Agg = { sum: number; count: number };
 
 function addAgg(a: Agg, v: number) {
@@ -150,11 +124,6 @@ async function main() {
     process.exit(1);
   }
 
-  if (!embeddingService.isAvailable()) {
-    console.error('Cần OPENAI_API_KEY trong .env để embed câu query.');
-    process.exit(1);
-  }
-
   const raw = JSON.parse(fs.readFileSync(qrelsPath, 'utf-8')) as QrelsFile;
   if (!raw.defaultUserId || !raw.cases?.length) {
     console.error('File qrels cần defaultUserId và ít nhất một case.');
@@ -162,13 +131,13 @@ async function main() {
   }
 
   const kValues = (raw.kValues?.length ? raw.kValues : [5, 10, 20]).sort((a, b) => a - b);
-  const rankLimit = Math.max(...kValues, 20);
 
   const entities: Entity[] = ['project', 'task', 'document'];
   const pAt: Record<string, Agg> = {};
   const rAt: Record<string, Agg> = {};
   const ndcgAt: Record<string, Agg> = {};
   const mrrAgg: Agg = { sum: 0, count: 0 };
+  let wordsOnly = 0;
 
   for (const k of kValues) {
     for (const e of entities) {
@@ -183,12 +152,6 @@ async function main() {
     const role = c.role ?? raw.defaultRole;
     const types = (c.types?.length ? c.types : entities) as Entity[];
 
-    const emb = await embeddingService.generateEmbedding(c.query);
-    if (!emb) {
-      console.error(`Case "${c.id ?? c.query}": không embed được query.`);
-      continue;
-    }
-
     if (verbose) {
       console.log(`\n--- Case: ${c.id ?? c.query} ---`);
       console.log(`Query: ${c.query}`);
@@ -197,7 +160,14 @@ async function main() {
     for (const entity of types) {
       const relList = c.relevant[entity] ?? [];
       const relevant = new Set(relList.filter(Boolean));
-      const ranked = await rankForType(entity, emb, userId, role, rankLimit);
+      const { hits, semantic } = await hybridSearch(prisma, {
+        query: c.query,
+        userId,
+        role,
+        types: [entity],
+      });
+      if (!semantic) wordsOnly += 1;
+      const ranked = hits.map((hit) => hit.id);
 
       if (verbose) {
         console.log(
@@ -222,8 +192,9 @@ async function main() {
     }
   }
 
-  console.log('\n========== Semantic search — đánh giá theo qrels ==========');
+  console.log('\n========== Tìm kiếm — đánh giá theo qrels ==========');
   console.log(`File: ${qrelsPath}`);
+  if (wordsOnly) console.log(`${wordsOnly} lượt chỉ tìm theo từ (AI tắt hoặc lỗi)`);
   console.log(`Số case: ${raw.cases.length}, K: ${kValues.join(', ')}`);
   console.log(
     '(Trung bình macro qua các cặp (case × loại) có đủ dữ liệu; recall/nDCG/MRR bỏ qua khi relevant rỗng.)\n',
@@ -241,7 +212,6 @@ async function main() {
     }
   }
   console.log(`\nMRR (macro, các entity có relevant > 0): ${meanAgg(mrrAgg).toFixed(4)}`);
-  console.log('\nCông thức: docs/guides/semantic-search.md (mục Đánh giá định lượng)');
 }
 
 main()

@@ -379,12 +379,15 @@ export default function DocumentDetail() {
                     Đã lập chỉ mục: {formatDate(document.indexedAt)}
                   </div>
                 )}
-                {document.chunkCount && (
+                {!!document.chunkCount && (
                   <div className="text-sm text-gray-500">Số đoạn: {document.chunkCount}</div>
                 )}
-                {document.errorMessage && (
-                  <div className="text-sm text-red-600">Lỗi: {document.errorMessage}</div>
-                )}
+                {document.errorMessage &&
+                  (document.indexStatus === 'FAILED' ? (
+                    <div className="text-sm text-red-600">Lỗi: {document.errorMessage}</div>
+                  ) : (
+                    <div className="text-sm text-gray-500">{document.errorMessage}</div>
+                  ))}
               </div>
             </div>
           </div>

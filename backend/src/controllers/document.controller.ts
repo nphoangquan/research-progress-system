@@ -1,3 +1,4 @@
+import fs from 'fs/promises';
 import { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import { uploadFile, deleteFile } from '../utils/cloudinary';
@@ -5,7 +6,7 @@ import { cleanupLocalFile } from '../middleware/upload.middleware';
 import { getStorageSettings } from '../utils/systemSettings';
 import ActivityService from '../services/activity.service';
 import { createNotificationsForUsers } from '../services/notification.service';
-import embeddingService from '../services/embedding.service';
+import { indexDocument } from '../services/searchIndexer.service';
 import logger from '../utils/logger';
 
 const prisma = new PrismaClient();
@@ -151,20 +152,16 @@ export const uploadDocument = async (req: Request, res: Response) => {
         },
       });
 
+      if (storageSettings.autoIndexing) {
+        const file = await fs.readFile(req.file.path);
+        // In the background; if the server stops midway the indexer picks it up again
+        indexDocument(document.id, file).catch((error) =>
+          logger.error(`Indexing document ${document.id} failed:`, error),
+        );
+      }
+
       // Clean up local file
       cleanupLocalFile(req.file.path);
-
-      // Auto-indexing if enabled
-      if (storageSettings.autoIndexing) {
-        /**
-         * TODO: Integrate with Python AI service for document indexing
-         * When implemented, trigger indexing here:
-         * - Call AI service API to index document
-         * - Update document.indexStatus to 'PROCESSING' then 'INDEXED'
-         * - Handle errors and set status to 'FAILED' if needed
-         */
-        // For now, keep as PENDING until AI service is integrated
-      }
 
       // Create notifications for project members
       const project = await prisma.project.findUnique({
@@ -220,30 +217,6 @@ export const uploadDocument = async (req: Request, res: Response) => {
           accessLevel: finalAccessLevel,
         },
       });
-
-      // Generate and update embedding asynchronously
-      if (document) {
-        (async () => {
-          try {
-            const text = embeddingService.combineTextFields(
-              document.fileName,
-              document.description,
-            );
-            const embedding = await embeddingService.generateEmbedding(text);
-
-            if (embedding) {
-              await prisma.$executeRaw`
-                UPDATE documents 
-                SET embedding = ${JSON.stringify(embedding)}::vector 
-                WHERE id = ${document.id}
-              `;
-              logger.debug(`Generated embedding for new document: ${document.id}`);
-            }
-          } catch (error) {
-            logger.error(`Failed to generate embedding for document ${document.id}:`, error);
-          }
-        })();
-      }
 
       res.status(201).json({
         message: 'Document uploaded successfully',
@@ -731,30 +704,6 @@ export const updateDocument = async (req: Request, res: Response) => {
         title: status === 'APPROVED' ? 'Tài liệu đã được duyệt' : 'Tài liệu bị từ chối',
         message: `Tài liệu "${existingDocument.fileName}" ${status === 'APPROVED' ? 'đã được duyệt' : 'bị từ chối'}`,
       });
-    }
-
-    // Regenerate embedding if description changed
-    if (description !== undefined) {
-      (async () => {
-        try {
-          const text = embeddingService.combineTextFields(
-            updatedDocument.fileName,
-            updatedDocument.description,
-          );
-          const embedding = await embeddingService.generateEmbedding(text);
-
-          if (embedding) {
-            await prisma.$executeRaw`
-              UPDATE documents 
-              SET embedding = ${JSON.stringify(embedding)}::vector 
-              WHERE id = ${id}
-            `;
-            logger.debug(`Regenerated embedding for updated document: ${id}`);
-          }
-        } catch (error) {
-          logger.error(`Failed to regenerate embedding for document ${id}:`, error);
-        }
-      })();
     }
 
     res.json({

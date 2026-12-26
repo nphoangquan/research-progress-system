@@ -23,6 +23,7 @@ import helpRoutes from './routes/help.routes';
 import WebSocketService from './services/websocket.service';
 import { checkMaintenanceMode } from './middleware/maintenance.middleware';
 import { setupPeriodicCleanup } from './services/cleanup.service';
+import { startIndexer } from './services/searchIndexer.service';
 
 // Load environment variables
 dotenv.config();
@@ -159,6 +160,8 @@ server.listen(PORT, HOST, () => {
   // Setup periodic cleanup tasks (sessions, login attempts)
   setupPeriodicCleanup();
   logger.info('Periodic cleanup tasks initialized (cleanup: every hour)');
+
+  startIndexer();
 });
 
 // Export WebSocket service for use in controllers

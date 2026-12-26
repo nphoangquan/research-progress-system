@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import logger from '../utils/logger';
+import { getMaintenanceSettings as readMaintenanceSettings } from '../utils/systemSettings';
 import emailService from '../services/email.service';
 import { invalidateUploadCache } from '../middleware/upload.middleware';
 import { wsService } from '../index';
@@ -88,8 +89,7 @@ const updateSetting = async (
  */
 export const getMaintenanceStatus = async (req: Request, res: Response) => {
   try {
-    const { getMaintenanceSettings } = await import('../utils/systemSettings');
-    const maintenance = await getMaintenanceSettings();
+    const maintenance = await readMaintenanceSettings();
 
     res.json({
       isActive: maintenance.enabled,
