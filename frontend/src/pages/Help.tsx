@@ -1,6 +1,5 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
 import api from '../lib/axios';
 import { HelpCircle, Search, BookOpen } from 'lucide-react';
 import SelectDropdown from '../components/ui/SelectDropdown';
@@ -20,7 +19,6 @@ interface HelpArticle {
 }
 
 export default function Help() {
-  const navigate = useNavigate();
   const [selectedArticle, setSelectedArticle] = useState<string | null>(null);
   const [filters, setFilters] = useState({
     category: '',
@@ -67,13 +65,16 @@ export default function Help() {
   const article = articleDetail?.article;
 
   // Group articles by category
-  const articlesByCategory = articles.reduce((acc, article) => {
-    if (!acc[article.category]) {
-      acc[article.category] = [];
-    }
-    acc[article.category].push(article);
-    return acc;
-  }, {} as Record<string, HelpArticle[]>);
+  const articlesByCategory = articles.reduce(
+    (acc, article) => {
+      if (!acc[article.category]) {
+        acc[article.category] = [];
+      }
+      acc[article.category].push(article);
+      return acc;
+    },
+    {} as Record<string, HelpArticle[]>,
+  );
 
   const categoryOptions = [
     { id: '', fullName: 'Tất cả danh mục' },
@@ -89,9 +90,7 @@ export default function Help() {
             <HelpCircle className="w-6 h-6" />
             Trợ giúp
           </h1>
-          <p className="page-subtitle">
-            Tìm kiếm câu trả lời và hướng dẫn sử dụng hệ thống
-          </p>
+          <p className="page-subtitle">Tìm kiếm câu trả lời và hướng dẫn sử dụng hệ thống</p>
         </div>
       </div>
 
@@ -99,9 +98,7 @@ export default function Help() {
       <div className="mb-6">
         <div className="flex items-end gap-4 flex-wrap">
           <div className="flex-1 min-w-0">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Tìm kiếm
-            </label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Tìm kiếm</label>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none" />
               <input
@@ -109,9 +106,7 @@ export default function Help() {
                 placeholder="Tìm kiếm bài viết..."
                 className="input pl-10 w-full text-sm min-h-[42px]"
                 value={filters.search}
-                onChange={(e) =>
-                  setFilters((prev) => ({ ...prev, search: e.target.value }))
-                }
+                onChange={(e) => setFilters((prev) => ({ ...prev, search: e.target.value }))}
               />
             </div>
           </div>
@@ -153,9 +148,7 @@ export default function Help() {
             <div className="flex items-center gap-4 text-sm text-gray-500 mb-6">
               <span>{article.category}</span>
               <span>•</span>
-              <span>
-                Cập nhật: {new Date(article.updatedAt).toLocaleDateString('vi-VN')}
-              </span>
+              <span>Cập nhật: {new Date(article.updatedAt).toLocaleDateString('vi-VN')}</span>
             </div>
             <div className="prose max-w-none">
               <div className="whitespace-pre-wrap text-gray-700 leading-relaxed">
@@ -187,12 +180,8 @@ export default function Help() {
                       className="border-b border-gray-200 last:border-0 pb-4 last:pb-0 cursor-pointer hover:bg-gray-50 -mx-4 px-4 py-2 rounded-lg transition-colors"
                       onClick={() => setSelectedArticle(article.id)}
                     >
-                      <h3 className="text-lg font-medium text-gray-900 mb-2">
-                        {article.title}
-                      </h3>
-                      <p className="text-sm text-gray-600 line-clamp-2">
-                        {article.content}
-                      </p>
+                      <h3 className="text-lg font-medium text-gray-900 mb-2">{article.title}</h3>
+                      <p className="text-sm text-gray-600 line-clamp-2">{article.content}</p>
                     </div>
                   ))}
                 </div>
@@ -204,4 +193,3 @@ export default function Help() {
     </div>
   );
 }
-

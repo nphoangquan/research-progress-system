@@ -79,7 +79,7 @@ export default function EditUserModal({ isOpen, user, onClose }: EditUserModalPr
     onError: (error: any) => {
       const errorMessage = getErrorMessage(error, 'Không thể cập nhật người dùng');
       toast.error(errorMessage);
-      
+
       // Set field-specific errors if available
       if (error.response?.data?.errors) {
         setErrors(error.response.data.errors);
@@ -87,54 +87,60 @@ export default function EditUserModal({ isOpen, user, onClose }: EditUserModalPr
     },
   });
 
-  const handleSubmit = useCallback((e: React.FormEvent) => {
-    e.preventDefault();
-    
-    // Validation
-    const newErrors: { [key: string]: string } = {};
-    if (!formData.fullName.trim()) {
-      newErrors.fullName = 'Họ tên là bắt buộc';
-    }
-    if (!formData.email.trim()) {
-      newErrors.email = 'Email là bắt buộc';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      newErrors.email = 'Email không hợp lệ';
-    }
-    if (!formData.role) {
-      newErrors.role = 'Vai trò là bắt buộc';
-    }
+  const handleSubmit = useCallback(
+    (e: React.FormEvent) => {
+      e.preventDefault();
 
-    if (Object.keys(newErrors).length > 0) {
-      setErrors(newErrors);
-      return;
-    }
+      // Validation
+      const newErrors: { [key: string]: string } = {};
+      if (!formData.fullName.trim()) {
+        newErrors.fullName = 'Họ tên là bắt buộc';
+      }
+      if (!formData.email.trim()) {
+        newErrors.email = 'Email là bắt buộc';
+      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+        newErrors.email = 'Email không hợp lệ';
+      }
+      if (!formData.role) {
+        newErrors.role = 'Vai trò là bắt buộc';
+      }
 
-    updateUserMutation.mutate(formData);
-  }, [formData, updateUserMutation, user.id]);
+      if (Object.keys(newErrors).length > 0) {
+        setErrors(newErrors);
+        return;
+      }
 
-  const handleChange = useCallback((field: string, value: any) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
-    // Clear error when user starts typing
-    if (errors[field]) {
-      setErrors(prev => {
-        const newErrors = { ...prev };
-        delete newErrors[field];
-        return newErrors;
-      });
-    }
-  }, [errors]);
+      updateUserMutation.mutate(formData);
+    },
+    [formData, updateUserMutation],
+  );
+
+  const handleChange = useCallback(
+    (field: string, value: any) => {
+      setFormData((prev) => ({ ...prev, [field]: value }));
+      // Clear error when user starts typing
+      if (errors[field]) {
+        setErrors((prev) => {
+          const newErrors = { ...prev };
+          delete newErrors[field];
+          return newErrors;
+        });
+      }
+    },
+    [errors],
+  );
 
   if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div ref={modalRef} className="bg-white rounded-lg p-6 max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto">
+      <div
+        ref={modalRef}
+        className="bg-white rounded-lg p-6 max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto"
+      >
         <div className="flex items-center justify-between mb-6">
           <h3 className="text-lg font-semibold text-gray-900">Chỉnh sửa người dùng</h3>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
-          >
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -152,9 +158,7 @@ export default function EditUserModal({ isOpen, user, onClose }: EditUserModalPr
               onChange={(e) => handleChange('fullName', e.target.value)}
               placeholder="Nhập họ tên"
             />
-            {errors.fullName && (
-              <p className="mt-1 text-sm text-error-600">{errors.fullName}</p>
-            )}
+            {errors.fullName && <p className="mt-1 text-sm text-error-600">{errors.fullName}</p>}
           </div>
 
           {/* Email */}
@@ -169,9 +173,7 @@ export default function EditUserModal({ isOpen, user, onClose }: EditUserModalPr
               onChange={(e) => handleChange('email', e.target.value)}
               placeholder="user@example.com"
             />
-            {errors.email && (
-              <p className="mt-1 text-sm text-error-600">{errors.email}</p>
-            )}
+            {errors.email && <p className="mt-1 text-sm text-error-600">{errors.email}</p>}
           </div>
 
           {/* Role */}
@@ -188,9 +190,7 @@ export default function EditUserModal({ isOpen, user, onClose }: EditUserModalPr
               <option value="LECTURER">Giảng viên</option>
               <option value="ADMIN">Quản trị viên</option>
             </select>
-            {errors.role && (
-              <p className="mt-1 text-sm text-error-600">{errors.role}</p>
-            )}
+            {errors.role && <p className="mt-1 text-sm text-error-600">{errors.role}</p>}
             {formData.role !== user.role && (
               <p className="mt-1 text-sm text-warning-600">
                 WARNING: Thay đổi vai trò có thể ảnh hưởng đến quyền truy cập của người dùng
@@ -201,9 +201,7 @@ export default function EditUserModal({ isOpen, user, onClose }: EditUserModalPr
           {/* Student ID */}
           {formData.role === 'STUDENT' && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Mã sinh viên
-              </label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Mã sinh viên</label>
               <input
                 type="text"
                 className="input"
@@ -224,11 +222,7 @@ export default function EditUserModal({ isOpen, user, onClose }: EditUserModalPr
             >
               Hủy
             </button>
-            <button
-              type="submit"
-              className="btn-primary"
-              disabled={updateUserMutation.isPending}
-            >
+            <button type="submit" className="btn-primary" disabled={updateUserMutation.isPending}>
               {updateUserMutation.isPending ? 'Đang cập nhật...' : 'Cập nhật'}
             </button>
           </div>
@@ -237,4 +231,3 @@ export default function EditUserModal({ isOpen, user, onClose }: EditUserModalPr
     </div>
   );
 }
-

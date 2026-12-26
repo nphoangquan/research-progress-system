@@ -12,7 +12,7 @@ import {
   LogOut,
   Users,
   HelpCircle,
-  Tag
+  Tag,
 } from 'lucide-react';
 
 export type Role = 'ADMIN' | 'LECTURER' | 'STUDENT';
@@ -52,30 +52,30 @@ export const menuConfig: MenuSection[] = [
         icon: <LayoutDashboard className="w-5 h-5" />,
         path: '/dashboard',
         roles: ['ADMIN', 'LECTURER', 'STUDENT'],
-        exact: true
+        exact: true,
       },
       {
         id: 'analytics',
         label: 'Phân tích',
         icon: <BarChart3 className="w-5 h-5" />,
         path: '/analytics',
-        roles: ['ADMIN', 'LECTURER', 'STUDENT']
+        roles: ['ADMIN', 'LECTURER', 'STUDENT'],
       },
       {
         id: 'user-activity',
         label: 'Hoạt động Người dùng',
         icon: <Activity className="w-5 h-5" />,
         path: '/user-activity',
-        roles: ['ADMIN', 'LECTURER', 'STUDENT']
+        roles: ['ADMIN', 'LECTURER', 'STUDENT'],
       },
       {
         id: 'notifications',
         label: 'Thông báo',
         icon: <Bell className="w-5 h-5" />,
         path: '/notifications',
-        roles: ['ADMIN', 'LECTURER', 'STUDENT']
-      }
-    ]
+        roles: ['ADMIN', 'LECTURER', 'STUDENT'],
+      },
+    ],
   },
   {
     id: 'research',
@@ -93,21 +93,21 @@ export const menuConfig: MenuSection[] = [
             label: 'Tất cả Dự án',
             path: '/projects',
             roles: ['ADMIN', 'LECTURER', 'STUDENT'],
-            exact: true
+            exact: true,
           },
           {
             id: 'projects-archived',
             label: 'Dự án Đã Lưu trữ',
             path: '/projects/archived',
-            roles: ['ADMIN', 'LECTURER']
+            roles: ['ADMIN', 'LECTURER'],
           },
           {
             id: 'projects-create',
             label: 'Tạo Dự án Mới',
             path: '/projects/new',
-            roles: ['ADMIN', 'LECTURER']
-          }
-        ]
+            roles: ['ADMIN', 'LECTURER'],
+          },
+        ],
       },
       {
         id: 'tasks',
@@ -121,21 +121,21 @@ export const menuConfig: MenuSection[] = [
             label: 'Tất cả Nhiệm vụ',
             path: '/tasks',
             roles: ['ADMIN', 'LECTURER', 'STUDENT'],
-            exact: true
+            exact: true,
           },
           {
             id: 'tasks-kanban',
             label: 'Kanban View',
             path: '/tasks/kanban',
-            roles: ['ADMIN', 'LECTURER', 'STUDENT']
+            roles: ['ADMIN', 'LECTURER', 'STUDENT'],
           },
           {
             id: 'tasks-create',
             label: 'Tạo Nhiệm vụ',
             path: '/tasks/new',
-            roles: ['ADMIN', 'LECTURER']
-          }
-        ]
+            roles: ['ADMIN', 'LECTURER'],
+          },
+        ],
       },
       {
         id: 'documents',
@@ -149,23 +149,23 @@ export const menuConfig: MenuSection[] = [
             label: 'Tất cả Tài liệu',
             path: '/documents',
             roles: ['ADMIN', 'LECTURER', 'STUDENT'],
-            exact: true
+            exact: true,
           },
           {
             id: 'documents-upload',
             label: 'Tải lên Tài liệu',
             path: '/documents/upload',
-            roles: ['ADMIN', 'LECTURER', 'STUDENT']
+            roles: ['ADMIN', 'LECTURER', 'STUDENT'],
           },
           {
             id: 'library',
             label: 'Thư viện Công khai',
             path: '/library',
-            roles: ['ADMIN', 'LECTURER', 'STUDENT']
-          }
-        ]
-      }
-    ]
+            roles: ['ADMIN', 'LECTURER', 'STUDENT'],
+          },
+        ],
+      },
+    ],
   },
   {
     id: 'administration',
@@ -177,37 +177,37 @@ export const menuConfig: MenuSection[] = [
         label: 'Quản lý Người dùng',
         icon: <Users className="w-5 h-5" />,
         path: '/admin/users',
-        roles: ['ADMIN']
+        roles: ['ADMIN'],
       },
       {
         id: 'system-settings',
         label: 'Cài đặt Hệ thống',
         icon: <Settings className="w-5 h-5" />,
         path: '/admin/settings',
-        roles: ['ADMIN']
+        roles: ['ADMIN'],
       },
       {
         id: 'reports',
         label: 'Báo cáo & Nhật ký',
         icon: <FileText className="w-5 h-5" />,
         path: '/admin/reports',
-        roles: ['ADMIN']
+        roles: ['ADMIN'],
       },
       {
         id: 'labels',
         label: 'Quản lý Nhãn',
         icon: <Tag className="w-5 h-5" />,
         path: '/admin/labels',
-        roles: ['ADMIN']
+        roles: ['ADMIN'],
       },
       {
         id: 'help-management',
         label: 'Quản lý Trợ giúp',
         icon: <HelpCircle className="w-5 h-5" />,
         path: '/admin/help',
-        roles: ['ADMIN']
-      }
-    ]
+        roles: ['ADMIN'],
+      },
+    ],
   },
   {
     id: 'support',
@@ -218,14 +218,14 @@ export const menuConfig: MenuSection[] = [
         label: 'Hồ sơ',
         icon: <User className="w-5 h-5" />,
         path: '/profile',
-        roles: ['ADMIN', 'LECTURER', 'STUDENT']
+        roles: ['ADMIN', 'LECTURER', 'STUDENT'],
       },
       {
         id: 'help',
         label: 'Trợ giúp',
         icon: <HelpCircle className="w-5 h-5" />,
         path: '/help',
-        roles: ['ADMIN', 'LECTURER', 'STUDENT']
+        roles: ['ADMIN', 'LECTURER', 'STUDENT'],
       },
       {
         id: 'logout',
@@ -233,10 +233,10 @@ export const menuConfig: MenuSection[] = [
         icon: <LogOut className="w-5 h-5" />,
         path: null,
         roles: ['ADMIN', 'LECTURER', 'STUDENT'],
-        action: 'logout'
-      }
-    ]
-  }
+        action: 'logout',
+      },
+    ],
+  },
 ];
 
 /**
@@ -244,19 +244,17 @@ export const menuConfig: MenuSection[] = [
  */
 export const filterMenuByRole = (role: Role): MenuSection[] => {
   return menuConfig
-    .filter(section => !section.roles || section.roles.includes(role))
-    .map(section => ({
+    .filter((section) => !section.roles || section.roles.includes(role))
+    .map((section) => ({
       ...section,
       items: section.items
-        .filter(item => !item.roles || item.roles.includes(role))
-        .map(item => ({
+        .filter((item) => !item.roles || item.roles.includes(role))
+        .map((item) => ({
           ...item,
-          children: item.children?.filter(
-            child => !child.roles || child.roles.includes(role)
-          )
-        }))
+          children: item.children?.filter((child) => !child.roles || child.roles.includes(role)),
+        })),
     }))
-    .filter(section => section.items.length > 0);
+    .filter((section) => section.items.length > 0);
 };
 
 /**
@@ -264,40 +262,32 @@ export const filterMenuByRole = (role: Role): MenuSection[] => {
  */
 export const flattenMenuItems = (sections: MenuSection[]): MenuItem[] => {
   const items: MenuItem[] = [];
-  
-  sections.forEach(section => {
-    section.items.forEach(item => {
+
+  sections.forEach((section) => {
+    section.items.forEach((item) => {
       items.push(item);
       if (item.children) {
         items.push(...item.children);
       }
     });
   });
-  
+
   return items;
 };
 
 /**
  * Find menu item by path
  */
-export const findMenuItemByPath = (
-  path: string,
-  sections: MenuSection[]
-): MenuItem | null => {
+export const findMenuItemByPath = (path: string, sections: MenuSection[]): MenuItem | null => {
   const allItems = flattenMenuItems(sections);
-  
+
   // Try exact match first
-  let item = allItems.find(
-    item => item.path === path && item.exact
-  );
-  
+  let item = allItems.find((item) => item.path === path && item.exact);
+
   // Fallback to startsWith match
   if (!item) {
-    item = allItems.find(
-      item => item.path && path.startsWith(item.path) && !item.exact
-    );
+    item = allItems.find((item) => item.path && path.startsWith(item.path) && !item.exact);
   }
-  
+
   return item || null;
 };
-

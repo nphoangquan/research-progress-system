@@ -6,14 +6,14 @@ import { TextStyle } from '@tiptap/extension-text-style';
 import { Color } from '@tiptap/extension-color';
 import Underline from '@tiptap/extension-underline';
 import Strike from '@tiptap/extension-strike';
-import { useCallback, useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import type { ReactNode } from 'react';
-import { 
-  Bold, 
-  Italic, 
-  List, 
-  ListOrdered, 
-  Undo, 
+import {
+  Bold,
+  Italic,
+  List,
+  ListOrdered,
+  Undo,
   Redo,
   AlignLeft,
   AlignCenter,
@@ -21,7 +21,7 @@ import {
   AlignJustify,
   Strikethrough,
   Underline as UnderlineIcon,
-  Palette
+  Palette,
 } from 'lucide-react';
 
 interface RichTextEditorProps {
@@ -40,19 +40,21 @@ interface ToolbarButtonProps {
 }
 
 // ToolbarButton component - moved outside to avoid recreation
-const ToolbarButton = ({ 
-  onClick, 
-  isActive = false, 
-  children, 
+const ToolbarButton = ({
+  onClick,
+  isActive = false,
+  children,
   title,
-  disabled = false
+  disabled = false,
 }: ToolbarButtonProps) => (
   <button
     type="button"
     onClick={onClick}
     disabled={disabled}
     className={`p-2 rounded-md hover:bg-gray-200 transition-colors duration-150 ${
-      isActive ? 'bg-primary-100 text-primary-700 border border-primary-200' : 'text-gray-600 hover:text-gray-900'
+      isActive
+        ? 'bg-primary-100 text-primary-700 border border-primary-200'
+        : 'text-gray-600 hover:text-gray-900'
     } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
     title={title}
   >
@@ -60,11 +62,11 @@ const ToolbarButton = ({
   </button>
 );
 
-export default function RichTextEditor({ 
-  content, 
-  onChange, 
-  placeholder = "Bắt đầu viết...",
-  className = ""
+export default function RichTextEditor({
+  content,
+  onChange,
+  placeholder = 'Bắt đầu viết...',
+  className = '',
 }: RichTextEditorProps) {
   const editor = useEditor({
     extensions: [
@@ -110,7 +112,7 @@ export default function RichTextEditor({
   }
 
   // Handlers with useCallback
-  const handleFontSizeChange = useCallback((size: string) => {
+  const handleFontSizeChange = (size: string) => {
     if (size === '14') {
       editor.chain().focus().setParagraph().run();
     } else if (size === '18') {
@@ -120,75 +122,87 @@ export default function RichTextEditor({
     } else if (size === '32') {
       editor.chain().focus().toggleHeading({ level: 1 }).run();
     }
-  }, [editor]);
+  };
 
-  const handleColorChange = useCallback((color: string) => {
+  const handleColorChange = (color: string) => {
     editor.chain().focus().setColor(color).run();
     setShowColorPicker(false);
-  }, [editor]);
+  };
 
-  const handleToggleBold = useCallback(() => {
+  const handleToggleBold = () => {
     editor.chain().focus().toggleBold().run();
-  }, [editor]);
+  };
 
-  const handleToggleItalic = useCallback(() => {
+  const handleToggleItalic = () => {
     editor.chain().focus().toggleItalic().run();
-  }, [editor]);
+  };
 
-  const handleToggleUnderline = useCallback(() => {
+  const handleToggleUnderline = () => {
     editor.chain().focus().toggleUnderline().run();
-  }, [editor]);
+  };
 
-  const handleToggleStrike = useCallback(() => {
+  const handleToggleStrike = () => {
     editor.chain().focus().toggleStrike().run();
-  }, [editor]);
+  };
 
-  const handleAlignLeft = useCallback(() => {
+  const handleAlignLeft = () => {
     editor.chain().focus().setTextAlign('left').run();
-  }, [editor]);
+  };
 
-  const handleAlignCenter = useCallback(() => {
+  const handleAlignCenter = () => {
     editor.chain().focus().setTextAlign('center').run();
-  }, [editor]);
+  };
 
-  const handleAlignRight = useCallback(() => {
+  const handleAlignRight = () => {
     editor.chain().focus().setTextAlign('right').run();
-  }, [editor]);
+  };
 
-  const handleAlignJustify = useCallback(() => {
+  const handleAlignJustify = () => {
     editor.chain().focus().setTextAlign('justify').run();
-  }, [editor]);
+  };
 
-  const handleToggleBulletList = useCallback(() => {
+  const handleToggleBulletList = () => {
     editor.chain().focus().toggleBulletList().run();
-  }, [editor]);
+  };
 
-  const handleToggleOrderedList = useCallback(() => {
+  const handleToggleOrderedList = () => {
     editor.chain().focus().toggleOrderedList().run();
-  }, [editor]);
+  };
 
-  const handleUndo = useCallback(() => {
+  const handleUndo = () => {
     editor.chain().focus().undo().run();
-  }, [editor]);
+  };
 
-  const handleRedo = useCallback(() => {
+  const handleRedo = () => {
     editor.chain().focus().redo().run();
-  }, [editor]);
+  };
 
   // Common colors
   const commonColors = [
-    '#000000', '#333333', '#666666', '#999999', '#CCCCCC',
-    '#FF0000', '#FF6600', '#FFCC00', '#33CC00', '#0066FF',
-    '#6600FF', '#FF00FF', '#FF0066'
+    '#000000',
+    '#333333',
+    '#666666',
+    '#999999',
+    '#CCCCCC',
+    '#FF0000',
+    '#FF6600',
+    '#FFCC00',
+    '#33CC00',
+    '#0066FF',
+    '#6600FF',
+    '#FF00FF',
+    '#FF0066',
   ];
 
   return (
-    <div className={`border border-gray-300 rounded-lg bg-white shadow-sm focus-within:ring-2 focus-within:ring-primary-500 focus-within:border-primary-500 transition-all duration-200 ${className}`}>
+    <div
+      className={`border border-gray-300 rounded-lg bg-white shadow-sm focus-within:ring-2 focus-within:ring-primary-500 focus-within:border-primary-500 transition-all duration-200 ${className}`}
+    >
       {/* Toolbar */}
       <div className="flex items-center gap-1 p-3 border-b border-gray-200 bg-gray-50 rounded-t-lg">
         {/* Font Size Dropdown */}
         <div className="flex items-center space-x-2 mr-4">
-          <select 
+          <select
             className="text-sm border-none bg-transparent focus:outline-none text-gray-700 font-medium"
             onChange={(e) => handleFontSizeChange(e.target.value)}
           >
@@ -211,7 +225,9 @@ export default function RichTextEditor({
           {showColorPicker && (
             <div className="absolute top-full left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-50 p-3 min-w-[200px]">
               <div className="mb-2">
-                <label className="block text-xs font-medium text-gray-700 mb-1">Màu tùy chỉnh</label>
+                <label className="block text-xs font-medium text-gray-700 mb-1">
+                  Màu tùy chỉnh
+                </label>
                 <input
                   type="color"
                   defaultValue="#000000"
@@ -220,7 +236,9 @@ export default function RichTextEditor({
                 />
               </div>
               <div className="mb-2">
-                <label className="block text-xs font-medium text-gray-700 mb-1">Màu thường dùng</label>
+                <label className="block text-xs font-medium text-gray-700 mb-1">
+                  Màu thường dùng
+                </label>
                 <div className="grid grid-cols-6 gap-1">
                   {commonColors.map((color) => (
                     <button
@@ -258,7 +276,7 @@ export default function RichTextEditor({
         >
           <Bold className="w-4 h-4" />
         </ToolbarButton>
-        
+
         <ToolbarButton
           onClick={handleToggleItalic}
           isActive={editor.isActive('italic')}
@@ -359,8 +377,8 @@ export default function RichTextEditor({
 
       {/* Editor Content */}
       <div className="p-4 bg-white rounded-b-lg">
-        <EditorContent 
-          editor={editor} 
+        <EditorContent
+          editor={editor}
           className="focus:outline-none min-h-[200px] prose prose-sm max-w-none"
         />
       </div>

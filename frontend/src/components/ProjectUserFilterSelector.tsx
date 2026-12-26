@@ -24,13 +24,13 @@ interface ProjectUserFilterSelectorProps {
 const ROLE_LABELS: Record<string, string> = {
   ADMIN: 'Quản trị viên',
   LECTURER: 'Giảng viên',
-  STUDENT: 'Sinh viên'
+  STUDENT: 'Sinh viên',
 };
 
 const ROLE_COLORS: Record<string, string> = {
   ADMIN: 'bg-red-100 text-red-800',
   LECTURER: 'bg-blue-100 text-blue-800',
-  STUDENT: 'bg-green-100 text-green-800'
+  STUDENT: 'bg-green-100 text-green-800',
 };
 
 export default function ProjectUserFilterSelector({
@@ -38,9 +38,9 @@ export default function ProjectUserFilterSelector({
   selectedUsers,
   onSelectionChange,
   multiple = false,
-  placeholder = "Chọn người dùng...",
-  className = "",
-  label
+  placeholder = 'Chọn người dùng...',
+  className = '',
+  label,
 }: ProjectUserFilterSelectorProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
@@ -63,10 +63,11 @@ export default function ProjectUserFilterSelector({
     const keyword = searchTerm.trim().toLowerCase();
     if (!keyword) return users;
 
-    return users.filter(user =>
-      user.fullName.toLowerCase().includes(keyword) ||
-      user.email.toLowerCase().includes(keyword) ||
-      (user.studentId && user.studentId.toLowerCase().includes(keyword))
+    return users.filter(
+      (user) =>
+        user.fullName.toLowerCase().includes(keyword) ||
+        user.email.toLowerCase().includes(keyword) ||
+        (user.studentId && user.studentId.toLowerCase().includes(keyword)),
     );
   }, [users, searchTerm]);
 
@@ -75,24 +76,27 @@ export default function ProjectUserFilterSelector({
     setLocalSelection(selectedUsers);
   }, [selectedUsers]);
 
-  const handleUserToggle = useCallback((userId: string) => {
-    setLocalSelection(prev => {
-      let newSelection: string[];
-      if (multiple) {
-        newSelection = prev.includes(userId)
-          ? prev.filter(id => id !== userId)
-          : [...prev, userId];
-      } else {
-        newSelection = prev.includes(userId) ? [] : [userId];
-      }
+  const handleUserToggle = useCallback(
+    (userId: string) => {
+      setLocalSelection((prev) => {
+        let newSelection: string[];
+        if (multiple) {
+          newSelection = prev.includes(userId)
+            ? prev.filter((id) => id !== userId)
+            : [...prev, userId];
+        } else {
+          newSelection = prev.includes(userId) ? [] : [userId];
+        }
 
-      onSelectionChange(newSelection);
-      if (!multiple) {
-        setIsOpen(false);
-      }
-      return newSelection;
-    });
-  }, [multiple, onSelectionChange]);
+        onSelectionChange(newSelection);
+        if (!multiple) {
+          setIsOpen(false);
+        }
+        return newSelection;
+      });
+    },
+    [multiple, onSelectionChange],
+  );
 
   const handleClearSelection = useCallback(() => {
     setLocalSelection([]);
@@ -108,7 +112,7 @@ export default function ProjectUserFilterSelector({
       return `${localSelection.length} người dùng được chọn`;
     }
 
-    const selectedUser = users?.find(user => user.id === localSelection[0]);
+    const selectedUser = users?.find((user) => user.id === localSelection[0]);
     return selectedUser?.fullName || placeholder;
   }, [localSelection, multiple, placeholder, users]);
 
@@ -151,21 +155,19 @@ export default function ProjectUserFilterSelector({
 
   return (
     <div className={`relative ${className}`}>
-      {label && (
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          {label}
-        </label>
-      )}
+      {label && <label className="block text-sm font-medium text-gray-700 mb-2">{label}</label>}
       {/* Trigger Button */}
       <button
         type="button"
         ref={triggerRef}
-        onClick={() => setIsOpen(prev => !prev)}
+        onClick={() => setIsOpen((prev) => !prev)}
         className="w-full flex items-center justify-between px-3 py-2 text-sm min-h-[42px] border border-gray-300 rounded-lg shadow-sm bg-white text-left focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
       >
         <div className="flex items-center space-x-2">
           <Users className="w-4 h-4 text-gray-400" />
-          <span className={`text-sm ${localSelection.length === 0 ? 'text-gray-500' : 'text-gray-900'}`}>
+          <span
+            className={`text-sm ${localSelection.length === 0 ? 'text-gray-500' : 'text-gray-900'}`}
+          >
             {getDisplayText}
           </span>
         </div>
@@ -182,13 +184,18 @@ export default function ProjectUserFilterSelector({
               <X className="w-3 h-3 text-gray-400" />
             </button>
           )}
-          <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+          <ChevronDown
+            className={`w-4 h-4 text-gray-400 transition-transform ${isOpen ? 'rotate-180' : ''}`}
+          />
         </div>
       </button>
 
       {/* Dropdown */}
       {isOpen && (
-        <div ref={dropdownRef} className="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg">
+        <div
+          ref={dropdownRef}
+          className="absolute z-50 w-full mt-1 bg-white border border-gray-300 rounded-md shadow-lg"
+        >
           {/* Search */}
           <div className="p-3 border-b border-gray-200">
             <div className="relative">
@@ -206,9 +213,7 @@ export default function ProjectUserFilterSelector({
           {/* User List */}
           <div className="max-h-60 overflow-y-auto">
             {isLoading ? (
-              <div className="p-3 text-center text-gray-500">
-                Đang tải danh sách người dùng...
-              </div>
+              <div className="p-3 text-center text-gray-500">Đang tải danh sách người dùng...</div>
             ) : filteredUsers.length === 0 ? (
               <div className="p-3 text-center text-gray-500">
                 {searchTerm ? 'Không tìm thấy người dùng nào' : 'Chưa có người dùng'}
@@ -229,9 +234,7 @@ export default function ProjectUserFilterSelector({
                       </span>
                     </div>
                     <div>
-                      <div className="text-sm font-medium text-gray-900">
-                        {user.fullName}
-                      </div>
+                      <div className="text-sm font-medium text-gray-900">{user.fullName}</div>
                       <div className="text-xs text-gray-500">
                         {user.email}
                         {user.studentId && ` • ${user.studentId}`}
@@ -256,9 +259,7 @@ export default function ProjectUserFilterSelector({
       )}
 
       {/* Click outside to close */}
-      {isOpen && (
-        <div className="fixed inset-0 z-40" />
-      )}
+      {isOpen && <div className="fixed inset-0 z-40" />}
     </div>
   );
 }

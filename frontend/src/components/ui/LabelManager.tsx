@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { Tag, Plus, Edit2, Trash2, X, Loader2 } from 'lucide-react';
+import { Tag, Plus, Edit2, Trash2, Loader2 } from 'lucide-react';
 import { getLabels, createLabel, updateLabel, deleteLabel } from '../../lib/labelApi';
 import LabelChip from './LabelChip';
 import type { Label, CreateLabelRequest, UpdateLabelRequest } from '../../types/label';
@@ -48,8 +48,7 @@ export default function LabelManager({ projectId, className = '' }: LabelManager
 
   // Update label mutation
   const updateMutation = useMutation({
-    mutationFn: ({ id, data }: { id: string; data: UpdateLabelRequest }) =>
-      updateLabel(id, data),
+    mutationFn: ({ id, data }: { id: string; data: UpdateLabelRequest }) => updateLabel(id, data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['labels', projectId] });
       queryClient.invalidateQueries({ queryKey: ['labels'] });
@@ -102,7 +101,7 @@ export default function LabelManager({ projectId, className = '' }: LabelManager
   const handleCreate = () => {
     const trimmedName = newLabelName.trim();
     const error = validateLabelName(trimmedName);
-    
+
     if (error) {
       setNewLabelNameError(error);
       return;
@@ -126,7 +125,7 @@ export default function LabelManager({ projectId, className = '' }: LabelManager
   const handleUpdate = (id: string) => {
     const trimmedName = editLabelName.trim();
     const error = validateLabelName(trimmedName);
-    
+
     if (error) {
       setEditLabelNameError(error);
       return;
@@ -143,15 +142,19 @@ export default function LabelManager({ projectId, className = '' }: LabelManager
   };
 
   const handleDelete = (id: string) => {
-    if (window.confirm('Bạn có chắc chắn muốn xóa nhãn này? Điều này sẽ xóa nhãn khỏi tất cả nhiệm vụ.')) {
+    if (
+      window.confirm(
+        'Bạn có chắc chắn muốn xóa nhãn này? Điều này sẽ xóa nhãn khỏi tất cả nhiệm vụ.',
+      )
+    ) {
       deleteMutation.mutate(id);
     }
   };
 
   // Color picker removed for minimalist design - using default gray color
 
-  const projectLabels = labels.filter(label => label.projectId === projectId);
-  const globalLabels = labels.filter(label => label.projectId === null);
+  const projectLabels = labels.filter((label) => label.projectId === projectId);
+  const globalLabels = labels.filter((label) => label.projectId === null);
 
   return (
     <div className={className}>
@@ -184,9 +187,7 @@ export default function LabelManager({ projectId, className = '' }: LabelManager
             <div className="p-4 bg-gray-50 rounded-lg border border-gray-200">
               <div className="space-y-3">
                 <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">
-                    Tên Nhãn
-                  </label>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Tên Nhãn</label>
                   <input
                     type="text"
                     value={newLabelName}
@@ -218,7 +219,9 @@ export default function LabelManager({ projectId, className = '' }: LabelManager
                   <button
                     type="button"
                     onClick={handleCreate}
-                    disabled={!newLabelName.trim() || !!newLabelNameError || createMutation.isPending}
+                    disabled={
+                      !newLabelName.trim() || !!newLabelNameError || createMutation.isPending
+                    }
                     className="btn-primary flex-1"
                   >
                     {createMutation.isPending ? 'Đang tạo...' : 'Tạo'}
@@ -256,10 +259,8 @@ export default function LabelManager({ projectId, className = '' }: LabelManager
                     label={label}
                     editingId={editingId}
                     editLabelName={editLabelName}
-                    editLabelColor={editLabelColor}
                     onEditNameChange={setEditLabelName}
                     onEditNameErrorChange={setEditLabelNameError}
-                    onEditColorChange={setEditLabelColor}
                     validateLabelName={validateLabelName}
                     editLabelNameError={editLabelNameError}
                     onStartEdit={handleStartEdit}
@@ -271,50 +272,44 @@ export default function LabelManager({ projectId, className = '' }: LabelManager
                       setEditLabelColor('#9CA3AF'); // Default gray color (not displayed)
                       setEditLabelNameError('');
                     }}
-                    predefinedColors={[]}
                     isUpdating={updateMutation.isPending}
                     isDeleting={deleteMutation.isPending}
                   />
                 ))}
               </div>
             )
+          ) : // Global labels
+          globalLabels.length === 0 && !isCreating ? (
+            <div className="text-center py-8 text-gray-500">
+              <Tag className="w-12 h-12 mx-auto mb-2 text-gray-300" />
+              <p className="text-sm">Chưa có nhãn toàn cục nào. Tạo một nhãn để bắt đầu.</p>
+            </div>
           ) : (
-            // Global labels
-            globalLabels.length === 0 && !isCreating ? (
-              <div className="text-center py-8 text-gray-500">
-                <Tag className="w-12 h-12 mx-auto mb-2 text-gray-300" />
-                <p className="text-sm">Chưa có nhãn toàn cục nào. Tạo một nhãn để bắt đầu.</p>
-              </div>
-            ) : (
-              <div className="space-y-2">
-                {globalLabels.map((label) => (
-                  <LabelItem
-                    key={label.id}
-                    label={label}
-                    editingId={editingId}
-                    editLabelName={editLabelName}
-                    editLabelColor={editLabelColor}
-                    onEditNameChange={setEditLabelName}
-                    onEditNameErrorChange={setEditLabelNameError}
-                    onEditColorChange={setEditLabelColor}
-                    validateLabelName={validateLabelName}
-                    editLabelNameError={editLabelNameError}
-                    onStartEdit={handleStartEdit}
-                    onUpdate={handleUpdate}
-                    onDelete={handleDelete}
-                    onCancelEdit={() => {
-                      setEditingId(null);
-                      setEditLabelName('');
-                      setEditLabelColor('#9CA3AF'); // Default gray color (not displayed)
-                      setEditLabelNameError('');
-                    }}
-                    predefinedColors={[]}
-                    isUpdating={updateMutation.isPending}
-                    isDeleting={deleteMutation.isPending}
-                  />
-                ))}
-              </div>
-            )
+            <div className="space-y-2">
+              {globalLabels.map((label) => (
+                <LabelItem
+                  key={label.id}
+                  label={label}
+                  editingId={editingId}
+                  editLabelName={editLabelName}
+                  onEditNameChange={setEditLabelName}
+                  onEditNameErrorChange={setEditLabelNameError}
+                  validateLabelName={validateLabelName}
+                  editLabelNameError={editLabelNameError}
+                  onStartEdit={handleStartEdit}
+                  onUpdate={handleUpdate}
+                  onDelete={handleDelete}
+                  onCancelEdit={() => {
+                    setEditingId(null);
+                    setEditLabelName('');
+                    setEditLabelColor('#9CA3AF'); // Default gray color (not displayed)
+                    setEditLabelNameError('');
+                  }}
+                  isUpdating={updateMutation.isPending}
+                  isDeleting={deleteMutation.isPending}
+                />
+              ))}
+            </div>
           )}
         </div>
       )}
@@ -326,16 +321,13 @@ interface LabelItemProps {
   label: Label;
   editingId: string | null;
   editLabelName: string;
-  editLabelColor: string;
   editLabelNameError: string;
   onEditNameChange: (name: string) => void;
   onEditNameErrorChange: (error: string) => void;
-  onEditColorChange: (color: string) => void;
   onStartEdit: (label: Label) => void;
   onUpdate: (id: string) => void;
   onDelete: (id: string) => void;
   onCancelEdit: () => void;
-  predefinedColors: string[]; // Not used in minimalist design, kept for compatibility
   isUpdating: boolean;
   isDeleting: boolean;
   validateLabelName: (name: string) => string;
@@ -345,16 +337,13 @@ function LabelItem({
   label,
   editingId,
   editLabelName,
-  editLabelColor,
   editLabelNameError,
   onEditNameChange,
   onEditNameErrorChange,
-  onEditColorChange,
   onStartEdit,
   onUpdate,
   onDelete,
   onCancelEdit,
-  predefinedColors,
   isUpdating,
   isDeleting,
   validateLabelName,
@@ -401,11 +390,7 @@ function LabelItem({
             >
               {isUpdating ? 'Đang lưu...' : 'Lưu'}
             </button>
-            <button
-              type="button"
-              onClick={onCancelEdit}
-              className="btn-secondary text-sm"
-            >
+            <button type="button" onClick={onCancelEdit} className="btn-secondary text-sm">
               Cancel
             </button>
           </div>
@@ -419,9 +404,7 @@ function LabelItem({
       <div className="flex items-center gap-3 flex-1">
         <LabelChip label={label} size="md" />
         {label.projectId === null && (
-          <span className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded">
-            Toàn cục
-          </span>
+          <span className="text-xs text-gray-500 bg-gray-100 px-2 py-0.5 rounded">Toàn cục</span>
         )}
       </div>
       <div className="flex items-center gap-2">
@@ -450,4 +433,3 @@ function LabelItem({
     </div>
   );
 }
-

@@ -24,7 +24,9 @@ export default function DocumentsUsers({ analytics }: DocumentsUsersProps) {
             <div className="pt-3 border-t">
               <div className="flex items-center justify-between">
                 <span className="text-sm font-medium text-gray-600">Tổng Kích thước</span>
-                <span className="font-semibold">{formatFileSize(analytics.documents.totalSize)}</span>
+                <span className="font-semibold">
+                  {formatFileSize(analytics.documents.totalSize)}
+                </span>
               </div>
             </div>
           </div>
@@ -53,8 +55,6 @@ export default function DocumentsUsers({ analytics }: DocumentsUsersProps) {
           </div>
         </div>
       </div>
-
-      </div>
-    );
+    </div>
+  );
 }
-

@@ -1,19 +1,7 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../lib/axios';
-import { 
-  Filter, 
-  Save, 
-  Trash2, 
-  Edit3, 
-  Play, 
-  Plus, 
-  X,
-  Star,
-  Users,
-  Calendar,
-  Search
-} from 'lucide-react';
+import { Filter, Save, Trash2, Edit3, Play, Plus, X } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../utils/errorUtils';
 
@@ -36,11 +24,11 @@ interface FilterPresetManagerProps {
   className?: string;
 }
 
-export default function FilterPresetManager({ 
-  entityType, 
-  currentFilters, 
+export default function FilterPresetManager({
+  entityType,
+  currentFilters,
   onApplyPreset,
-  className = "" 
+  className = '',
 }: FilterPresetManagerProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [isCreating, setIsCreating] = useState(false);
@@ -63,7 +51,7 @@ export default function FilterPresetManager({
     mutationFn: async (data: { name: string; description: string; filters: any }) => {
       const response = await api.post('/filters', {
         ...data,
-        entityType
+        entityType,
       });
       return response.data;
     },
@@ -76,7 +64,7 @@ export default function FilterPresetManager({
     },
     onError: (error: any) => {
       toast.error(getErrorMessage(error, 'Không thể lưu bộ lọc'));
-    }
+    },
   });
 
   // Update preset mutation
@@ -94,7 +82,7 @@ export default function FilterPresetManager({
     },
     onError: (error: any) => {
       toast.error(getErrorMessage(error, 'Không thể cập nhật bộ lọc'));
-    }
+    },
   });
 
   // Delete preset mutation
@@ -108,7 +96,7 @@ export default function FilterPresetManager({
     },
     onError: (error: any) => {
       toast.error(getErrorMessage(error, 'Không thể xóa bộ lọc'));
-    }
+    },
   });
 
   const handleSavePreset = useCallback(() => {
@@ -122,23 +110,33 @@ export default function FilterPresetManager({
         id: editingPreset.id,
         data: {
           name: presetName,
-          description: presetDescription
-        }
+          description: presetDescription,
+        },
       });
     } else {
       savePresetMutation.mutate({
         name: presetName,
         description: presetDescription,
-        filters: currentFilters
+        filters: currentFilters,
       });
     }
-  }, [presetName, presetDescription, editingPreset, currentFilters, savePresetMutation, updatePresetMutation]);
+  }, [
+    presetName,
+    presetDescription,
+    editingPreset,
+    currentFilters,
+    savePresetMutation,
+    updatePresetMutation,
+  ]);
 
-  const handleApplyPreset = useCallback((preset: FilterPreset) => {
-    onApplyPreset(preset.filters);
-    setIsOpen(false);
-    toast.success(`Đã áp dụng bộ lọc: ${preset.name}`);
-  }, [onApplyPreset]);
+  const handleApplyPreset = useCallback(
+    (preset: FilterPreset) => {
+      onApplyPreset(preset.filters);
+      setIsOpen(false);
+      toast.success(`Đã áp dụng bộ lọc: ${preset.name}`);
+    },
+    [onApplyPreset],
+  );
 
   const handleEditPreset = useCallback((preset: FilterPreset) => {
     setEditingPreset(preset);
@@ -147,11 +145,14 @@ export default function FilterPresetManager({
     setIsCreating(true);
   }, []);
 
-  const handleDeletePreset = useCallback((preset: FilterPreset) => {
-    if (window.confirm(`Bạn có chắc chắn muốn xóa "${preset.name}"?`)) {
-      deletePresetMutation.mutate(preset.id);
-    }
-  }, [deletePresetMutation]);
+  const handleDeletePreset = useCallback(
+    (preset: FilterPreset) => {
+      if (window.confirm(`Bạn có chắc chắn muốn xóa "${preset.name}"?`)) {
+        deletePresetMutation.mutate(preset.id);
+      }
+    },
+    [deletePresetMutation],
+  );
 
   const resetForm = useCallback(() => {
     setIsCreating(false);
@@ -210,11 +211,14 @@ export default function FilterPresetManager({
             {/* Header */}
             <div className="flex items-center justify-between p-6 border-b border-gray-200">
               <div>
-                <h3 className="text-lg font-semibold text-gray-900">
-                  Bộ lọc đã lưu
-                </h3>
+                <h3 className="text-lg font-semibold text-gray-900">Bộ lọc đã lưu</h3>
                 <p className="text-sm text-gray-500">
-                  Quản lý bộ lọc đã lưu cho {entityType === 'project' ? 'dự án' : entityType === 'task' ? 'nhiệm vụ' : 'tài liệu'}
+                  Quản lý bộ lọc đã lưu cho{' '}
+                  {entityType === 'project'
+                    ? 'dự án'
+                    : entityType === 'task'
+                      ? 'nhiệm vụ'
+                      : 'tài liệu'}
                 </p>
               </div>
               <button
@@ -280,9 +284,7 @@ export default function FilterPresetManager({
             <div className="p-6">
               {!isCreating && (
                 <div className="flex items-center justify-between mb-4">
-                  <h4 className="text-md font-medium text-gray-900">
-                    Bộ lọc đã lưu của bạn
-                  </h4>
+                  <h4 className="text-md font-medium text-gray-900">Bộ lọc đã lưu của bạn</h4>
                   <button
                     onClick={() => setIsCreating(true)}
                     className="flex items-center space-x-2 px-3 py-2 text-sm font-medium text-primary-600 bg-primary-50 rounded-lg hover:bg-primary-100 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 transition-colors duration-200"

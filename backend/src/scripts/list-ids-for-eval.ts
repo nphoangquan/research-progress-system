@@ -2,10 +2,9 @@
  * In id + tiêu đề từ DB để copy vào semantic-search-qrels.json,
  * hoặc tạo file qrels khởi đầu (mỗi project 1 case, query = title — sửa query sau).
  *
- *   npm run eval-list-ids              → in bảng ra terminal
- *   npm run eval-starter-qrels         → ghi prisma/eval/semantic-search-qrels.starter.json
+ *   yarn eval-list-ids              → in bảng ra terminal
+ *   yarn eval-starter-qrels         → ghi prisma/eval/semantic-search-qrels.starter.json
  *
- * (Đừng dùng `npm run eval-list-ids -- --starter`: npm mới có thể nuốt cờ --starter.)
  */
 
 import dotenv from 'dotenv';
@@ -18,16 +17,15 @@ dotenv.config({ path: path.resolve(process.cwd(), '.env') });
 const prisma = new PrismaClient();
 
 async function main() {
-  const starter =
-    process.argv.includes('--starter') || process.env.EVAL_STARTER === '1';
+  const starter = process.argv.includes('--starter') || process.env.EVAL_STARTER === '1';
 
   const admin = await prisma.user.findFirst({
     where: { role: 'ADMIN' },
-    select: { id: true, email: true }
+    select: { id: true, email: true },
   });
 
   if (!admin) {
-    console.error('Không tìm thấy user ADMIN. Chạy: npx prisma db seed');
+    console.error('Không tìm thấy user ADMIN. Chạy: yarn prisma db seed');
     process.exit(1);
   }
 
@@ -35,7 +33,7 @@ async function main() {
   const projects = await prisma.project.findMany({
     take: projectTake,
     orderBy: { title: 'asc' },
-    select: { id: true, title: true }
+    select: { id: true, title: true },
   });
 
   const tasks = await prisma.task.findMany({
@@ -44,8 +42,8 @@ async function main() {
     select: {
       id: true,
       title: true,
-      project: { select: { title: true } }
-    }
+      project: { select: { title: true } },
+    },
   });
 
   const documents = await prisma.document.findMany({
@@ -55,8 +53,8 @@ async function main() {
       id: true,
       fileName: true,
       description: true,
-      project: { select: { title: true } }
-    }
+      project: { select: { title: true } },
+    },
   });
 
   if (starter) {
@@ -66,8 +64,8 @@ async function main() {
       relevant: {
         project: [p.id],
         task: [] as string[],
-        document: [] as string[]
-      }
+        document: [] as string[],
+      },
     }));
 
     const out = {
@@ -76,7 +74,7 @@ async function main() {
       kValues: [5, 10, 20],
       cases,
       _comment:
-        'Tạo bởi npm run eval-starter-qrels. Query = title từ DB; sửa query để đo semantic. Copy → semantic-search-qrels.json, có thể xóa _comment.'
+        'Tạo bởi yarn eval-starter-qrels. Query = title từ DB; sửa query để đo semantic. Copy → semantic-search-qrels.json, có thể xóa _comment.',
     };
 
     const outPath = path.resolve(process.cwd(), 'prisma/eval/semantic-search-qrels.starter.json');
@@ -109,7 +107,7 @@ async function main() {
 Cách làm:
 1. Copy dòng defaultUserId vào semantic-search-qrels.json
 2. Thêm từng "case": viết "query" (câu bạn muốn thử), "relevant" chỉ cần id đúng (copy từ bảng trên)
-3. Hoặc: npm run eval-starter-qrels  → tạo prisma/eval/semantic-search-qrels.starter.json
+3. Hoặc: yarn eval-starter-qrels  → tạo prisma/eval/semantic-search-qrels.starter.json
 `);
 }
 

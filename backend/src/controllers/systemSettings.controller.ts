@@ -2,7 +2,6 @@ import { Request, Response } from 'express';
 import { PrismaClient } from '@prisma/client';
 import logger from '../utils/logger';
 import emailService from '../services/email.service';
-import { invalidateCache } from '../utils/systemSettings';
 import { invalidateUploadCache } from '../middleware/upload.middleware';
 import { wsService } from '../index';
 
@@ -16,7 +15,7 @@ const logAdminAction = async (
   action: string,
   category: string,
   changes?: any,
-  req?: Request
+  req?: Request,
 ) => {
   try {
     await prisma.auditLog.create({
@@ -43,7 +42,7 @@ const updateSetting = async (
   category: string,
   value: any,
   userId: string,
-  req?: Request
+  req?: Request,
 ) => {
   const oldSetting = await prisma.systemSetting.findUnique({
     where: { key },
@@ -73,7 +72,7 @@ const updateSetting = async (
     {
       key: { old: oldValue, new: value },
     },
-    req
+    req,
   );
 
   return setting;
@@ -91,7 +90,7 @@ export const getMaintenanceStatus = async (req: Request, res: Response) => {
   try {
     const { getMaintenanceSettings } = await import('../utils/systemSettings');
     const maintenance = await getMaintenanceSettings();
-    
+
     res.json({
       isActive: maintenance.enabled,
       message: maintenance.message || 'Hệ thống đang bảo trì. Vui lòng quay lại sau.',
@@ -155,13 +154,7 @@ export const updateGeneralSettings = async (req: Request, res: Response) => {
       return res.status(401).json({ error: 'Unauthorized' });
     }
 
-    const {
-      systemName,
-      systemDescription,
-      logoUrl,
-      faviconUrl,
-      defaultLanguage,
-    } = req.body;
+    const { systemName, systemDescription, logoUrl, faviconUrl, defaultLanguage } = req.body;
 
     const updates = [];
 
@@ -170,7 +163,7 @@ export const updateGeneralSettings = async (req: Request, res: Response) => {
     }
     if (systemDescription !== undefined) {
       updates.push(
-        updateSetting('general.systemDescription', 'general', systemDescription, userId, req)
+        updateSetting('general.systemDescription', 'general', systemDescription, userId, req),
       );
     }
     if (logoUrl !== undefined) {
@@ -181,7 +174,7 @@ export const updateGeneralSettings = async (req: Request, res: Response) => {
     }
     if (defaultLanguage !== undefined) {
       updates.push(
-        updateSetting('general.defaultLanguage', 'general', defaultLanguage, userId, req)
+        updateSetting('general.defaultLanguage', 'general', defaultLanguage, userId, req),
       );
     }
 
@@ -222,7 +215,15 @@ export const getEmailSettings = async (req: Request, res: Response) => {
     settings.forEach((setting) => {
       const key = setting.key.replace('email.', '');
       // Only return non-sensitive settings
-      if (['fromEmail', 'fromName', 'welcomeEmailTemplate', 'passwordResetEmailTemplate', 'verificationEmailTemplate'].includes(key)) {
+      if (
+        [
+          'fromEmail',
+          'fromName',
+          'welcomeEmailTemplate',
+          'passwordResetEmailTemplate',
+          'verificationEmailTemplate',
+        ].includes(key)
+      ) {
         result[key] = setting.value;
       }
     });
@@ -254,11 +255,16 @@ export const updateEmailSettings = async (req: Request, res: Response) => {
     } = req.body;
 
     // Reject any attempt to update SMTP credentials
-    if (req.body.smtpHost !== undefined || req.body.smtpPort !== undefined || 
-        req.body.smtpSecure !== undefined || req.body.smtpUsername !== undefined || 
-        req.body.smtpPassword !== undefined) {
-      return res.status(400).json({ 
-        error: 'SMTP credentials không thể cập nhật qua API. Vui lòng sử dụng biến môi trường (.env file).' 
+    if (
+      req.body.smtpHost !== undefined ||
+      req.body.smtpPort !== undefined ||
+      req.body.smtpSecure !== undefined ||
+      req.body.smtpUsername !== undefined ||
+      req.body.smtpPassword !== undefined
+    ) {
+      return res.status(400).json({
+        error:
+          'SMTP credentials không thể cập nhật qua API. Vui lòng sử dụng biến môi trường (.env file).',
       });
     }
 
@@ -272,7 +278,7 @@ export const updateEmailSettings = async (req: Request, res: Response) => {
     }
     if (welcomeEmailTemplate !== undefined) {
       updates.push(
-        updateSetting('email.welcomeEmailTemplate', 'email', welcomeEmailTemplate, userId, req)
+        updateSetting('email.welcomeEmailTemplate', 'email', welcomeEmailTemplate, userId, req),
       );
     }
     if (passwordResetEmailTemplate !== undefined) {
@@ -282,8 +288,8 @@ export const updateEmailSettings = async (req: Request, res: Response) => {
           'email',
           passwordResetEmailTemplate,
           userId,
-          req
-        )
+          req,
+        ),
       );
     }
     if (verificationEmailTemplate !== undefined) {
@@ -293,8 +299,8 @@ export const updateEmailSettings = async (req: Request, res: Response) => {
           'email',
           verificationEmailTemplate,
           userId,
-          req
-        )
+          req,
+        ),
       );
     }
 
@@ -322,7 +328,8 @@ export const testEmail = async (req: Request, res: Response) => {
     // Check if SMTP is configured in environment variables
     if (!process.env.SMTP_HOST || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
       return res.status(400).json({
-        error: 'SMTP chưa được cấu hình. Vui lòng cấu hình SMTP_HOST, SMTP_USER, SMTP_PASS trong file .env.',
+        error:
+          'SMTP chưa được cấu hình. Vui lòng cấu hình SMTP_HOST, SMTP_USER, SMTP_PASS trong file .env.',
       });
     }
 
@@ -463,12 +470,18 @@ export const updateStorageSettings = async (req: Request, res: Response) => {
     }
     if (allowedFileTypes !== undefined) {
       updates.push(
-        updateSetting('storage.allowedFileTypes', 'storage', allowedFileTypes, userId, req)
+        updateSetting('storage.allowedFileTypes', 'storage', allowedFileTypes, userId, req),
       );
     }
     if (maxDocumentsPerProject !== undefined) {
       updates.push(
-        updateSetting('storage.maxDocumentsPerProject', 'storage', maxDocumentsPerProject, userId, req)
+        updateSetting(
+          'storage.maxDocumentsPerProject',
+          'storage',
+          maxDocumentsPerProject,
+          userId,
+          req,
+        ),
       );
     }
     if (autoIndexing !== undefined) {
@@ -479,14 +492,12 @@ export const updateStorageSettings = async (req: Request, res: Response) => {
     }
     if (allowedAvatarTypes !== undefined) {
       updates.push(
-        updateSetting('storage.allowedAvatarTypes', 'storage', allowedAvatarTypes, userId, req)
+        updateSetting('storage.allowedAvatarTypes', 'storage', allowedAvatarTypes, userId, req),
       );
     }
 
     await Promise.all(updates);
 
-    // Invalidate caches to ensure new settings are used immediately
-    invalidateCache();
     invalidateUploadCache();
 
     res.json({ message: 'Cài đặt lưu trữ đã được cập nhật thành công' });
@@ -566,7 +577,7 @@ export const updateSecuritySettings = async (req: Request, res: Response) => {
 
     if (passwordMinLength !== undefined) {
       updates.push(
-        updateSetting('security.passwordMinLength', 'security', passwordMinLength, userId, req)
+        updateSetting('security.passwordMinLength', 'security', passwordMinLength, userId, req),
       );
     }
     if (passwordRequireUppercase !== undefined) {
@@ -576,8 +587,8 @@ export const updateSecuritySettings = async (req: Request, res: Response) => {
           'security',
           passwordRequireUppercase,
           userId,
-          req
-        )
+          req,
+        ),
       );
     }
     if (passwordRequireLowercase !== undefined) {
@@ -587,8 +598,8 @@ export const updateSecuritySettings = async (req: Request, res: Response) => {
           'security',
           passwordRequireLowercase,
           userId,
-          req
-        )
+          req,
+        ),
       );
     }
     if (passwordRequireNumbers !== undefined) {
@@ -598,8 +609,8 @@ export const updateSecuritySettings = async (req: Request, res: Response) => {
           'security',
           passwordRequireNumbers,
           userId,
-          req
-        )
+          req,
+        ),
       );
     }
     if (passwordRequireSpecialChars !== undefined) {
@@ -609,13 +620,13 @@ export const updateSecuritySettings = async (req: Request, res: Response) => {
           'security',
           passwordRequireSpecialChars,
           userId,
-          req
-        )
+          req,
+        ),
       );
     }
     if (sessionTimeout !== undefined) {
       updates.push(
-        updateSetting('security.sessionTimeout', 'security', sessionTimeout, userId, req)
+        updateSetting('security.sessionTimeout', 'security', sessionTimeout, userId, req),
       );
     }
     if (maxConcurrentSessions !== undefined) {
@@ -625,18 +636,18 @@ export const updateSecuritySettings = async (req: Request, res: Response) => {
           'security',
           maxConcurrentSessions,
           userId,
-          req
-        )
+          req,
+        ),
       );
     }
     if (maxLoginAttempts !== undefined) {
       updates.push(
-        updateSetting('security.maxLoginAttempts', 'security', maxLoginAttempts, userId, req)
+        updateSetting('security.maxLoginAttempts', 'security', maxLoginAttempts, userId, req),
       );
     }
     if (lockoutDuration !== undefined) {
       updates.push(
-        updateSetting('security.lockoutDuration', 'security', lockoutDuration, userId, req)
+        updateSetting('security.lockoutDuration', 'security', lockoutDuration, userId, req),
       );
     }
     if (requireEmailVerification !== undefined) {
@@ -646,8 +657,8 @@ export const updateSecuritySettings = async (req: Request, res: Response) => {
           'security',
           requireEmailVerification,
           userId,
-          req
-        )
+          req,
+        ),
       );
     }
 
@@ -731,30 +742,23 @@ export const updateMaintenanceSettings = async (req: Request, res: Response) => 
       updates.push(updateSetting('maintenance.message', 'maintenance', message, userId, req));
     }
     if (allowedIPs !== undefined) {
-      updates.push(
-        updateSetting('maintenance.allowedIPs', 'maintenance', allowedIPs, userId, req)
-      );
+      updates.push(updateSetting('maintenance.allowedIPs', 'maintenance', allowedIPs, userId, req));
     }
     if (scheduledStart !== undefined) {
       updates.push(
-        updateSetting('maintenance.scheduledStart', 'maintenance', scheduledStart, userId, req)
+        updateSetting('maintenance.scheduledStart', 'maintenance', scheduledStart, userId, req),
       );
     }
     if (scheduledEnd !== undefined) {
       updates.push(
-        updateSetting('maintenance.scheduledEnd', 'maintenance', scheduledEnd, userId, req)
+        updateSetting('maintenance.scheduledEnd', 'maintenance', scheduledEnd, userId, req),
       );
     }
     if (duration !== undefined) {
-      updates.push(
-        updateSetting('maintenance.duration', 'maintenance', duration, userId, req)
-      );
+      updates.push(updateSetting('maintenance.duration', 'maintenance', duration, userId, req));
     }
 
     await Promise.all(updates);
-
-    // Invalidate cache to ensure maintenance mode is checked immediately
-    invalidateCache();
 
     res.json({ message: 'Cài đặt bảo trì đã được cập nhật thành công' });
   } catch (error) {
@@ -800,7 +804,11 @@ export const getSystemHealth = async (req: Request, res: Response) => {
     // Check email service
     try {
       // Check if email service is configured via environment variables
-      const hasSmtpConfig = !!(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+      const hasSmtpConfig = !!(
+        process.env.SMTP_HOST &&
+        process.env.SMTP_USER &&
+        process.env.SMTP_PASS
+      );
 
       health.email.status = hasSmtpConfig ? 'ok' : 'not_configured';
     } catch (error) {
@@ -841,4 +849,3 @@ export const getSystemHealth = async (req: Request, res: Response) => {
     res.status(500).json({ error: 'Không thể tải trạng thái hệ thống' });
   }
 };
-

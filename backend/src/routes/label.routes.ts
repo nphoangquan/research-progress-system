@@ -1,13 +1,5 @@
 import { Router } from 'express';
-import {
-  getLabels,
-  createLabel,
-  updateLabel,
-  deleteLabel,
-  getTaskLabels,
-  addLabelToTask,
-  removeLabelFromTask
-} from '../controllers/label.controller';
+import { getLabels, createLabel, updateLabel, deleteLabel } from '../controllers/label.controller';
 import { verifyToken } from '../middleware/auth.middleware';
 
 const router = Router();
@@ -47,4 +39,3 @@ router.put('/:id', updateLabel);
 router.delete('/:id', deleteLabel);
 
 export default router;
-

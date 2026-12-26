@@ -10,7 +10,10 @@ async function call(method, path, token, body) {
   const isForm = body instanceof FormData;
   const res = await fetch(API + path, {
     method,
-    headers: { ...(!isForm && { 'Content-Type': 'application/json' }), ...(token && { Authorization: `Bearer ${token}` }) },
+    headers: {
+      ...(!isForm && { 'Content-Type': 'application/json' }),
+      ...(token && { Authorization: `Bearer ${token}` }),
+    },
     body: isForm ? body : body && JSON.stringify(body),
   });
   return { status: res.status, body: await res.json().catch(() => ({})) };
@@ -22,27 +25,41 @@ const login = async (email, password) => {
 
 let lecturer, student, project;
 
-const newTask = async () => (await call('POST', '/tasks', lecturer.token, {
-  projectId: project.id, title: 'Submission task', assigneeId: student.id,
-})).body.task;
+const newTask = async () =>
+  (
+    await call('POST', '/tasks', lecturer.token, {
+      projectId: project.id,
+      title: 'Submission task',
+      assigneeId: student.id,
+    })
+  ).body.task;
 const getTask = async (id) => (await call('GET', `/tasks/${id}`, lecturer.token)).body.task;
-const progress = async () => (await call('GET', `/projects/${project.id}`, lecturer.token)).body.project.progress;
-const setStatus = (id, status, who = lecturer) => call('PUT', `/tasks/${id}`, who.token, { status });
+const progress = async () =>
+  (await call('GET', `/projects/${project.id}`, lecturer.token)).body.project.progress;
+const setStatus = (id, status, who = lecturer) =>
+  call('PUT', `/tasks/${id}`, who.token, { status });
 const submit = (taskId, content, files = []) => {
   const form = new FormData();
   form.append('taskId', taskId);
   form.append('content', content);
-  files.forEach((name) => form.append('files', new Blob(['data'], { type: 'application/pdf' }), name));
+  files.forEach((name) =>
+    form.append('files', new Blob(['data'], { type: 'application/pdf' }), name),
+  );
   return call('POST', '/tasks/submit', student.token, form);
 };
 
 before(async () => {
   lecturer = await login('lecturer1@gmail.com', 'lecturer123');
   student = await login('student1@gmail.com', 'student123');
-  project = (await call('POST', '/projects', lecturer.token, {
-    title: 'Submission test', description: 'temporary', lecturerId: lecturer.id,
-    studentIds: [student.id], startDate: new Date().toISOString().slice(0, 10),
-  })).body.project;
+  project = (
+    await call('POST', '/projects', lecturer.token, {
+      title: 'Submission test',
+      description: 'temporary',
+      lecturerId: lecturer.id,
+      studentIds: [student.id],
+      startDate: new Date().toISOString().slice(0, 10),
+    })
+  ).body.project;
 });
 
 after(async () => {
@@ -80,8 +97,10 @@ test('the student is told the review result, the lecturer about the submission',
   await setStatus(task.id, 'IN_PROGRESS');
   await submit(task.id, 'x');
   await setStatus(task.id, 'COMPLETED');
-  const titles = async (who) => (await call('GET', '/notifications?limit=50', who.token)).body.notifications
-    .filter((n) => n.projectId === project.id).map((n) => n.title);
+  const titles = async (who) =>
+    (await call('GET', '/notifications?limit=50', who.token)).body.notifications
+      .filter((n) => n.projectId === project.id)
+      .map((n) => n.title);
   const got = await titles(student);
   assert.ok(got.includes('Bài nộp cần chỉnh sửa') && got.includes('Bài nộp đã được duyệt'));
   assert.ok((await titles(lecturer)).includes('Bài nộp chờ duyệt'));
@@ -92,20 +111,38 @@ test('every hand-in is kept, with the feedback it was sent back with', async () 
   await submit(task.id, '<p>v1</p>');
   await submit(task.id, '<p>v2</p>');
   const sendBack = { status: 'IN_PROGRESS', feedback: ' Thiếu phần kết luận ' };
-  assert.equal((await call('PUT', `/tasks/${task.id}`, student.token, { feedback: 'x' })).status, 403);
-  assert.equal((await call('PUT', `/tasks/${task.id}`, lecturer.token, { ...sendBack, feedback: 'x'.repeat(2001) })).status, 400);
+  assert.equal(
+    (await call('PUT', `/tasks/${task.id}`, student.token, { feedback: 'x' })).status,
+    403,
+  );
+  assert.equal(
+    (
+      await call('PUT', `/tasks/${task.id}`, lecturer.token, {
+        ...sendBack,
+        feedback: 'x'.repeat(2001),
+      })
+    ).status,
+    400,
+  );
   assert.equal((await call('PUT', `/tasks/${task.id}`, lecturer.token, sendBack)).status, 200);
   await submit(task.id, '<p>v3</p>');
   await setStatus(task.id, 'COMPLETED');
 
   const { submissions } = (await call('GET', `/tasks/${task.id}`, student.token)).body.task;
-  assert.deepEqual(submissions.map((s) => [s.content, s.approved, s.feedback, s.submitter.id, s.reviewer?.id]), [
-    ['<p>v3</p>', true, null, student.id, lecturer.id],
-    ['<p>v2</p>', false, 'Thiếu phần kết luận', student.id, lecturer.id],
-    ['<p>v1</p>', null, null, student.id, undefined],
-  ]);
+  assert.deepEqual(
+    submissions.map((s) => [s.content, s.approved, s.feedback, s.submitter.id, s.reviewer?.id]),
+    [
+      ['<p>v3</p>', true, null, student.id, lecturer.id],
+      ['<p>v2</p>', false, 'Thiếu phần kết luận', student.id, lecturer.id],
+      ['<p>v1</p>', null, null, student.id, undefined],
+    ],
+  );
   const { notifications } = (await call('GET', '/notifications?limit=50', student.token)).body;
-  assert.ok(notifications.some((n) => n.projectId === project.id && n.message.endsWith(': Thiếu phần kết luận')));
+  assert.ok(
+    notifications.some(
+      (n) => n.projectId === project.id && n.message.endsWith(': Thiếu phần kết luận'),
+    ),
+  );
 
   await setStatus(task.id, 'IN_PROGRESS'); // reopened: the approval no longer stands
   assert.equal((await getTask(task.id)).submissions[0].approved, false);
@@ -117,9 +154,18 @@ test('files stay with their own hand-in and cannot be removed once reviewed', up
   await setStatus(task.id, 'IN_PROGRESS');
   await submit(task.id, 'x', ['v2.pdf']);
   const [second, first] = (await getTask(task.id)).submissions.map((s) => s.attachments);
-  assert.deepEqual([first, second].map((files) => files.map((f) => f.fileName)), [['v1.pdf'], ['v2.pdf']]);
-  assert.equal((await call('DELETE', `/task-attachments/${first[0].id}`, student.token)).status, 409);
-  assert.equal((await call('DELETE', `/task-attachments/${second[0].id}`, student.token)).status, 200);
+  assert.deepEqual(
+    [first, second].map((files) => files.map((f) => f.fileName)),
+    [['v1.pdf'], ['v2.pdf']],
+  );
+  assert.equal(
+    (await call('DELETE', `/task-attachments/${first[0].id}`, student.token)).status,
+    409,
+  );
+  assert.equal(
+    (await call('DELETE', `/task-attachments/${second[0].id}`, student.token)).status,
+    200,
+  );
 });
 
 test('an empty submission is refused', async () => {

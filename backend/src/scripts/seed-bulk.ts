@@ -2,11 +2,11 @@
  * Tạo nhanh nhiều project / task / document (placeholder) để test, đặc biệt semantic search.
  * Chạy từ thư mục backend. DB: .env (DATABASE_URL) — với Docker dùng localhost:5432.
  *
- *   npm run seed-bulk
- *   BULK_SEED_PROJECTS=300 BULK_SEED_TASKS_PER_PROJECT=5 npm run seed-bulk
- *   BULK_SEED_RESET=1 npm run seed-bulk   # xóa dữ liệu [Bulk Seed] cũ rồi tạo lại
+ *   yarn seed-bulk
+ *   BULK_SEED_PROJECTS=300 BULK_SEED_TASKS_PER_PROJECT=5 yarn seed-bulk
+ *   BULK_SEED_RESET=1 yarn seed-bulk   # xóa dữ liệu [Bulk Seed] cũ rồi tạo lại
  *
- * Sau đó (bắt buộc cho semantic): OPENAI_API_KEY trong .env → npm run sync-embeddings
+ * Sau đó (bắt buộc cho semantic): OPENAI_API_KEY trong .env → yarn sync-embeddings
  */
 
 import dotenv from 'dotenv';
@@ -18,7 +18,7 @@ import {
   Priority,
   DocumentStatus,
   DocumentCategory,
-  AccessLevel
+  AccessLevel,
 } from '@prisma/client';
 
 dotenv.config({ path: path.resolve(process.cwd(), '.env') });
@@ -29,26 +29,106 @@ const TITLE_PREFIX = '[Bulk Seed]';
 
 /** Nội dung đa dạng để query semantic có kết quả khác nhau */
 const CORPUS: { kw: string; title: string; blurb: string }[] = [
-  { kw: 'AI giáo dục', title: 'AI trong lớp học hỗn hợp', blurb: 'Thích ứng nội dung theo học sinh, chatbot gia sư, đánh giá tự động bài tập.' },
-  { kw: 'IoT y tế', title: 'Giám sát sinh hiệu từ xa', blurb: 'Cảm biến đeo được, cảnh báo nhồi máu cơ tim, tích hợp bệnh viện thông minh.' },
-  { kw: 'climate', title: 'Carbon footprint campus', blurb: 'Ước lượng phát thải từ điện, giao thông sinh viên; đề xuất giảm rác thải nhựa.' },
-  { kw: 'NLP tiếng Việt', title: 'Phân loại ý kiến khách hàng', blurb: 'Fine-tune BERT đa ngữ cho review Shopee, xử lý teencode và emoji.' },
-  { kw: 'robotics', title: 'Robot dọn phòng dorms', blurb: 'SLAM hành lang hẹp, tránh va chạm, lập lịch quét theo giờ im lặng.' },
-  { kw: 'fintech', title: 'Phát hiện giao dịch gian lận', blurb: 'Graph neural network trên mạng chuyển tiền, real-time scoring.' },
-  { kw: 'computer vision', title: 'Kiểm tra chất lượng linh kiện', blurb: 'Phát hiện vết xước PCB, so sánh ảnh với golden sample trên dây chuyền.' },
-  { kw: 'blockchain', title: 'Chứng chỉ học tập không thể sửa', blurb: 'NFT metadata cho bằng điểm, xác minh nhà tuyển dụng không cần trường.' },
-  { kw: 'quantum', title: 'Tối ưu lịch thi bằng QAOA', blurb: 'Mô hình hóa ràng buộc phòng, giám thị; so sánh với heuristic cổ điển.' },
-  { kw: 'edge AI', title: 'Nhận dạng cử chỉ trên MCU', blurb: 'TinyML, quantize model, độ trễ dưới 50ms cho điều khiển thiết bị.' },
-  { kw: 'semantic web', title: 'Đồ thị tri thức môn học', blurb: 'Liên kết prerequisite, gợi ý lộ trình học cá nhân hóa.' },
-  { kw: 'HCI', title: 'Khả năng tiếp cận LMS', blurb: 'WCAG 2.2, screen reader, tương phản màu cho thị lực kém.' },
-  { kw: 'cybersecurity', title: 'Zero trust cho lab máy tính', blurb: 'Micro-segmentation, xác thực thiết bị trước khi vào VLAN nội bộ.' },
-  { kw: 'data warehouse', title: 'ETL khảo thí đại học', blurb: 'Làm sạch điểm nhiều kỳ, slowly changing dimension giảng viên.' },
-  { kw: 'recommendation', title: 'Gợi ý đề tài theo sở thích', blurb: 'Collaborative filtering + embedding paper abstract ArXiv.' },
-  { kw: 'AR VR', title: 'Phòng lab ảo hóa học', blurb: 'Tương tác phân tử 3D, giảm rủi ro hóa chất thật.' },
-  { kw: '5G', title: 'Streaming lab thực hành từ xa', blurb: 'Độ trễ thấp điều khiển oscilloscope qua campus network.' },
-  { kw: 'bioinformatics', title: 'Alignment sequence DNA', blurb: 'So khớp mẫu bệnh nhân với mutation đã biết trong literature.' },
-  { kw: 'GIS', title: 'Heatmap an toàn giao thông SV', blurb: 'Tổng hợp incident quanh ký túc xá, cảnh báo tuyến đi về đêm.' },
-  { kw: 'energy', title: 'Dự báo tải điện tòa nhà', blurb: 'LSTM theo giờ, tối ưu bật tắt HVAC giảm chi phí.' }
+  {
+    kw: 'AI giáo dục',
+    title: 'AI trong lớp học hỗn hợp',
+    blurb: 'Thích ứng nội dung theo học sinh, chatbot gia sư, đánh giá tự động bài tập.',
+  },
+  {
+    kw: 'IoT y tế',
+    title: 'Giám sát sinh hiệu từ xa',
+    blurb: 'Cảm biến đeo được, cảnh báo nhồi máu cơ tim, tích hợp bệnh viện thông minh.',
+  },
+  {
+    kw: 'climate',
+    title: 'Carbon footprint campus',
+    blurb: 'Ước lượng phát thải từ điện, giao thông sinh viên; đề xuất giảm rác thải nhựa.',
+  },
+  {
+    kw: 'NLP tiếng Việt',
+    title: 'Phân loại ý kiến khách hàng',
+    blurb: 'Fine-tune BERT đa ngữ cho review Shopee, xử lý teencode và emoji.',
+  },
+  {
+    kw: 'robotics',
+    title: 'Robot dọn phòng dorms',
+    blurb: 'SLAM hành lang hẹp, tránh va chạm, lập lịch quét theo giờ im lặng.',
+  },
+  {
+    kw: 'fintech',
+    title: 'Phát hiện giao dịch gian lận',
+    blurb: 'Graph neural network trên mạng chuyển tiền, real-time scoring.',
+  },
+  {
+    kw: 'computer vision',
+    title: 'Kiểm tra chất lượng linh kiện',
+    blurb: 'Phát hiện vết xước PCB, so sánh ảnh với golden sample trên dây chuyền.',
+  },
+  {
+    kw: 'blockchain',
+    title: 'Chứng chỉ học tập không thể sửa',
+    blurb: 'NFT metadata cho bằng điểm, xác minh nhà tuyển dụng không cần trường.',
+  },
+  {
+    kw: 'quantum',
+    title: 'Tối ưu lịch thi bằng QAOA',
+    blurb: 'Mô hình hóa ràng buộc phòng, giám thị; so sánh với heuristic cổ điển.',
+  },
+  {
+    kw: 'edge AI',
+    title: 'Nhận dạng cử chỉ trên MCU',
+    blurb: 'TinyML, quantize model, độ trễ dưới 50ms cho điều khiển thiết bị.',
+  },
+  {
+    kw: 'semantic web',
+    title: 'Đồ thị tri thức môn học',
+    blurb: 'Liên kết prerequisite, gợi ý lộ trình học cá nhân hóa.',
+  },
+  {
+    kw: 'HCI',
+    title: 'Khả năng tiếp cận LMS',
+    blurb: 'WCAG 2.2, screen reader, tương phản màu cho thị lực kém.',
+  },
+  {
+    kw: 'cybersecurity',
+    title: 'Zero trust cho lab máy tính',
+    blurb: 'Micro-segmentation, xác thực thiết bị trước khi vào VLAN nội bộ.',
+  },
+  {
+    kw: 'data warehouse',
+    title: 'ETL khảo thí đại học',
+    blurb: 'Làm sạch điểm nhiều kỳ, slowly changing dimension giảng viên.',
+  },
+  {
+    kw: 'recommendation',
+    title: 'Gợi ý đề tài theo sở thích',
+    blurb: 'Collaborative filtering + embedding paper abstract ArXiv.',
+  },
+  {
+    kw: 'AR VR',
+    title: 'Phòng lab ảo hóa học',
+    blurb: 'Tương tác phân tử 3D, giảm rủi ro hóa chất thật.',
+  },
+  {
+    kw: '5G',
+    title: 'Streaming lab thực hành từ xa',
+    blurb: 'Độ trễ thấp điều khiển oscilloscope qua campus network.',
+  },
+  {
+    kw: 'bioinformatics',
+    title: 'Alignment sequence DNA',
+    blurb: 'So khớp mẫu bệnh nhân với mutation đã biết trong literature.',
+  },
+  {
+    kw: 'GIS',
+    title: 'Heatmap an toàn giao thông SV',
+    blurb: 'Tổng hợp incident quanh ký túc xá, cảnh báo tuyến đi về đêm.',
+  },
+  {
+    kw: 'energy',
+    title: 'Dự báo tải điện tòa nhà',
+    blurb: 'LSTM theo giờ, tối ưu bật tắt HVAC giảm chi phí.',
+  },
 ];
 
 function parseIntEnv(name: string, fallback: number): number {
@@ -78,14 +158,14 @@ async function main() {
   const lecturer = await prisma.user.findFirst({ where: { role: 'LECTURER' } });
   const student = await prisma.user.findFirst({ where: { role: 'STUDENT' } });
   if (!lecturer || !student) {
-    console.error('Cần ít nhất 1 LECTURER và 1 STUDENT. Chạy: npx prisma db seed');
+    console.error('Cần ít nhất 1 LECTURER và 1 STUDENT. Chạy: yarn prisma db seed');
     process.exit(1);
   }
 
   if (reset) {
     console.log(`Xóa dữ liệu cũ (${TITLE_PREFIX}*)...`);
     const deleted = await prisma.project.deleteMany({
-      where: { title: { startsWith: TITLE_PREFIX } }
+      where: { title: { startsWith: TITLE_PREFIX } },
     });
     console.log(`Đã xóa ${deleted.count} project (cascade task/document/chunk).`);
   }
@@ -115,7 +195,7 @@ async function main() {
       startDate,
       endDate: null,
       progress: Math.min(95, 5 + (i % 20) * 4),
-      isSystemProject: false
+      isSystemProject: false,
     });
   }
 
@@ -127,7 +207,7 @@ async function main() {
   const projects = await prisma.project.findMany({
     where: { title: { startsWith: TITLE_PREFIX } },
     select: { id: true },
-    orderBy: { title: 'asc' }
+    orderBy: { title: 'asc' },
   });
   const projectIds = projects.map((p) => p.id);
   console.log(`Đã có ${projectIds.length} project bulk trong DB.`);
@@ -138,9 +218,9 @@ async function main() {
       data: batch.map((projectId) => ({
         projectId,
         studentId: student.id,
-        role: 'MEMBER'
+        role: 'MEMBER',
       })),
-      skipDuplicates: true
+      skipDuplicates: true,
     });
   }
 
@@ -163,7 +243,7 @@ async function main() {
         description: `Công việc thử nghiệm: ${c.blurb}`,
         assigneeId: student.id,
         status: k % 3 === 0 ? TaskStatus.COMPLETED : TaskStatus.IN_PROGRESS,
-        priority: [Priority.LOW, Priority.MEDIUM, Priority.HIGH][k % 3]
+        priority: [Priority.LOW, Priority.MEDIUM, Priority.HIGH][k % 3],
       });
     }
     t += tasksPerProject;
@@ -206,7 +286,7 @@ async function main() {
           status: DocumentStatus.APPROVED,
           category: DocumentCategory.PROJECT,
           accessLevel: AccessLevel.RESTRICTED,
-          isPublic: false
+          isPublic: false,
         });
         d++;
       }
@@ -220,7 +300,7 @@ async function main() {
   const sec = ((Date.now() - start) / 1000).toFixed(1);
   console.log(`\nXong trong ${sec}s.`);
   console.log('Bước tiếp theo (semantic search): đặt OPENAI_API_KEY trong backend/.env rồi chạy:');
-  console.log('  npm run sync-embeddings');
+  console.log('  yarn sync-embeddings');
 }
 
 main()

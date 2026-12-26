@@ -1,6 +1,5 @@
 import axios from 'axios';
 import toast from 'react-hot-toast';
-import { getErrorMessage } from '../utils/errorUtils';
 
 const api = axios.create({
   baseURL: import.meta.env.VITE_API_URL || 'http://localhost:3000/api',
@@ -18,7 +17,7 @@ api.interceptors.request.use(
   },
   (error) => {
     return Promise.reject(error);
-  }
+  },
 );
 
 // Response interceptor - Handle errors
@@ -28,14 +27,17 @@ api.interceptors.response.use(
     // Check if account is deactivated
     const errorCode = error?.response?.data?.error?.code;
     const isLoginPage = window.location.pathname === '/login';
-    
+
     if (errorCode === 'ACCOUNT_DEACTIVATED') {
       localStorage.removeItem('token');
       localStorage.removeItem('user');
-      
+
       // If already on login page, let login hook handle the error message
       if (!isLoginPage) {
-        toast.error('Tài khoản của bạn đã bị vô hiệu hóa. Vui lòng liên hệ quản trị viên để được hỗ trợ.', { duration: 6000 });
+        toast.error(
+          'Tài khoản của bạn đã bị vô hiệu hóa. Vui lòng liên hệ quản trị viên để được hỗ trợ.',
+          { duration: 6000 },
+        );
         window.location.href = '/login';
       }
       // If on login page, reject error so login hook can handle it
@@ -67,7 +69,7 @@ api.interceptors.response.use(
       toast.error('Không thể kết nối đến máy chủ. Vui lòng kiểm tra kết nối mạng.');
     }
     return Promise.reject(error);
-  }
+  },
 );
 
 export default api;

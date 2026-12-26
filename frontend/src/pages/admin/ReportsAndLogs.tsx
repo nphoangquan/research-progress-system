@@ -1,7 +1,16 @@
 import { useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import api from '../../lib/axios';
-import { FileText, Activity, Shield, LogIn, Monitor, Download, Loader2, Filter } from 'lucide-react';
+import {
+  FileText,
+  Activity,
+  Shield,
+  LogIn,
+  Monitor,
+  Download,
+  Loader2,
+  Filter,
+} from 'lucide-react';
 import { getErrorMessage } from '../../utils/errorUtils';
 import toast from 'react-hot-toast';
 
@@ -112,7 +121,7 @@ export default function ReportsAndLogs() {
 
       const params = buildQueryParams();
       params.type = activeTab;
-      
+
       const response = await api.get('/admin/logs/export', {
         params,
         responseType: 'blob',
@@ -136,7 +145,10 @@ export default function ReportsAndLogs() {
       const url = window.URL.createObjectURL(new Blob([response.data]));
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `${activeTab}-logs-${new Date().toISOString().split('T')[0]}.csv`);
+      link.setAttribute(
+        'download',
+        `${activeTab}-logs-${new Date().toISOString().split('T')[0]}.csv`,
+      );
       document.body.appendChild(link);
       link.click();
       link.remove();
@@ -183,11 +195,7 @@ export default function ReportsAndLogs() {
     }
 
     if (!data || !data.logs || data.logs.length === 0) {
-      return (
-        <div className="text-center py-12 text-gray-500">
-          Không có dữ liệu nhật ký
-        </div>
-      );
+      return <div className="text-center py-12 text-gray-500">Không có dữ liệu nhật ký</div>;
     }
 
     switch (activeTab) {
@@ -197,11 +205,21 @@ export default function ReportsAndLogs() {
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Thời gian</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Loại</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Mô tả</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Người dùng</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Dự án</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Thời gian
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Loại
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Mô tả
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Người dùng
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Dự án
+                  </th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
@@ -210,14 +228,19 @@ export default function ReportsAndLogs() {
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       {new Date(log.createdAt).toLocaleString('vi-VN')}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{log.type}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {log.type}
+                    </td>
                     <td className="px-6 py-4 text-sm text-gray-900 max-w-md">
                       <div className="truncate" title={log.description}>
                         {log.description}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 max-w-xs">
-                      <div className="truncate" title={log.user?.fullName || log.user?.email || 'N/A'}>
+                      <div
+                        className="truncate"
+                        title={log.user?.fullName || log.user?.email || 'N/A'}
+                      >
                         {log.user?.fullName || log.user?.email || 'N/A'}
                       </div>
                     </td>
@@ -239,12 +262,24 @@ export default function ReportsAndLogs() {
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Thời gian</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Hành động</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Loại thực thể</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Người dùng</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">IP</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Thay đổi</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Thời gian
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Hành động
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Loại thực thể
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Người dùng
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    IP
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Thay đổi
+                  </th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
@@ -253,16 +288,28 @@ export default function ReportsAndLogs() {
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                       {new Date(log.createdAt).toLocaleString('vi-VN')}
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{log.action}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{log.entityType}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {log.action}
+                    </td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {log.entityType}
+                    </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 max-w-xs">
-                      <div className="truncate" title={log.user?.fullName || log.user?.email || 'N/A'}>
+                      <div
+                        className="truncate"
+                        title={log.user?.fullName || log.user?.email || 'N/A'}
+                      >
                         {log.user?.fullName || log.user?.email || 'N/A'}
                       </div>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{log.ipAddress || 'N/A'}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {log.ipAddress || 'N/A'}
+                    </td>
                     <td className="px-6 py-4 text-sm text-gray-900 max-w-md">
-                      <div className="truncate font-mono text-xs" title={log.changes ? JSON.stringify(log.changes, null, 2) : 'N/A'}>
+                      <div
+                        className="truncate font-mono text-xs"
+                        title={log.changes ? JSON.stringify(log.changes, null, 2) : 'N/A'}
+                      >
                         {log.changes ? JSON.stringify(log.changes, null, 2) : 'N/A'}
                       </div>
                     </td>
@@ -279,11 +326,21 @@ export default function ReportsAndLogs() {
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Thời gian</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Email</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Thành công</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">IP</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">User Agent</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Thời gian
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Email
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Thành công
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    IP
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    User Agent
+                  </th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
@@ -300,16 +357,18 @@ export default function ReportsAndLogs() {
                     <td className="px-6 py-4 whitespace-nowrap">
                       <span
                         className={`px-2 py-1 text-xs font-semibold rounded-full ${
-                          log.success
-                            ? 'bg-green-100 text-green-800'
-                            : 'bg-red-100 text-red-800'
+                          log.success ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
                         }`}
                       >
                         {log.success ? 'Thành công' : 'Thất bại'}
                       </span>
                     </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{log.ipAddress || 'N/A'}</td>
-                    <td className="px-6 py-4 text-sm text-gray-500 truncate max-w-xs">{log.userAgent || 'N/A'}</td>
+                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                      {log.ipAddress || 'N/A'}
+                    </td>
+                    <td className="px-6 py-4 text-sm text-gray-500 truncate max-w-xs">
+                      {log.userAgent || 'N/A'}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -323,12 +382,24 @@ export default function ReportsAndLogs() {
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Người dùng</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">IP</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tạo lúc</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Hết hạn</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Hoạt động cuối</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Trạng thái</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Người dùng
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    IP
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Tạo lúc
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Hết hạn
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Hoạt động cuối
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Trạng thái
+                  </th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
@@ -337,11 +408,16 @@ export default function ReportsAndLogs() {
                   return (
                     <tr key={log.id}>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 max-w-xs">
-                        <div className="truncate" title={log.user?.fullName || log.user?.email || 'N/A'}>
+                        <div
+                          className="truncate"
+                          title={log.user?.fullName || log.user?.email || 'N/A'}
+                        >
                           {log.user?.fullName || log.user?.email || 'N/A'}
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{log.ipAddress || 'N/A'}</td>
+                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                        {log.ipAddress || 'N/A'}
+                      </td>
                       <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
                         {new Date(log.createdAt).toLocaleString('vi-VN')}
                       </td>
@@ -374,9 +450,15 @@ export default function ReportsAndLogs() {
             <table className="min-w-full divide-y divide-gray-200">
               <thead className="bg-gray-50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Thời gian</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Mức độ</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Thông báo</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Thời gian
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Mức độ
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
+                    Thông báo
+                  </th>
                 </tr>
               </thead>
               <tbody className="bg-white divide-y divide-gray-200">
@@ -391,8 +473,8 @@ export default function ReportsAndLogs() {
                           log.level === 'error'
                             ? 'bg-red-100 text-red-800'
                             : log.level === 'warn'
-                            ? 'bg-yellow-100 text-yellow-800'
-                            : 'bg-blue-100 text-blue-800'
+                              ? 'bg-yellow-100 text-yellow-800'
+                              : 'bg-blue-100 text-blue-800'
                         }`}
                       >
                         {log.level?.toUpperCase() || 'INFO'}
@@ -502,7 +584,9 @@ export default function ReportsAndLogs() {
               {activeTab === 'activities' && (
                 <>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Loại hoạt động</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Loại hoạt động
+                    </label>
                     <select
                       value={filters.type || ''}
                       onChange={(e) => setFilters({ ...filters, type: e.target.value, page: 1 })}
@@ -539,7 +623,9 @@ export default function ReportsAndLogs() {
               {activeTab === 'audit' && (
                 <>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Hành động</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Hành động
+                    </label>
                     <select
                       value={filters.action || ''}
                       onChange={(e) => setFilters({ ...filters, action: e.target.value, page: 1 })}
@@ -555,10 +641,14 @@ export default function ReportsAndLogs() {
                     </select>
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Loại thực thể</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Loại thực thể
+                    </label>
                     <select
                       value={filters.entityType || ''}
-                      onChange={(e) => setFilters({ ...filters, entityType: e.target.value, page: 1 })}
+                      onChange={(e) =>
+                        setFilters({ ...filters, entityType: e.target.value, page: 1 })
+                      }
                       className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg"
                     >
                       <option value="">Tất cả</option>
@@ -577,11 +667,17 @@ export default function ReportsAndLogs() {
                     <input
                       type="checkbox"
                       checked={filters.activeOnly === 'true'}
-                      onChange={(e) => setFilters({ ...filters, activeOnly: e.target.checked ? 'true' : '', page: 1 })}
+                      onChange={(e) =>
+                        setFilters({
+                          ...filters,
+                          activeOnly: e.target.checked ? 'true' : '',
+                          page: 1,
+                        })
+                      }
                       className="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
                     />
-                  <span className="ml-2 text-sm text-gray-700">Chỉ hiển thị phiên hoạt động</span>
-                </label>
+                    <span className="ml-2 text-sm text-gray-700">Chỉ hiển thị phiên hoạt động</span>
+                  </label>
                 </div>
               )}
               {activeTab === 'login-attempts' && (
@@ -597,7 +693,9 @@ export default function ReportsAndLogs() {
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Thành công</label>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                      Thành công
+                    </label>
                     <select
                       value={filters.success || ''}
                       onChange={(e) => setFilters({ ...filters, success: e.target.value, page: 1 })}
@@ -643,47 +741,48 @@ export default function ReportsAndLogs() {
           {renderLogTable()}
 
           {/* Pagination */}
-          {activeTab === 'system' ? (
-            data?.total !== undefined && (
-              <div className="mt-6 text-sm text-gray-700">
-                Hiển thị {data.total} bản ghi (nhật ký hệ thống không hỗ trợ phân trang)
-              </div>
-            )
-          ) : (
-            data?.pagination && (
-              <div className="mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div className="text-sm text-gray-700">
-                  <span className="hidden sm:inline">
-                    Hiển thị {((data.pagination.page - 1) * data.pagination.limit) + 1} -{' '}
-                    {Math.min(data.pagination.page * data.pagination.limit, data.pagination.total)} trong tổng số{' '}
-                    {data.pagination.total} bản ghi
-                  </span>
-                  <span className="sm:hidden">
-                    Trang {data.pagination.page}/{data.pagination.totalPages} ({data.pagination.total} bản ghi)
-                  </span>
+          {activeTab === 'system'
+            ? data?.total !== undefined && (
+                <div className="mt-6 text-sm text-gray-700">
+                  Hiển thị {data.total} bản ghi (nhật ký hệ thống không hỗ trợ phân trang)
                 </div>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => setFilters({ ...filters, page: filters.page - 1 })}
-                    disabled={filters.page === 1}
-                    className="px-4 py-2 text-sm border border-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
-                  >
-                    Trước
-                  </button>
-                  <button
-                    onClick={() => setFilters({ ...filters, page: filters.page + 1 })}
-                    disabled={filters.page >= (data.pagination.totalPages || 1)}
-                    className="px-4 py-2 text-sm border border-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
-                  >
-                    Sau
-                  </button>
+              )
+            : data?.pagination && (
+                <div className="mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                  <div className="text-sm text-gray-700">
+                    <span className="hidden sm:inline">
+                      Hiển thị {(data.pagination.page - 1) * data.pagination.limit + 1} -{' '}
+                      {Math.min(
+                        data.pagination.page * data.pagination.limit,
+                        data.pagination.total,
+                      )}{' '}
+                      trong tổng số {data.pagination.total} bản ghi
+                    </span>
+                    <span className="sm:hidden">
+                      Trang {data.pagination.page}/{data.pagination.totalPages} (
+                      {data.pagination.total} bản ghi)
+                    </span>
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => setFilters({ ...filters, page: filters.page - 1 })}
+                      disabled={filters.page === 1}
+                      className="px-4 py-2 text-sm border border-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                    >
+                      Trước
+                    </button>
+                    <button
+                      onClick={() => setFilters({ ...filters, page: filters.page + 1 })}
+                      disabled={filters.page >= (data.pagination.totalPages || 1)}
+                      className="px-4 py-2 text-sm border border-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
+                    >
+                      Sau
+                    </button>
+                  </div>
                 </div>
-              </div>
-            )
-          )}
+              )}
         </div>
       </div>
     </div>
   );
 }
-

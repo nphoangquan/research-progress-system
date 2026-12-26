@@ -1,14 +1,14 @@
-import React from "react";
-import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useAuth } from "../../hooks/useAuth";
-import MultiSelectDropdown from "../../components/ui/MultiSelectDropdown";
-import SelectDropdown from "../../components/ui/SelectDropdown";
-import DatePicker from "../../components/ui/DatePicker";
-import LabelManager from "../../components/ui/LabelManager";
-import api from "../../lib/axios";
-import toast from "react-hot-toast";
+import React from 'react';
+import { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '../../hooks/useAuth';
+import MultiSelectDropdown from '../../components/ui/MultiSelectDropdown';
+import SelectDropdown from '../../components/ui/SelectDropdown';
+import DatePicker from '../../components/ui/DatePicker';
+import LabelManager from '../../components/ui/LabelManager';
+import api from '../../lib/axios';
+import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/errorUtils';
 import {
   ArrowLeft,
@@ -22,7 +22,7 @@ import {
   Archive,
   Trash2,
   X,
-} from "lucide-react";
+} from 'lucide-react';
 
 interface ProjectSettingsForm {
   title: string;
@@ -40,31 +40,29 @@ export default function ProjectSettings() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const refreshProject = () => {
-    queryClient.invalidateQueries({ queryKey: ["project", id] });
-    queryClient.invalidateQueries({ queryKey: ["project-members", id] });
-    queryClient.invalidateQueries({ queryKey: ["projects"] });
+    queryClient.invalidateQueries({ queryKey: ['project', id] });
+    queryClient.invalidateQueries({ queryKey: ['project-members', id] });
+    queryClient.invalidateQueries({ queryKey: ['projects'] });
   };
   const { getCurrentUser } = useAuth();
   const user = getCurrentUser();
 
   const [formData, setFormData] = useState<ProjectSettingsForm>({
-    title: "",
-    description: "",
+    title: '',
+    description: '',
     studentIds: [],
-    status: "NOT_STARTED",
+    status: 'NOT_STARTED',
     progress: 0,
-    startDate: "",
-    endDate: "",
+    startDate: '',
+    endDate: '',
     isArchived: false,
   });
 
-  const [errors, setErrors] = useState<
-    Partial<Record<keyof ProjectSettingsForm, string>>
-  >({});
+  const [errors, setErrors] = useState<Partial<Record<keyof ProjectSettingsForm, string>>>({});
 
   // Fetch project data
   const { data: project, isLoading: projectLoading } = useQuery({
-    queryKey: ["project", id],
+    queryKey: ['project', id],
     queryFn: async () => {
       const response = await api.get(`/projects/${id}`);
       return response.data.project;
@@ -74,9 +72,9 @@ export default function ProjectSettings() {
 
   // Fetch users for dropdowns
   const { data: users } = useQuery({
-    queryKey: ["users"],
+    queryKey: ['users'],
     queryFn: async () => {
-      const response = await api.get("/users");
+      const response = await api.get('/users');
       return response.data.users;
     },
   });
@@ -85,19 +83,19 @@ export default function ProjectSettings() {
   useEffect(() => {
     if (project) {
       setFormData({
-        title: project.title || "",
-        description: project.description || "",
+        title: project.title || '',
+        description: project.description || '',
         studentIds: project.students?.map((ps: any) => ps.studentId) || [],
-        status: project.status || "NOT_STARTED",
+        status: project.status || 'NOT_STARTED',
         progress: project.progress || 0,
-        startDate: project.startDate ? project.startDate.split("T")[0] : "",
-        endDate: project.endDate ? project.endDate.split("T")[0] : "",
-        isArchived: project.status === "ARCHIVED",
+        startDate: project.startDate ? project.startDate.split('T')[0] : '',
+        endDate: project.endDate ? project.endDate.split('T')[0] : '',
+        isArchived: project.status === 'ARCHIVED',
       });
     }
   }, [project]);
 
-  const students = users?.filter((u: any) => u.role === "STUDENT") || [];
+  const students = users?.filter((u: any) => u.role === 'STUDENT') || [];
 
   // Update project mutation
   const updateProjectMutation = useMutation({
@@ -107,26 +105,24 @@ export default function ProjectSettings() {
     },
     onSuccess: () => {
       refreshProject();
-      toast.success("Cập nhật cài đặt dự án thành công!");
+      toast.success('Cập nhật cài đặt dự án thành công!');
       navigate(`/projects/${id}`);
     },
     onError: (error: any) => {
-      toast.error(
-        getErrorMessage(error, 'Cập nhật cài đặt dự án thất bại')
-      );
+      toast.error(getErrorMessage(error, 'Cập nhật cài đặt dự án thất bại'));
     },
   });
 
   // Archive project mutation
   const archiveProjectMutation = useMutation({
     mutationFn: async () => {
-      const response = await api.put(`/projects/${id}`, { status: "ARCHIVED" });
+      const response = await api.put(`/projects/${id}`, { status: 'ARCHIVED' });
       return response.data;
     },
     onSuccess: () => {
       refreshProject();
-      toast.success("Lưu trữ dự án thành công!");
-      navigate("/projects");
+      toast.success('Lưu trữ dự án thành công!');
+      navigate('/projects');
     },
     onError: (error: any) => {
       toast.error(getErrorMessage(error, 'Lưu trữ dự án thất bại'));
@@ -137,13 +133,13 @@ export default function ProjectSettings() {
   const restoreProjectMutation = useMutation({
     mutationFn: async () => {
       const response = await api.put(`/projects/${id}`, {
-        status: "IN_PROGRESS",
+        status: 'IN_PROGRESS',
       });
       return response.data;
     },
     onSuccess: () => {
       refreshProject();
-      toast.success("Khôi phục dự án thành công!");
+      toast.success('Khôi phục dự án thành công!');
       navigate(`/projects/${id}`);
     },
     onError: (error: any) => {
@@ -158,8 +154,8 @@ export default function ProjectSettings() {
       return response.data;
     },
     onSuccess: () => {
-      toast.success("Xóa dự án thành công!");
-      navigate("/projects");
+      toast.success('Xóa dự án thành công!');
+      navigate('/projects');
     },
     onError: (error: any) => {
       toast.error(getErrorMessage(error, 'Xóa dự án thất bại'));
@@ -167,19 +163,17 @@ export default function ProjectSettings() {
   });
 
   const handleChange = (
-    e: React.ChangeEvent<
-      HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
-    >
+    e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>,
   ) => {
     const { name, value, type } = e.target;
     setFormData((prev) => ({
       ...prev,
       [name]:
-        type === "checkbox"
+        type === 'checkbox'
           ? (e.target as HTMLInputElement).checked
-          : name === "progress"
-          ? parseInt(value) || 0
-          : value,
+          : name === 'progress'
+            ? parseInt(value) || 0
+            : value,
     }));
 
     // Clear error when user starts typing
@@ -195,23 +189,19 @@ export default function ProjectSettings() {
     const newErrors: Partial<Record<keyof ProjectSettingsForm, string>> = {};
 
     if (!formData.title.trim()) {
-      newErrors.title = "Tiêu đề dự án là bắt buộc";
+      newErrors.title = 'Tiêu đề dự án là bắt buộc';
     }
 
     if (!formData.description.trim()) {
-      newErrors.description = "Mô tả dự án là bắt buộc";
+      newErrors.description = 'Mô tả dự án là bắt buộc';
     }
 
     if (formData.progress < 0 || formData.progress > 100) {
-      newErrors.progress = "Tiến độ phải từ 0 đến 100";
+      newErrors.progress = 'Tiến độ phải từ 0 đến 100';
     }
 
-    if (
-      formData.endDate &&
-      formData.startDate &&
-      formData.endDate < formData.startDate
-    ) {
-      newErrors.endDate = "Ngày kết thúc phải sau ngày bắt đầu";
+    if (formData.endDate && formData.startDate && formData.endDate < formData.startDate) {
+      newErrors.endDate = 'Ngày kết thúc phải sau ngày bắt đầu';
     }
 
     setErrors(newErrors);
@@ -231,7 +221,7 @@ export default function ProjectSettings() {
   const handleArchive = () => {
     if (
       window.confirm(
-        "Bạn có chắc chắn muốn lưu trữ dự án này? Nó sẽ được chuyển vào danh sách dự án đã lưu trữ."
+        'Bạn có chắc chắn muốn lưu trữ dự án này? Nó sẽ được chuyển vào danh sách dự án đã lưu trữ.',
       )
     ) {
       archiveProjectMutation.mutate();
@@ -241,7 +231,7 @@ export default function ProjectSettings() {
   const handleRestore = () => {
     if (
       window.confirm(
-        "Bạn có chắc chắn muốn khôi phục dự án này? Nó sẽ được chuyển lại vào danh sách dự án đang hoạt động."
+        'Bạn có chắc chắn muốn khôi phục dự án này? Nó sẽ được chuyển lại vào danh sách dự án đang hoạt động.',
       )
     ) {
       restoreProjectMutation.mutate();
@@ -249,11 +239,7 @@ export default function ProjectSettings() {
   };
 
   const handleDelete = () => {
-    if (
-      window.confirm(
-        "Bạn có chắc chắn muốn xóa dự án này? Hành động này không thể hoàn tác."
-      )
-    ) {
+    if (window.confirm('Bạn có chắc chắn muốn xóa dự án này? Hành động này không thể hoàn tác.')) {
       deleteProjectMutation.mutate();
     }
   };
@@ -267,23 +253,16 @@ export default function ProjectSettings() {
   }
 
   // Check permissions - only ADMIN and LECTURER can access settings
-  if (user.role === "STUDENT") {
+  if (user.role === 'STUDENT') {
     return (
       <div className="w-full">
         <div className="text-center py-12">
           <div className="w-16 h-16 bg-error-100 rounded-full flex items-center justify-center mx-auto mb-4">
             <Shield className="w-8 h-8 text-error-600" />
           </div>
-          <h3 className="text-lg font-medium text-gray-900 mb-2">
-            Truy cập bị từ chối
-          </h3>
-          <p className="text-gray-600 mb-6">
-            Sinh viên không thể truy cập cài đặt dự án.
-          </p>
-          <button
-            onClick={() => navigate(`/projects/${id}`)}
-            className="btn-primary"
-          >
+          <h3 className="text-lg font-medium text-gray-900 mb-2">Truy cập bị từ chối</h3>
+          <p className="text-gray-600 mb-6">Sinh viên không thể truy cập cài đặt dự án.</p>
+          <button onClick={() => navigate(`/projects/${id}`)} className="btn-primary">
             Quay lại Dự án
           </button>
         </div>
@@ -306,13 +285,11 @@ export default function ProjectSettings() {
     return (
       <div className="w-full">
         <div className="text-center py-12">
-          <h3 className="text-lg font-medium text-gray-900 mb-2">
-            Không tìm thấy dự án
-          </h3>
+          <h3 className="text-lg font-medium text-gray-900 mb-2">Không tìm thấy dự án</h3>
           <p className="text-gray-600 mb-6">
             Dự án bạn đang tìm không tồn tại hoặc bạn không có quyền truy cập.
           </p>
-          <button onClick={() => navigate("/projects")} className="btn-primary">
+          <button onClick={() => navigate('/projects')} className="btn-primary">
             Quay lại Dự án
           </button>
         </div>
@@ -326,17 +303,12 @@ export default function ProjectSettings() {
       <div className="page-header">
         <div className="flex items-center justify-between">
           <div className="flex items-center space-x-4">
-            <button
-              onClick={() => navigate(`/projects/${id}`)}
-              className="btn-ghost p-2"
-            >
+            <button onClick={() => navigate(`/projects/${id}`)} className="btn-ghost p-2">
               <ArrowLeft className="w-5 h-5" />
             </button>
             <div>
               <h1 className="page-title">Cài đặt dự án</h1>
-              <p className="page-subtitle">
-                Quản lý cấu hình và cài đặt nâng cao của dự án.
-              </p>
+              <p className="page-subtitle">Quản lý cấu hình và cài đặt nâng cao của dự án.</p>
             </div>
           </div>
         </div>
@@ -347,18 +319,13 @@ export default function ProjectSettings() {
         <div className="lg:col-span-2">
           <div className="card">
             <div className="card-header">
-              <h2 className="text-xl font-semibold text-gray-900">
-                Cài đặt chung
-              </h2>
+              <h2 className="text-xl font-semibold text-gray-900">Cài đặt chung</h2>
             </div>
             <div className="card-body">
               <form onSubmit={handleSubmit} className="space-y-6">
                 {/* Project Title */}
                 <div>
-                  <label
-                    htmlFor="title"
-                    className="block text-sm font-medium text-gray-700 mb-2"
-                  >
+                  <label htmlFor="title" className="block text-sm font-medium text-gray-700 mb-2">
                     Tiêu đề dự án *
                   </label>
                   <div className="relative">
@@ -368,9 +335,7 @@ export default function ProjectSettings() {
                       name="title"
                       type="text"
                       required
-                      className={`input pl-10 ${
-                        errors.title ? "input-error" : ""
-                      }`}
+                      className={`input pl-10 ${errors.title ? 'input-error' : ''}`}
                       placeholder="Nhập tiêu đề dự án"
                       value={formData.title}
                       onChange={handleChange}
@@ -397,9 +362,7 @@ export default function ProjectSettings() {
                     name="description"
                     rows={4}
                     required
-                    className={`input ${
-                      errors.description ? "input-error" : ""
-                    }`}
+                    className={`input ${errors.description ? 'input-error' : ''}`}
                     placeholder="Mô tả mục tiêu, phương pháp và kết quả mong đợi của dự án"
                     value={formData.description}
                     onChange={handleChange}
@@ -417,22 +380,16 @@ export default function ProjectSettings() {
                   label="Sinh viên dự án"
                   options={students}
                   selectedIds={formData.studentIds}
-                  onChange={(studentIds) =>
-                    setFormData((prev) => ({ ...prev, studentIds }))
-                  }
+                  onChange={(studentIds) => setFormData((prev) => ({ ...prev, studentIds }))}
                   error={errors.studentIds}
                   placeholder="Thêm sinh viên vào dự án..."
                 />
 
                 <div className="mt-4">
-                  <h4 className="text-sm font-medium text-gray-700 mb-2">
-                    Nhóm hiện tại
-                  </h4>
+                  <h4 className="text-sm font-medium text-gray-700 mb-2">Nhóm hiện tại</h4>
                   <div className="space-y-2">
                     {formData.studentIds.map((studentId) => {
-                      const student = students.find(
-                        (s: any) => s.id === studentId
-                      );
+                      const student = students.find((s: any) => s.id === studentId);
                       return (
                         <div
                           key={studentId}
@@ -447,9 +404,7 @@ export default function ProjectSettings() {
                             onClick={() => {
                               setFormData((prev) => ({
                                 ...prev,
-                                studentIds: prev.studentIds.filter(
-                                  (id) => id !== studentId
-                                ),
+                                studentIds: prev.studentIds.filter((id) => id !== studentId),
                               }));
                             }}
                             className="text-error-600 hover:text-error-800"
@@ -478,16 +433,14 @@ export default function ProjectSettings() {
                     <SelectDropdown
                       label="Trạng thái"
                       options={[
-                        { id: "NOT_STARTED", fullName: "Chưa bắt đầu" },
-                        { id: "IN_PROGRESS", fullName: "Đang thực hiện" },
-                        { id: "UNDER_REVIEW", fullName: "Đang xem xét" },
-                        { id: "COMPLETED", fullName: "Hoàn thành" },
-                        { id: "CANCELLED", fullName: "Đã hủy" },
+                        { id: 'NOT_STARTED', fullName: 'Chưa bắt đầu' },
+                        { id: 'IN_PROGRESS', fullName: 'Đang thực hiện' },
+                        { id: 'UNDER_REVIEW', fullName: 'Đang xem xét' },
+                        { id: 'COMPLETED', fullName: 'Hoàn thành' },
+                        { id: 'CANCELLED', fullName: 'Đã hủy' },
                       ]}
                       value={formData.status}
-                      onChange={(status) =>
-                        setFormData((prev) => ({ ...prev, status }))
-                      }
+                      onChange={(status) => setFormData((prev) => ({ ...prev, status }))}
                       placeholder="Chọn trạng thái..."
                     />
                   </div>
@@ -505,9 +458,7 @@ export default function ProjectSettings() {
                       type="number"
                       min="0"
                       max="100"
-                      className={`input ${
-                        errors.progress ? "input-error" : ""
-                      }`}
+                      className={`input ${errors.progress ? 'input-error' : ''}`}
                       value={formData.progress}
                       onChange={handleChange}
                     />
@@ -555,11 +506,11 @@ export default function ProjectSettings() {
                       onChange={(value) =>
                         setFormData((prev) => ({
                           ...prev,
-                          endDate: value || "",
+                          endDate: value || '',
                         }))
                       }
                       placeholder="Chọn ngày kết thúc (tùy chọn)"
-                      className={errors.endDate ? "border-red-500" : ""}
+                      className={errors.endDate ? 'border-red-500' : ''}
                     />
                     {errors.endDate && (
                       <p className="mt-1 text-sm text-error-600 flex items-center">
@@ -582,9 +533,7 @@ export default function ProjectSettings() {
                     ) : (
                       <Save className="w-4 h-4 mr-2" />
                     )}
-                    {updateProjectMutation.isPending
-                      ? "Đang lưu..."
-                      : "Lưu cài đặt"}
+                    {updateProjectMutation.isPending ? 'Đang lưu...' : 'Lưu cài đặt'}
                   </button>
                 </div>
               </form>
@@ -597,40 +546,28 @@ export default function ProjectSettings() {
           {/* Project Info */}
           <div className="card">
             <div className="card-header">
-              <h3 className="text-lg font-semibold text-gray-900">
-                Thông tin dự án
-              </h3>
+              <h3 className="text-lg font-semibold text-gray-900">Thông tin dự án</h3>
             </div>
             <div className="card-body">
               <div className="space-y-4">
                 <div className="flex items-center">
                   <User className="w-5 h-5 text-gray-400 mr-3" />
                   <div>
-                    <p className="text-sm font-medium text-gray-900">
-                      Sinh viên
-                    </p>
-                    <p className="text-sm text-gray-600">
-                      {project.student?.fullName}
-                    </p>
+                    <p className="text-sm font-medium text-gray-900">Sinh viên</p>
+                    <p className="text-sm text-gray-600">{project.student?.fullName}</p>
                   </div>
                 </div>
                 <div className="flex items-center">
                   <User className="w-5 h-5 text-gray-400 mr-3" />
                   <div>
-                    <p className="text-sm font-medium text-gray-900">
-                      Giảng viên
-                    </p>
-                    <p className="text-sm text-gray-600">
-                      {project.lecturer?.fullName}
-                    </p>
+                    <p className="text-sm font-medium text-gray-900">Giảng viên</p>
+                    <p className="text-sm text-gray-600">{project.lecturer?.fullName}</p>
                   </div>
                 </div>
                 <div className="flex items-center">
                   <Clock className="w-5 h-5 text-gray-400 mr-3" />
                   <div>
-                    <p className="text-sm font-medium text-gray-900">
-                      Ngày tạo
-                    </p>
+                    <p className="text-sm font-medium text-gray-900">Ngày tạo</p>
                     <p className="text-sm text-gray-600">
                       {new Date(project.createdAt).toLocaleDateString()}
                     </p>
@@ -643,20 +580,16 @@ export default function ProjectSettings() {
           {/* Danger Zone */}
           <div className="card">
             <div className="card-header">
-              <h3 className="text-lg font-semibold text-red-600">
-                Vùng nguy hiểm
-              </h3>
+              <h3 className="text-lg font-semibold text-red-600">Vùng nguy hiểm</h3>
             </div>
             <div className="card-body">
               <div className="space-y-4">
                 <div>
-                  <h4 className="text-sm font-medium text-gray-900 mb-2">
-                    Lưu trữ dự án
-                  </h4>
+                  <h4 className="text-sm font-medium text-gray-900 mb-2">Lưu trữ dự án</h4>
                   <p className="text-sm text-gray-600 mb-3">
                     Lưu trữ dự án này để ẩn khỏi danh sách dự án đang hoạt động.
                   </p>
-                  {project.status === "ARCHIVED" ? (
+                  {project.status === 'ARCHIVED' ? (
                     <button
                       onClick={handleRestore}
                       disabled={restoreProjectMutation.isPending}
@@ -667,9 +600,7 @@ export default function ProjectSettings() {
                       ) : (
                         <Archive className="w-4 h-4 mr-2" />
                       )}
-                      {restoreProjectMutation.isPending
-                        ? "Đang khôi phục..."
-                        : "Khôi phục dự án"}
+                      {restoreProjectMutation.isPending ? 'Đang khôi phục...' : 'Khôi phục dự án'}
                     </button>
                   ) : (
                     <button
@@ -682,20 +613,16 @@ export default function ProjectSettings() {
                       ) : (
                         <Archive className="w-4 h-4 mr-2" />
                       )}
-                      {archiveProjectMutation.isPending
-                        ? "Đang lưu trữ..."
-                        : "Lưu trữ dự án"}
+                      {archiveProjectMutation.isPending ? 'Đang lưu trữ...' : 'Lưu trữ dự án'}
                     </button>
                   )}
                 </div>
 
                 <div className="border-t border-gray-200 pt-4">
-                  <h4 className="text-sm font-medium text-gray-900 mb-2">
-                    Xóa dự án
-                  </h4>
+                  <h4 className="text-sm font-medium text-gray-900 mb-2">Xóa dự án</h4>
                   <p className="text-sm text-gray-600 mb-3">
-                    Xóa vĩnh viễn dự án này và tất cả dữ liệu của nó. Hành động
-                    này không thể hoàn tác.
+                    Xóa vĩnh viễn dự án này và tất cả dữ liệu của nó. Hành động này không thể hoàn
+                    tác.
                   </p>
                   <button
                     onClick={handleDelete}
@@ -707,9 +634,7 @@ export default function ProjectSettings() {
                     ) : (
                       <Trash2 className="w-4 h-4 mr-2" />
                     )}
-                    {deleteProjectMutation.isPending
-                      ? "Đang xóa..."
-                      : "Xóa dự án"}
+                    {deleteProjectMutation.isPending ? 'Đang xóa...' : 'Xóa dự án'}
                   </button>
                 </div>
               </div>

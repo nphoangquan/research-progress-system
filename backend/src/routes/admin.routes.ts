@@ -211,7 +211,11 @@ router.get('/settings/maintenance', getMaintenanceSettings);
  * @access  Private (Admin only)
  * @body    { enabled?, message?, allowedIPs?, scheduledStart?, scheduledEnd? }
  */
-router.put('/settings/maintenance', validate(systemSettingsSchemas.maintenance), updateMaintenanceSettings);
+router.put(
+  '/settings/maintenance',
+  validate(systemSettingsSchemas.maintenance),
+  updateMaintenanceSettings,
+);
 
 /**
  * @route   GET /api/admin/settings/health
@@ -291,4 +295,3 @@ router.post('/sync-embeddings', syncEmbeddings);
 router.get('/sync-embeddings/status', getEmbeddingSyncStatus);
 
 export default router;
-

@@ -205,15 +205,7 @@ export const getAuditLogs = async (req: Request, res: Response) => {
  */
 export const getLoginAttemptLogs = async (req: Request, res: Response) => {
   try {
-    const {
-      page = '1',
-      limit = '50',
-      email,
-      success,
-      ipAddress,
-      startDate,
-      endDate,
-    } = req.query;
+    const { page = '1', limit = '50', email, success, ipAddress, startDate, endDate } = req.query;
 
     const pageNum = Math.max(1, parseInt(page as string, 10) || 1);
     const limitNum = Math.min(Math.max(1, parseInt(limit as string, 10) || 50), 200); // Max 200 per page
@@ -390,7 +382,7 @@ export const getSystemLogs = async (req: Request, res: Response) => {
     const lines = logContent.split('\n').filter((line) => line.trim());
 
     // Parse and filter logs
-    let parsedLogs: any[] = [];
+    const parsedLogs: any[] = [];
     for (let i = lines.length - 1; i >= 0 && parsedLogs.length < limitNum; i--) {
       try {
         const logLine = lines[i];
@@ -549,7 +541,8 @@ export const exportLogs = async (req: Request, res: Response) => {
       case 'sessions': {
         const where: any = {};
         if (filters.userId) where.userId = filters.userId as string;
-        if (filters.ipAddress) where.ipAddress = { contains: filters.ipAddress as string, mode: 'insensitive' };
+        if (filters.ipAddress)
+          where.ipAddress = { contains: filters.ipAddress as string, mode: 'insensitive' };
         if (filters.activeOnly === 'true') {
           const now = new Date();
           where.expiresAt = { gt: now };
@@ -587,7 +580,9 @@ export const exportLogs = async (req: Request, res: Response) => {
 
       case 'system': {
         // System logs export is not supported (file-based)
-        return res.status(400).json({ error: 'Không thể xuất nhật ký hệ thống. Vui lòng truy cập trực tiếp file log.' });
+        return res.status(400).json({
+          error: 'Không thể xuất nhật ký hệ thống. Vui lòng truy cập trực tiếp file log.',
+        });
       }
 
       default:
@@ -602,4 +597,3 @@ export const exportLogs = async (req: Request, res: Response) => {
     res.status(500).json({ error: 'Không thể xuất nhật ký' });
   }
 };
-

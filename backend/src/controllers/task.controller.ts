@@ -13,18 +13,18 @@ const prisma = new PrismaClient();
 const recalculateProjectProgress = async (projectId: string) => {
   const [completedTasks, totalTasks] = await Promise.all([
     prisma.task.count({ where: { projectId, status: 'COMPLETED' } }),
-    prisma.task.count({ where: { projectId } })
+    prisma.task.count({ where: { projectId } }),
   ]);
 
   await prisma.project.update({
     where: { id: projectId },
-    data: { progress: totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0 }
+    data: { progress: totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0 },
   });
 
   // The project starts with its first task
   await prisma.project.updateMany({
     where: { id: projectId, status: 'NOT_STARTED', tasks: { some: { status: { not: 'TODO' } } } },
-    data: { status: 'IN_PROGRESS' }
+    data: { status: 'IN_PROGRESS' },
   });
 };
 
@@ -39,21 +39,21 @@ export const createTask = async (req: Request, res: Response) => {
 
     // Input length validation
     if (title && title.length > 200) {
-      return res.status(400).json({ 
-        error: 'Task title must be 200 characters or less' 
+      return res.status(400).json({
+        error: 'Task title must be 200 characters or less',
       });
     }
 
     if (description && description.length > 2000) {
-      return res.status(400).json({ 
-        error: 'Task description must be 2000 characters or less' 
+      return res.status(400).json({
+        error: 'Task description must be 2000 characters or less',
       });
     }
 
     // Validation
     if (!projectId || !title) {
-      return res.status(400).json({ 
-        error: 'Project ID and title are required' 
+      return res.status(400).json({
+        error: 'Project ID and title are required',
       });
     }
 
@@ -62,7 +62,7 @@ export const createTask = async (req: Request, res: Response) => {
     if (!assigneeId || assigneeId.trim() === '') {
       const projectForLecturer = await prisma.project.findUnique({
         where: { id: projectId },
-        select: { lecturerId: true }
+        select: { lecturerId: true },
       });
       if (!projectForLecturer) {
         return res.status(404).json({ error: 'Project not found' });
@@ -73,22 +73,22 @@ export const createTask = async (req: Request, res: Response) => {
     // Check if project exists and user has access
     const project = await prisma.project.findUnique({
       where: { id: projectId },
-      select: { 
-        id: true, 
+      select: {
+        id: true,
         status: true,
         lecturerId: true,
         title: true,
         students: {
           select: {
-            studentId: true
-          }
-        }
-      }
+            studentId: true,
+          },
+        },
+      },
     });
 
     if (!project) {
-      return res.status(404).json({ 
-        error: 'Project not found' 
+      return res.status(404).json({
+        error: 'Project not found',
       });
     }
 
@@ -96,18 +96,18 @@ export const createTask = async (req: Request, res: Response) => {
     if (currentUserRole !== 'ADMIN') {
       if (currentUserRole === 'STUDENT') {
         const isStudentInProject = project.students.some(
-          (ps: any) => ps.studentId === currentUserId
+          (ps: any) => ps.studentId === currentUserId,
         );
         if (!isStudentInProject) {
-          return res.status(403).json({ 
-            error: 'Access denied to this project' 
+          return res.status(403).json({
+            error: 'Access denied to this project',
           });
         }
       }
 
       if (currentUserRole === 'LECTURER' && project.lecturerId !== currentUserId) {
-        return res.status(403).json({ 
-          error: 'Access denied to this project' 
+        return res.status(403).json({
+          error: 'Access denied to this project',
         });
       }
     }
@@ -119,22 +119,20 @@ export const createTask = async (req: Request, res: Response) => {
     // Verify assignee exists and is part of the project
     const assignee = await prisma.user.findUnique({
       where: { id: finalAssigneeId },
-      select: { id: true, fullName: true, role: true }
+      select: { id: true, fullName: true, role: true },
     });
 
     if (!assignee) {
-      return res.status(400).json({ 
-        error: 'Invalid assignee ID' 
+      return res.status(400).json({
+        error: 'Invalid assignee ID',
       });
     }
 
     // Check if assignee is part of the project
-    const isStudentInProject = project.students.some(
-      (ps: any) => ps.studentId === finalAssigneeId
-    );
+    const isStudentInProject = project.students.some((ps: any) => ps.studentId === finalAssigneeId);
     if (!isStudentInProject && finalAssigneeId !== project.lecturerId) {
-      return res.status(400).json({ 
-        error: 'Assignee must be part of the project' 
+      return res.status(400).json({
+        error: 'Assignee must be part of the project',
       });
     }
 
@@ -147,23 +145,23 @@ export const createTask = async (req: Request, res: Response) => {
         assigneeId: finalAssigneeId,
         priority,
         dueDate: dueDate ? new Date(dueDate) : null,
-        status: 'TODO'
+        status: 'TODO',
       },
       include: {
         project: {
           select: {
             id: true,
-            title: true
-          }
+            title: true,
+          },
         },
         assignee: {
           select: {
             id: true,
             fullName: true,
-            email: true
-          }
-        }
-      }
+            email: true,
+          },
+        },
+      },
     });
 
     await recalculateProjectProgress(projectId);
@@ -197,8 +195,8 @@ export const createTask = async (req: Request, res: Response) => {
       metadata: {
         taskTitle: title,
         assigneeId: assigneeId,
-        priority: priority
-      }
+        priority: priority,
+      },
     });
 
     // Generate and update embedding asynchronously
@@ -207,7 +205,7 @@ export const createTask = async (req: Request, res: Response) => {
         try {
           const text = embeddingService.combineTextFields(task.title, task.description);
           const embedding = await embeddingService.generateEmbedding(text);
-          
+
           if (embedding) {
             await prisma.$executeRaw`
               UPDATE tasks 
@@ -224,13 +222,12 @@ export const createTask = async (req: Request, res: Response) => {
 
     res.status(201).json({
       message: 'Task created successfully',
-      task
+      task,
     });
-
   } catch (error) {
     console.error('Create task error:', error);
-    res.status(500).json({ 
-      error: 'Failed to create task' 
+    res.status(500).json({
+      error: 'Failed to create task',
     });
   }
 };
@@ -250,7 +247,7 @@ export const getTasks = async (req: Request, res: Response) => {
       labelIds,
       gradeStatus,
       page = '1',
-      limit = '20'
+      limit = '20',
     } = req.query;
     const currentUserId = req.user!.userId;
     const currentUserRole = req.user!.role;
@@ -262,7 +259,7 @@ export const getTasks = async (req: Request, res: Response) => {
 
     // Build filter conditions
     const buildFilters = (baseWhere: any) => {
-      let filters = { ...baseWhere };
+      const filters = { ...baseWhere };
 
       if (status) {
         filters.status = status;
@@ -284,15 +281,14 @@ export const getTasks = async (req: Request, res: Response) => {
 
       // Due date filter
       if (dueDate) {
-        
         if (typeof dueDate === 'string' && dueDate.startsWith('custom:')) {
           const dateRangeStr = dueDate.replace('custom:', '');
           const [startDateStr, endDateStr] = dateRangeStr.split('|');
-          
+
           if (startDateStr && startDateStr !== 'null') {
             const startDate = new Date(startDateStr);
             startDate.setHours(0, 0, 0, 0);
-            
+
             if (endDateStr && endDateStr !== 'null') {
               const endDate = new Date(endDateStr);
               endDate.setHours(23, 59, 59, 999);
@@ -327,11 +323,12 @@ export const getTasks = async (req: Request, res: Response) => {
             case 'this_week':
               filters.dueDate = { gte: today, lt: nextWeek };
               break;
-            case 'next_week':
+            case 'next_week': {
               const weekAfter = new Date(nextWeek);
               weekAfter.setDate(weekAfter.getDate() + 7);
               filters.dueDate = { gte: nextWeek, lt: weekAfter };
               break;
+            }
             case 'this_month':
               filters.dueDate = { gte: today, lt: nextMonth };
               break;
@@ -346,7 +343,7 @@ export const getTasks = async (req: Request, res: Response) => {
       if (search) {
         filters.OR = [
           { title: { contains: search as string, mode: 'insensitive' } },
-          { description: { contains: search as string, mode: 'insensitive' } }
+          { description: { contains: search as string, mode: 'insensitive' } },
         ];
       }
 
@@ -369,17 +366,17 @@ export const getTasks = async (req: Request, res: Response) => {
           project: {
             students: {
               some: {
-                studentId: currentUserId
-              }
-            }
-          }
+                studentId: currentUserId,
+              },
+            },
+          },
         };
       } else if (currentUserRole === 'LECTURER') {
         // Lecturers can see tasks from their projects
         whereClause = {
           project: {
-            lecturerId: currentUserId
-          }
+            lecturerId: currentUserId,
+          },
         };
       }
       // ADMIN can see all tasks (no additional where clause)
@@ -393,9 +390,9 @@ export const getTasks = async (req: Request, res: Response) => {
         whereClause.labels = {
           some: {
             labelId: {
-              in: labelIdArray
-            }
-          }
+              in: labelIdArray,
+            },
+          },
         };
       }
 
@@ -406,15 +403,15 @@ export const getTasks = async (req: Request, res: Response) => {
             project: {
               select: {
                 id: true,
-                title: true
-              }
+                title: true,
+              },
             },
             assignee: {
               select: {
                 id: true,
                 fullName: true,
-                email: true
-              }
+                email: true,
+              },
             },
             grade: {
               include: {
@@ -422,10 +419,10 @@ export const getTasks = async (req: Request, res: Response) => {
                   select: {
                     id: true,
                     fullName: true,
-                    email: true
-                  }
-                }
-              }
+                    email: true,
+                  },
+                },
+              },
             },
             labels: {
               include: {
@@ -434,40 +431,36 @@ export const getTasks = async (req: Request, res: Response) => {
                     creator: {
                       select: {
                         id: true,
-                        fullName: true
-                      }
+                        fullName: true,
+                      },
                     },
                     project: {
                       select: {
                         id: true,
-                        title: true
-                      }
-                    }
-                  }
-                }
-              }
-            }
+                        title: true,
+                      },
+                    },
+                  },
+                },
+              },
+            },
           },
-          orderBy: [
-            { status: 'asc' },
-            { priority: 'desc' },
-            { createdAt: 'desc' }
-          ],
+          orderBy: [{ status: 'asc' }, { priority: 'desc' }, { createdAt: 'desc' }],
           skip,
-          take: limitNum
+          take: limitNum,
         }),
         prisma.task.count({
-          where: whereClause
-        })
+          where: whereClause,
+        }),
       ]);
 
       const totalPages = Math.ceil(totalCount / limitNum);
 
       return res.json({
         message: 'Tasks retrieved successfully',
-        tasks: tasks.map(task => ({
+        tasks: tasks.map((task) => ({
           ...task,
-          labels: task.labels.map(tl => tl.label)
+          labels: task.labels.map((tl) => tl.label),
         })),
         pagination: {
           currentPage: pageNum,
@@ -475,29 +468,29 @@ export const getTasks = async (req: Request, res: Response) => {
           totalCount,
           limit: limitNum,
           hasNext: pageNum < totalPages,
-          hasPrev: pageNum > 1
-        }
+          hasPrev: pageNum > 1,
+        },
       });
     }
 
     // Check if project exists and user has access
     const project = await prisma.project.findUnique({
       where: { id: projectId as string },
-      select: { 
-        id: true, 
+      select: {
+        id: true,
         lecturerId: true,
         title: true,
         students: {
           select: {
-            studentId: true
-          }
-        }
-      }
+            studentId: true,
+          },
+        },
+      },
     });
 
     if (!project) {
-      return res.status(404).json({ 
-        error: 'Project not found' 
+      return res.status(404).json({
+        error: 'Project not found',
       });
     }
 
@@ -505,18 +498,18 @@ export const getTasks = async (req: Request, res: Response) => {
     if (currentUserRole !== 'ADMIN') {
       if (currentUserRole === 'STUDENT') {
         const isStudentInProject = project.students.some(
-          (ps: any) => ps.studentId === currentUserId
+          (ps: any) => ps.studentId === currentUserId,
         );
         if (!isStudentInProject) {
-          return res.status(403).json({ 
-            error: 'Access denied to this project' 
+          return res.status(403).json({
+            error: 'Access denied to this project',
           });
         }
       }
 
       if (currentUserRole === 'LECTURER' && project.lecturerId !== currentUserId) {
-        return res.status(403).json({ 
-          error: 'Access denied to this project' 
+        return res.status(403).json({
+          error: 'Access denied to this project',
         });
       }
     }
@@ -530,9 +523,9 @@ export const getTasks = async (req: Request, res: Response) => {
       whereClause.labels = {
         some: {
           labelId: {
-            in: labelIdArray
-          }
-        }
+            in: labelIdArray,
+          },
+        },
       };
     }
 
@@ -544,8 +537,8 @@ export const getTasks = async (req: Request, res: Response) => {
             select: {
               id: true,
               fullName: true,
-              email: true
-            }
+              email: true,
+            },
           },
           grade: {
             include: {
@@ -553,10 +546,10 @@ export const getTasks = async (req: Request, res: Response) => {
                 select: {
                   id: true,
                   fullName: true,
-                  email: true
-                }
-              }
-            }
+                  email: true,
+                },
+              },
+            },
           },
           labels: {
             include: {
@@ -565,40 +558,36 @@ export const getTasks = async (req: Request, res: Response) => {
                   creator: {
                     select: {
                       id: true,
-                      fullName: true
-                    }
+                      fullName: true,
+                    },
                   },
                   project: {
                     select: {
                       id: true,
-                      title: true
-                    }
-                  }
-                }
-              }
-            }
-          }
+                      title: true,
+                    },
+                  },
+                },
+              },
+            },
+          },
         },
-        orderBy: [
-          { status: 'asc' },
-          { priority: 'desc' },
-          { createdAt: 'desc' }
-        ],
+        orderBy: [{ status: 'asc' }, { priority: 'desc' }, { createdAt: 'desc' }],
         skip,
-        take: limitNum
+        take: limitNum,
       }),
       prisma.task.count({
-        where: whereClause
-      })
+        where: whereClause,
+      }),
     ]);
 
     const totalPages = Math.ceil(totalCount / limitNum);
 
     res.json({
       message: 'Tasks retrieved successfully',
-      tasks: tasks.map(task => ({
+      tasks: tasks.map((task) => ({
         ...task,
-        labels: task.labels.map(tl => tl.label)
+        labels: task.labels.map((tl) => tl.label),
       })),
       pagination: {
         currentPage: pageNum,
@@ -606,14 +595,13 @@ export const getTasks = async (req: Request, res: Response) => {
         totalCount,
         limit: limitNum,
         hasNext: pageNum < totalPages,
-        hasPrev: pageNum > 1
-      }
+        hasPrev: pageNum > 1,
+      },
     });
-
   } catch (error) {
     console.error('Get tasks error:', error);
-    res.status(500).json({ 
-      error: 'Failed to retrieve tasks' 
+    res.status(500).json({
+      error: 'Failed to retrieve tasks',
     });
   }
 };
@@ -638,24 +626,24 @@ export const getTaskById = async (req: Request, res: Response) => {
             lecturerId: true,
             students: {
               select: {
-                studentId: true
-              }
-            }
-          }
+                studentId: true,
+              },
+            },
+          },
         },
         assignee: {
           select: {
             id: true,
             fullName: true,
-            email: true
-          }
+            email: true,
+          },
         },
         submittedByUser: {
           select: {
             id: true,
             fullName: true,
-            email: true
-          }
+            email: true,
+          },
         },
         grade: {
           include: {
@@ -663,10 +651,10 @@ export const getTaskById = async (req: Request, res: Response) => {
               select: {
                 id: true,
                 fullName: true,
-                email: true
-              }
-            }
-          }
+                email: true,
+              },
+            },
+          },
         },
         submissions: {
           orderBy: { submittedAt: 'desc' },
@@ -675,9 +663,9 @@ export const getTaskById = async (req: Request, res: Response) => {
             reviewer: { select: { id: true, fullName: true } },
             attachments: {
               select: { id: true, fileName: true, fileUrl: true, fileSize: true },
-              orderBy: { fileName: 'asc' }
-            }
-          }
+              orderBy: { fileName: 'asc' },
+            },
+          },
         },
         labels: {
           include: {
@@ -686,25 +674,25 @@ export const getTaskById = async (req: Request, res: Response) => {
                 creator: {
                   select: {
                     id: true,
-                    fullName: true
-                  }
+                    fullName: true,
+                  },
                 },
                 project: {
                   select: {
                     id: true,
-                    title: true
-                  }
-                }
-              }
-            }
-          }
-        }
-      }
+                    title: true,
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
     });
 
     if (!task) {
-      return res.status(404).json({ 
-        error: 'Task not found' 
+      return res.status(404).json({
+        error: 'Task not found',
       });
     }
 
@@ -712,18 +700,18 @@ export const getTaskById = async (req: Request, res: Response) => {
     if (currentUserRole !== 'ADMIN') {
       if (currentUserRole === 'STUDENT') {
         const isStudentInProject = task.project.students.some(
-          (ps: any) => ps.studentId === currentUserId
+          (ps: any) => ps.studentId === currentUserId,
         );
         if (!isStudentInProject) {
-          return res.status(403).json({ 
-            error: 'Access denied to this task' 
+          return res.status(403).json({
+            error: 'Access denied to this task',
           });
         }
       }
 
       if (currentUserRole === 'LECTURER' && task.project.lecturerId !== currentUserId) {
-        return res.status(403).json({ 
-          error: 'Access denied to this task' 
+        return res.status(403).json({
+          error: 'Access denied to this task',
         });
       }
     }
@@ -732,14 +720,13 @@ export const getTaskById = async (req: Request, res: Response) => {
       message: 'Task retrieved successfully',
       task: {
         ...task,
-        labels: task.labels.map(tl => tl.label)
-      }
+        labels: task.labels.map((tl) => tl.label),
+      },
     });
-
   } catch (error) {
     console.error('Get task by ID error:', error);
-    res.status(500).json({ 
-      error: 'Failed to retrieve task' 
+    res.status(500).json({
+      error: 'Failed to retrieve task',
     });
   }
 };
@@ -757,14 +744,14 @@ export const updateTask = async (req: Request, res: Response) => {
 
     // Input length validation
     if (title && title.length > 200) {
-      return res.status(400).json({ 
-        error: 'Task title must be 200 characters or less' 
+      return res.status(400).json({
+        error: 'Task title must be 200 characters or less',
       });
     }
 
     if (description !== undefined && description && description.length > 2000) {
-      return res.status(400).json({ 
-        error: 'Task description must be 2000 characters or less' 
+      return res.status(400).json({
+        error: 'Task description must be 2000 characters or less',
       });
     }
 
@@ -780,17 +767,17 @@ export const updateTask = async (req: Request, res: Response) => {
             lecturerId: true,
             students: {
               select: {
-                studentId: true
-              }
-            }
-          }
-        }
-      }
+                studentId: true,
+              },
+            },
+          },
+        },
+      },
     });
 
     if (!existingTask) {
-      return res.status(404).json({ 
-        error: 'Task not found' 
+      return res.status(404).json({
+        error: 'Task not found',
       });
     }
 
@@ -798,35 +785,38 @@ export const updateTask = async (req: Request, res: Response) => {
     if (currentUserRole !== 'ADMIN') {
       if (currentUserRole === 'STUDENT') {
         const isStudentInProject = existingTask.project.students.some(
-          (ps: any) => ps.studentId === currentUserId
+          (ps: any) => ps.studentId === currentUserId,
         );
         if (!isStudentInProject) {
-          return res.status(403).json({ 
-            error: 'Access denied to this task' 
+          return res.status(403).json({
+            error: 'Access denied to this task',
           });
         }
         if (Object.keys(req.body).some((field) => field !== 'status')) {
-          return res.status(403).json({ 
-            error: 'Students can only change task status' 
+          return res.status(403).json({
+            error: 'Students can only change task status',
           });
         }
         if (status !== existingTask.status) {
-          if ([status, existingTask.status].includes('COMPLETED') || existingTask.status === 'REVIEW') {
-            return res.status(403).json({ 
-              error: 'Chỉ giảng viên mới được duyệt, trả lại hoặc mở lại nhiệm vụ' 
+          if (
+            [status, existingTask.status].includes('COMPLETED') ||
+            existingTask.status === 'REVIEW'
+          ) {
+            return res.status(403).json({
+              error: 'Chỉ giảng viên mới được duyệt, trả lại hoặc mở lại nhiệm vụ',
             });
           }
           if (status === 'REVIEW') {
-            return res.status(403).json({ 
-              error: 'Hãy nộp bài để chuyển nhiệm vụ sang chờ duyệt' 
+            return res.status(403).json({
+              error: 'Hãy nộp bài để chuyển nhiệm vụ sang chờ duyệt',
             });
           }
         }
       }
 
       if (currentUserRole === 'LECTURER' && existingTask.project.lecturerId !== currentUserId) {
-        return res.status(403).json({ 
-          error: 'Access denied to this task' 
+        return res.status(403).json({
+          error: 'Access denied to this task',
         });
       }
     }
@@ -839,22 +829,22 @@ export const updateTask = async (req: Request, res: Response) => {
     if (assigneeId) {
       const assignee = await prisma.user.findUnique({
         where: { id: assigneeId },
-        select: { id: true, fullName: true, role: true }
+        select: { id: true, fullName: true, role: true },
       });
 
       if (!assignee) {
-        return res.status(400).json({ 
-          error: 'Invalid assignee ID' 
+        return res.status(400).json({
+          error: 'Invalid assignee ID',
         });
       }
 
       // Check if assignee is part of the project
       const isStudentInProject = existingTask.project.students.some(
-        (ps: any) => ps.studentId === assigneeId
+        (ps: any) => ps.studentId === assigneeId,
       );
       if (!isStudentInProject && assigneeId !== existingTask.project.lecturerId) {
-        return res.status(400).json({ 
-          error: 'Assignee must be part of the project' 
+        return res.status(400).json({
+          error: 'Assignee must be part of the project',
         });
       }
     }
@@ -877,8 +867,12 @@ export const updateTask = async (req: Request, res: Response) => {
 
     // Record the review on the latest submission
     const [submission] = existingTask.submissions;
-    if (submission && status && status !== existingTask.status
-      && [status, existingTask.status].some((s) => ['REVIEW', 'COMPLETED'].includes(s))) {
+    if (
+      submission &&
+      status &&
+      status !== existingTask.status &&
+      [status, existingTask.status].some((s) => ['REVIEW', 'COMPLETED'].includes(s))
+    ) {
       const approved = status === 'REVIEW' ? null : status === 'COMPLETED';
       updateData.submissions = {
         update: {
@@ -887,9 +881,9 @@ export const updateTask = async (req: Request, res: Response) => {
             approved,
             reviewedAt: approved === null ? null : new Date(),
             reviewedBy: approved === null ? null : currentUserId,
-            ...(approved === false && { feedback })
-          }
-        }
+            ...(approved === false && { feedback }),
+          },
+        },
       };
     }
 
@@ -900,17 +894,17 @@ export const updateTask = async (req: Request, res: Response) => {
         project: {
           select: {
             id: true,
-            title: true
-          }
+            title: true,
+          },
         },
         assignee: {
           select: {
             id: true,
             fullName: true,
-            email: true
-          }
-        }
-      }
+            email: true,
+          },
+        },
+      },
     });
 
     // Recalculate project progress if task status changed
@@ -918,8 +912,9 @@ export const updateTask = async (req: Request, res: Response) => {
       await recalculateProjectProgress(existingTask.projectId);
 
       // The assignee and whoever submitted hear the result themselves
-      const resultRecipients = [...new Set([existingTask.assigneeId, existingTask.submittedBy])]
-        .filter((userId): userId is string => !!userId && userId !== currentUserId);
+      const resultRecipients = [
+        ...new Set([existingTask.assigneeId, existingTask.submittedBy]),
+      ].filter((userId): userId is string => !!userId && userId !== currentUserId);
 
       // Create notification when task is completed
       if (status === 'COMPLETED' && existingTask.status !== 'COMPLETED') {
@@ -933,9 +928,12 @@ export const updateTask = async (req: Request, res: Response) => {
 
         if (project) {
           const userIdsToNotify: string[] = [];
-          
+
           // Notify lecturer
-          if (project.lecturerId !== currentUserId && !resultRecipients.includes(project.lecturerId)) {
+          if (
+            project.lecturerId !== currentUserId &&
+            !resultRecipients.includes(project.lecturerId)
+          ) {
             userIdsToNotify.push(project.lecturerId);
           }
 
@@ -969,19 +967,30 @@ export const updateTask = async (req: Request, res: Response) => {
           projectId: existingTask.projectId,
           type: approved ? 'TASK_COMPLETED' : 'PROJECT_STATUS_CHANGED',
           title: approved
-            ? (existingTask.submittedAt ? 'Bài nộp đã được duyệt' : 'Task đã hoàn thành')
-            : (existingTask.submittedAt ? 'Bài nộp cần chỉnh sửa' : 'Task được mở lại'),
+            ? existingTask.submittedAt
+              ? 'Bài nộp đã được duyệt'
+              : 'Task đã hoàn thành'
+            : existingTask.submittedAt
+              ? 'Bài nộp cần chỉnh sửa'
+              : 'Task được mở lại',
           message: approved
             ? `Task "${existingTask.title}" đã được duyệt`
             : existingTask.submittedAt
-              ? `Giảng viên yêu cầu chỉnh sửa bài nộp của task "${existingTask.title}"`
-                + (feedback ? `: ${feedback.length > 200 ? feedback.slice(0, 200) + '...' : feedback}` : '')
+              ? `Giảng viên yêu cầu chỉnh sửa bài nộp của task "${existingTask.title}"` +
+                (feedback
+                  ? `: ${feedback.length > 200 ? feedback.slice(0, 200) + '...' : feedback}`
+                  : '')
               : `Giảng viên đã mở lại task "${existingTask.title}"`,
         });
       }
 
       // Emit WebSocket event for status change
-      wsService.emitTaskStatusChanged(updatedTask, existingTask.projectId, existingTask.status, status);
+      wsService.emitTaskStatusChanged(
+        updatedTask,
+        existingTask.projectId,
+        existingTask.status,
+        status,
+      );
     }
 
     // Create notification if assignee changed
@@ -1003,13 +1012,15 @@ export const updateTask = async (req: Request, res: Response) => {
     // Emit WebSocket event for task update
     const changes = {
       title: title ? { old: existingTask.title, new: title } : undefined,
-      description: description !== undefined ? { old: existingTask.description, new: description } : undefined,
+      description:
+        description !== undefined ? { old: existingTask.description, new: description } : undefined,
       status: status ? { old: existingTask.status, new: status } : undefined,
       priority: priority ? { old: existingTask.priority, new: priority } : undefined,
-      dueDate: dueDate !== undefined ? { old: existingTask.dueDate, new: dueDate || null } : undefined,
-      assigneeId: assigneeId ? { old: existingTask.assigneeId, new: assigneeId } : undefined
+      dueDate:
+        dueDate !== undefined ? { old: existingTask.dueDate, new: dueDate || null } : undefined,
+      assigneeId: assigneeId ? { old: existingTask.assigneeId, new: assigneeId } : undefined,
     };
-    
+
     wsService.emitTaskUpdated(updatedTask, existingTask.projectId, changes);
 
     // Log activity
@@ -1022,8 +1033,8 @@ export const updateTask = async (req: Request, res: Response) => {
       metadata: {
         changes: changes,
         oldStatus: existingTask.status,
-        newStatus: updatedTask.status
-      }
+        newStatus: updatedTask.status,
+      },
     });
 
     // Regenerate embedding if title or description changed
@@ -1032,10 +1043,10 @@ export const updateTask = async (req: Request, res: Response) => {
         try {
           const text = embeddingService.combineTextFields(
             updatedTask.title,
-            updatedTask.description
+            updatedTask.description,
           );
           const embedding = await embeddingService.generateEmbedding(text);
-          
+
           if (embedding) {
             await prisma.$executeRaw`
               UPDATE tasks 
@@ -1052,13 +1063,12 @@ export const updateTask = async (req: Request, res: Response) => {
 
     res.json({
       message: 'Task updated successfully',
-      task: updatedTask
+      task: updatedTask,
     });
-
   } catch (error) {
     console.error('Update task error:', error);
-    res.status(500).json({ 
-      error: 'Failed to update task' 
+    res.status(500).json({
+      error: 'Failed to update task',
     });
   }
 };
@@ -1083,17 +1093,17 @@ export const deleteTask = async (req: Request, res: Response) => {
             lecturerId: true,
             students: {
               select: {
-                studentId: true
-              }
-            }
-          }
-        }
-      }
+                studentId: true,
+              },
+            },
+          },
+        },
+      },
     });
 
     if (!existingTask) {
-      return res.status(404).json({ 
-        error: 'Task not found' 
+      return res.status(404).json({
+        error: 'Task not found',
       });
     }
 
@@ -1101,18 +1111,18 @@ export const deleteTask = async (req: Request, res: Response) => {
     if (currentUserRole !== 'ADMIN') {
       if (currentUserRole === 'STUDENT') {
         const isStudentInProject = existingTask.project.students.some(
-          (ps: any) => ps.studentId === currentUserId
+          (ps: any) => ps.studentId === currentUserId,
         );
         if (!isStudentInProject) {
-          return res.status(403).json({ 
-            error: 'Access denied to this task' 
+          return res.status(403).json({
+            error: 'Access denied to this task',
           });
         }
       }
 
       if (currentUserRole === 'LECTURER' && existingTask.project.lecturerId !== currentUserId) {
-        return res.status(403).json({ 
-          error: 'Access denied to this task' 
+        return res.status(403).json({
+          error: 'Access denied to this task',
         });
       }
     }
@@ -1122,7 +1132,7 @@ export const deleteTask = async (req: Request, res: Response) => {
     }
 
     await prisma.task.delete({
-      where: { id }
+      where: { id },
     });
 
     await recalculateProjectProgress(existingTask.projectId);
@@ -1131,13 +1141,12 @@ export const deleteTask = async (req: Request, res: Response) => {
     wsService.emitTaskDeleted(id, existingTask.projectId);
 
     res.json({
-      message: 'Task deleted successfully'
+      message: 'Task deleted successfully',
     });
-
   } catch (error) {
     console.error('Delete task error:', error);
-    res.status(500).json({ 
-      error: 'Failed to delete task' 
+    res.status(500).json({
+      error: 'Failed to delete task',
     });
   }
 };
@@ -1153,8 +1162,8 @@ export const submitTask = async (req: Request, res: Response) => {
 
     // Only students can submit tasks
     if (currentUserRole !== 'STUDENT') {
-      return res.status(403).json({ 
-        error: 'Only students can submit tasks' 
+      return res.status(403).json({
+        error: 'Only students can submit tasks',
       });
     }
 
@@ -1166,34 +1175,34 @@ export const submitTask = async (req: Request, res: Response) => {
           select: {
             id: true,
             fullName: true,
-            email: true
-          }
+            email: true,
+          },
         },
         project: {
           include: {
             students: {
-              select: { studentId: true }
-            }
-          }
-        }
-      }
+              select: { studentId: true },
+            },
+          },
+        },
+      },
     });
 
     if (!task) {
-      return res.status(404).json({ 
-        error: 'Task not found' 
+      return res.status(404).json({
+        error: 'Task not found',
       });
     }
 
     // Check if user is assigned to this task or is a student in the project
     const isAssigned = task.assigneeId === currentUserId;
     const isProjectStudent = task.project.students.some(
-      (ps: any) => ps.studentId === currentUserId
+      (ps: any) => ps.studentId === currentUserId,
     );
 
     if (!isAssigned && !isProjectStudent) {
-      return res.status(403).json({ 
-        error: 'You are not assigned to this task or not a member of this project' 
+      return res.status(403).json({
+        error: 'You are not assigned to this task or not a member of this project',
       });
     }
 
@@ -1202,8 +1211,8 @@ export const submitTask = async (req: Request, res: Response) => {
     }
 
     if (task.status === 'COMPLETED') {
-      return res.status(409).json({ 
-        error: 'Nhiệm vụ đã được duyệt, không thể nộp lại' 
+      return res.status(409).json({
+        error: 'Nhiệm vụ đã được duyệt, không thể nộp lại',
       });
     }
 
@@ -1211,29 +1220,30 @@ export const submitTask = async (req: Request, res: Response) => {
     // 36 h after the stored midnight UTC, the due day is over in every time zone.
     const sentBack = task.submittedAt && task.status !== 'REVIEW';
     if (task.dueDate && !sentBack && Date.now() > task.dueDate.getTime() + 36 * 60 * 60 * 1000) {
-      return res.status(409).json({ 
-        error: 'Hạn nộp bài đã qua. Hãy nhờ giảng viên gia hạn' 
+      return res.status(409).json({
+        error: 'Hạn nộp bài đã qua. Hãy nhờ giảng viên gia hạn',
       });
     }
 
     const files = Array.isArray(req.files) ? req.files : [];
     const content = req.body.content === '<p></p>' ? '' : req.body.content?.trim() || ''; // <p></p> = empty editor
     if (!content && files.length === 0) {
-      return res.status(400).json({ 
-        error: 'Vui lòng nhập nội dung hoặc đính kèm tệp' 
+      return res.status(400).json({
+        error: 'Vui lòng nhập nội dung hoặc đính kèm tệp',
       });
     }
 
     // Store every file before touching the task: a submission is saved whole or not at all
     const uploads = await Promise.allSettled(files.map((file) => uploadFile(file)));
-    const stored = uploads.flatMap((upload) => upload.status === 'fulfilled' ? [upload.value] : []);
-    const removeStoredFiles = () => Promise.allSettled(
-      stored.map((file) => deleteFile(file.public_id, file.resource_type))
+    const stored = uploads.flatMap((upload) =>
+      upload.status === 'fulfilled' ? [upload.value] : [],
     );
+    const removeStoredFiles = () =>
+      Promise.allSettled(stored.map((file) => deleteFile(file.public_id, file.resource_type)));
     if (stored.length < files.length) {
       await removeStoredFiles();
-      return res.status(502).json({ 
-        error: 'Không thể tải tệp lên. Bài chưa được nộp, vui lòng thử lại' 
+      return res.status(502).json({
+        error: 'Không thể tải tệp lên. Bài chưa được nộp, vui lòng thử lại',
       });
     }
 
@@ -1260,28 +1270,28 @@ export const submitTask = async (req: Request, res: Response) => {
                   fileSize: file.size,
                   mimeType: file.mimetype,
                   uploadedBy: currentUserId,
-                  description: 'Tệp nộp bài'
-                }))
-              }
-            }
-          }
+                  description: 'Tệp nộp bài',
+                })),
+              },
+            },
+          },
         },
         include: {
           assignee: {
             select: {
               id: true,
               fullName: true,
-              email: true
-            }
+              email: true,
+            },
           },
           project: {
             select: {
               id: true,
-              title: true
-            }
+              title: true,
+            },
           },
-          attachments: true
-        }
+          attachments: true,
+        },
       });
     } catch (dbError) {
       await removeStoredFiles();
@@ -1328,20 +1338,18 @@ export const submitTask = async (req: Request, res: Response) => {
         taskTitle: task.title,
         projectTitle: task.project.title,
         submissionContent: content.substring(0, 100) + (content.length > 100 ? '...' : ''),
-        filesUploaded: files.length
-      }
+        filesUploaded: files.length,
+      },
     });
 
     res.json({
       message: 'Task submitted successfully',
-      task: updatedTask
+      task: updatedTask,
     });
-
   } catch (error) {
     console.error('Submit task error:', error);
-    res.status(500).json({ 
-      error: 'Failed to submit task' 
+    res.status(500).json({
+      error: 'Failed to submit task',
     });
   }
 };
-

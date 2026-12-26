@@ -82,7 +82,7 @@ export default function StorageSettings() {
     const k = 1024;
     const sizes = ['Bytes', 'KB', 'MB', 'GB'];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+    return Math.round((bytes / Math.pow(k, i)) * 100) / 100 + ' ' + sizes[i];
   };
 
   if (isLoading) {
@@ -120,7 +120,9 @@ export default function StorageSettings() {
           <input
             type="number"
             value={formData.maxFileSize}
-            onChange={(e) => setFormData((prev) => ({ ...prev, maxFileSize: parseInt(e.target.value) || 0 }))}
+            onChange={(e) =>
+              setFormData((prev) => ({ ...prev, maxFileSize: parseInt(e.target.value) || 0 }))
+            }
             className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
           />
           <p className="mt-1 text-xs text-gray-500">
@@ -136,7 +138,12 @@ export default function StorageSettings() {
           <input
             type="number"
             value={formData.maxDocumentsPerProject}
-            onChange={(e) => setFormData((prev) => ({ ...prev, maxDocumentsPerProject: parseInt(e.target.value) || 0 }))}
+            onChange={(e) =>
+              setFormData((prev) => ({
+                ...prev,
+                maxDocumentsPerProject: parseInt(e.target.value) || 0,
+              }))
+            }
             className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
           />
         </div>
@@ -149,7 +156,9 @@ export default function StorageSettings() {
           <input
             type="number"
             value={formData.maxAvatarSize}
-            onChange={(e) => setFormData((prev) => ({ ...prev, maxAvatarSize: parseInt(e.target.value) || 0 }))}
+            onChange={(e) =>
+              setFormData((prev) => ({ ...prev, maxAvatarSize: parseInt(e.target.value) || 0 }))
+            }
             className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
           />
           <p className="mt-1 text-xs text-gray-500">
@@ -174,9 +183,7 @@ export default function StorageSettings() {
 
       {/* Allowed File Types */}
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          Loại file được phép
-        </label>
+        <label className="block text-sm font-medium text-gray-700 mb-2">Loại file được phép</label>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
           {commonFileTypes.map((type) => (
             <label key={type} className="flex items-center">
@@ -259,4 +266,3 @@ export default function StorageSettings() {
     </form>
   );
 }
-

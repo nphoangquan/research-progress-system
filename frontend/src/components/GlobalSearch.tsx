@@ -3,17 +3,17 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { useDebounce } from 'use-debounce';
 import api from '../lib/axios';
-import { 
-  Search, 
-  X, 
-  Clock, 
-  TrendingUp, 
-  FileText, 
-  CheckSquare, 
+import {
+  Search,
+  X,
+  Clock,
+  TrendingUp,
+  FileText,
+  CheckSquare,
   FolderOpen,
   Filter,
   ArrowRight,
-  Loader2
+  Loader2,
 } from 'lucide-react';
 
 interface SearchResult {
@@ -48,13 +48,13 @@ export default function GlobalSearch() {
     types: ['project', 'task', 'document'],
     status: '',
     priority: '',
-    dateRange: ''
+    dateRange: '',
   });
   const [useKeywordSearch, setUseKeywordSearch] = useState(false);
-  
+
   // Debounce query để tránh spam API calls
   const [debouncedQuery] = useDebounce(query, 400);
-  
+
   const searchInputRef = useRef<HTMLInputElement>(null);
   const searchRef = useRef<HTMLDivElement>(null);
 
@@ -63,7 +63,7 @@ export default function GlobalSearch() {
     queryKey: ['globalSearch', debouncedQuery, filters, useKeywordSearch],
     queryFn: async () => {
       if (!debouncedQuery.trim()) return [];
-      
+
       try {
         const params = new URLSearchParams();
         params.append('q', debouncedQuery.trim());
@@ -110,7 +110,7 @@ export default function GlobalSearch() {
         setIsOpen(true);
         setTimeout(() => searchInputRef.current?.focus(), 100);
       }
-      
+
       // Escape to close search
       if (e.key === 'Escape' && isOpen) {
         setIsOpen(false);
@@ -122,7 +122,6 @@ export default function GlobalSearch() {
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isOpen]);
-
 
   // Handle click outside to close
   useEffect(() => {
@@ -143,7 +142,10 @@ export default function GlobalSearch() {
   const saveSearchHistory = useCallback((searchQuery: string) => {
     try {
       const existingHistory = JSON.parse(localStorage.getItem('recentSearches') || '[]');
-      const newHistory = [searchQuery, ...existingHistory.filter((item: string) => item !== searchQuery)].slice(0, 10);
+      const newHistory = [
+        searchQuery,
+        ...existingHistory.filter((item: string) => item !== searchQuery),
+      ].slice(0, 10);
       localStorage.setItem('recentSearches', JSON.stringify(newHistory));
     } catch (error) {
       console.error('Error saving search history:', error);
@@ -166,81 +168,95 @@ export default function GlobalSearch() {
     }
   }, [query, saveSearchHistory]);
 
-  const navigateToResult = useCallback((result: SearchResult) => {
-    switch (result.type) {
-      case 'project':
-        navigate(`/projects/${result.id}`);
-        break;
-      case 'task':
-        navigate(`/tasks/${result.id}`);
-        break;
-      case 'document':
-        navigate(`/documents/${result.id}`);
-        break;
-    }
-  }, [navigate]);
-
-  const handleItemClick = useCallback((item: SearchResult | SearchSuggestion) => {
-    if ('type' in item && item.type) {
-      // Search result
-      navigateToResult(item as SearchResult);
-    } else {
-      // Suggestion
-      const suggestion = item as SearchSuggestion;
-      setQuery(suggestion.text);
-      setShowSuggestions(false);
-      handleSearch();
-    }
-    setIsOpen(false);
-  }, [navigateToResult, handleSearch]);
-
-  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
-    if (showSuggestions && suggestions) {
-      // Navigation trong suggestions
-      switch (e.key) {
-        case 'ArrowDown':
-          e.preventDefault();
-          setSelectedSuggestionIndex(prev => 
-            prev < suggestions.length - 1 ? prev + 1 : prev
-          );
+  const navigateToResult = useCallback(
+    (result: SearchResult) => {
+      switch (result.type) {
+        case 'project':
+          navigate(`/projects/${result.id}`);
           break;
-        case 'ArrowUp':
-          e.preventDefault();
-          setSelectedSuggestionIndex(prev => prev > 0 ? prev - 1 : -1);
+        case 'task':
+          navigate(`/tasks/${result.id}`);
           break;
-        case 'Enter':
-          e.preventDefault();
-          if (selectedSuggestionIndex >= 0 && suggestions[selectedSuggestionIndex]) {
-            handleItemClick(suggestions[selectedSuggestionIndex]);
-          } else if (query.trim()) {
-            handleSearch();
-          }
+        case 'document':
+          navigate(`/documents/${result.id}`);
           break;
       }
-    } else if (searchResults) {
-      // Navigation trong results
-      switch (e.key) {
-        case 'ArrowDown':
-          e.preventDefault();
-          setSelectedResultIndex(prev => 
-            prev < searchResults.length - 1 ? prev + 1 : prev
-          );
-          break;
-        case 'ArrowUp':
-          e.preventDefault();
-          setSelectedResultIndex(prev => prev > 0 ? prev - 1 : -1);
-          break;
-        case 'Enter':
-          e.preventDefault();
-          if (selectedResultIndex >= 0 && searchResults[selectedResultIndex]) {
-            handleItemClick(searchResults[selectedResultIndex]);
-          } else if (query.trim()) {
-            handleSearch();
-          }
-          break;
+    },
+    [navigate],
+  );
+
+  const handleItemClick = useCallback(
+    (item: SearchResult | SearchSuggestion) => {
+      if ('type' in item && item.type) {
+        // Search result
+        navigateToResult(item as SearchResult);
+      } else {
+        // Suggestion
+        const suggestion = item as SearchSuggestion;
+        setQuery(suggestion.text);
+        setShowSuggestions(false);
+        handleSearch();
       }
-    }
-  }, [showSuggestions, suggestions, selectedSuggestionIndex, query, searchResults, selectedResultIndex, handleItemClick, handleSearch]);
+      setIsOpen(false);
+    },
+    [navigateToResult, handleSearch],
+  );
+
+  const handleKeyDown = useCallback(
+    (e: React.KeyboardEvent) => {
+      if (showSuggestions && suggestions) {
+        // Navigation trong suggestions
+        switch (e.key) {
+          case 'ArrowDown':
+            e.preventDefault();
+            setSelectedSuggestionIndex((prev) => (prev < suggestions.length - 1 ? prev + 1 : prev));
+            break;
+          case 'ArrowUp':
+            e.preventDefault();
+            setSelectedSuggestionIndex((prev) => (prev > 0 ? prev - 1 : -1));
+            break;
+          case 'Enter':
+            e.preventDefault();
+            if (selectedSuggestionIndex >= 0 && suggestions[selectedSuggestionIndex]) {
+              handleItemClick(suggestions[selectedSuggestionIndex]);
+            } else if (query.trim()) {
+              handleSearch();
+            }
+            break;
+        }
+      } else if (searchResults) {
+        // Navigation trong results
+        switch (e.key) {
+          case 'ArrowDown':
+            e.preventDefault();
+            setSelectedResultIndex((prev) => (prev < searchResults.length - 1 ? prev + 1 : prev));
+            break;
+          case 'ArrowUp':
+            e.preventDefault();
+            setSelectedResultIndex((prev) => (prev > 0 ? prev - 1 : -1));
+            break;
+          case 'Enter':
+            e.preventDefault();
+            if (selectedResultIndex >= 0 && searchResults[selectedResultIndex]) {
+              handleItemClick(searchResults[selectedResultIndex]);
+            } else if (query.trim()) {
+              handleSearch();
+            }
+            break;
+        }
+      }
+    },
+    [
+      showSuggestions,
+      suggestions,
+      selectedSuggestionIndex,
+      query,
+      searchResults,
+      selectedResultIndex,
+      handleItemClick,
+      handleSearch,
+    ],
+  );
 
   const getSearchHistory = (): SearchSuggestion[] => {
     try {
@@ -248,7 +264,7 @@ export default function GlobalSearch() {
       return history.map((query: string, index: number) => ({
         id: `recent-${index}`,
         text: query,
-        type: 'recent' as const
+        type: 'recent' as const,
       }));
     } catch (error) {
       console.error('Error getting search history:', error);
@@ -292,7 +308,7 @@ export default function GlobalSearch() {
     return new Date(dateString).toLocaleDateString('vi-VN', {
       month: 'short',
       day: 'numeric',
-      year: 'numeric'
+      year: 'numeric',
     });
   }, []);
 
@@ -311,7 +327,7 @@ export default function GlobalSearch() {
       {/* Search Modal */}
       {isOpen && (
         <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 pointer-events-none">
-          <div 
+          <div
             ref={searchRef}
             className="w-full max-w-2xl bg-white rounded-xl shadow-2xl pointer-events-auto"
           >
@@ -329,10 +345,7 @@ export default function GlobalSearch() {
                 autoFocus
               />
               {query && (
-                <button
-                  onClick={clearSearch}
-                  className="p-1 text-gray-400 hover:text-gray-600"
-                >
+                <button onClick={clearSearch} className="p-1 text-gray-400 hover:text-gray-600">
                   <X className="w-4 h-4" />
                 </button>
               )}
@@ -353,14 +366,14 @@ export default function GlobalSearch() {
                         checked={filters.types.includes(type)}
                         onChange={(e) => {
                           if (e.target.checked) {
-                            setFilters(prev => ({
+                            setFilters((prev) => ({
                               ...prev,
-                              types: [...prev.types, type]
+                              types: [...prev.types, type],
                             }));
                           } else {
-                            setFilters(prev => ({
+                            setFilters((prev) => ({
                               ...prev,
-                              types: prev.types.filter(t => t !== type)
+                              types: prev.types.filter((t) => t !== type),
                             }));
                           }
                         }}
@@ -440,7 +453,11 @@ export default function GlobalSearch() {
                             <div className="flex items-center space-x-2 flex-wrap">
                               <span className="font-medium text-gray-900">{result.title}</span>
                               <span className="text-xs px-2 py-0.5 bg-gray-100 text-gray-600 rounded-full capitalize">
-                                {result.type === 'project' ? 'Dự án' : result.type === 'task' ? 'Nhiệm vụ' : 'Tài liệu'}
+                                {result.type === 'project'
+                                  ? 'Dự án'
+                                  : result.type === 'task'
+                                    ? 'Nhiệm vụ'
+                                    : 'Tài liệu'}
                               </span>
                               {result.status && (
                                 <span className="text-xs px-2 py-0.5 bg-blue-100 text-blue-600 rounded-full">

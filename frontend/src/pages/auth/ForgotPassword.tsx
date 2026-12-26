@@ -29,7 +29,9 @@ export default function ForgotPassword() {
     try {
       await api.post('/auth/forgot-password', { email });
       setIsSubmitted(true);
-      toast.success('Nếu tài khoản với email đó tồn tại, một liên kết đặt lại mật khẩu đã được gửi.');
+      toast.success(
+        'Nếu tài khoản với email đó tồn tại, một liên kết đặt lại mật khẩu đã được gửi.',
+      );
     } catch (error: any) {
       setError(getErrorMessage(error, 'Gửi email đặt lại mật khẩu thất bại'));
       toast.error(getErrorMessage(error, 'Gửi email đặt lại mật khẩu thất bại'));
@@ -46,14 +48,14 @@ export default function ForgotPassword() {
             <div className="flex items-center justify-center mx-auto mb-6">
               <CheckCircle className="w-12 h-12 text-green-600" />
             </div>
-            <h2 className="text-3xl font-bold text-gray-900">
-              Kiểm tra email của bạn
-            </h2>
+            <h2 className="text-3xl font-bold text-gray-900">Kiểm tra email của bạn</h2>
             <p className="mt-2 text-gray-600">
-              Nếu tài khoản với email đó tồn tại, chúng tôi đã gửi liên kết đặt lại mật khẩu đến <strong>{email}</strong>.
+              Nếu tài khoản với email đó tồn tại, chúng tôi đã gửi liên kết đặt lại mật khẩu đến{' '}
+              <strong>{email}</strong>.
             </p>
             <p className="mt-4 text-sm text-gray-500">
-              Vui lòng kiểm tra hộp thư đến và nhấp vào liên kết để đặt lại mật khẩu. Liên kết sẽ hết hạn sau 1 giờ.
+              Vui lòng kiểm tra hộp thư đến và nhấp vào liên kết để đặt lại mật khẩu. Liên kết sẽ
+              hết hạn sau 1 giờ.
             </p>
             <div className="mt-6">
               <Link
@@ -65,10 +67,9 @@ export default function ForgotPassword() {
             </div>
           </div>
         </div>
-
-        </div>
+      </div>
     );
-}
+  }
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
@@ -78,9 +79,7 @@ export default function ForgotPassword() {
           <div className="flex items-center justify-center mx-auto mb-6">
             <GraduationCap className="w-12 h-12 text-gray-900" />
           </div>
-          <h2 className="text-3xl font-bold text-gray-900">
-            Quên mật khẩu?
-          </h2>
+          <h2 className="text-3xl font-bold text-gray-900">Quên mật khẩu?</h2>
           <p className="mt-2 text-gray-600">
             Nhập địa chỉ email của bạn và chúng tôi sẽ gửi cho bạn một liên kết để đặt lại mật khẩu.
           </p>
@@ -119,28 +118,19 @@ export default function ForgotPassword() {
 
           {/* Submit Button */}
           <div>
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full btn btn-primary"
-            >
+            <button type="submit" disabled={isLoading} className="w-full btn btn-primary">
               {isLoading ? 'Đang gửi...' : 'Gửi liên kết đặt lại'}
             </button>
           </div>
 
           {/* Back to Login */}
           <div className="text-center">
-            <Link
-              to="/login"
-              className="font-medium text-primary-600 hover:text-primary-500"
-            >
+            <Link to="/login" className="font-medium text-primary-600 hover:text-primary-500">
               Quay lại Đăng nhập
             </Link>
           </div>
         </form>
       </div>
-
-      </div>
-    );
+    </div>
+  );
 }
-

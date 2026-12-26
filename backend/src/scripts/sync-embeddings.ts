@@ -1,15 +1,15 @@
 #!/usr/bin/env ts-node
 /**
  * Embedding Sync Script
- * 
+ *
  * Generates and updates embeddings for existing data without embeddings.
  * Can be run manually or as part of deployment/CI/CD pipeline.
- * 
+ *
  * Usage:
- *   npm run sync-embeddings              - Sync all entities
- *   npm run sync-embeddings -- projects  - Sync projects only
- *   npm run sync-embeddings -- tasks     - Sync tasks only
- *   npm run sync-embeddings -- documents - Sync documents only
+ *   yarn sync-embeddings              - Sync all entities
+ *   yarn sync-embeddings projects  - Sync projects only
+ *   yarn sync-embeddings tasks     - Sync tasks only
+ *   yarn sync-embeddings documents - Sync documents only
  */
 
 import dotenv from 'dotenv';
@@ -85,13 +85,13 @@ async function main() {
       const results = await embeddingSyncService.syncAll();
 
       console.log('\n' + colors.bright + 'KẾT QUẢ ĐỒNG BỘ:' + colors.reset + '\n');
-      
+
       console.log(colors.bright + 'Projects:' + colors.reset);
       printStats(results.projects);
-      
+
       console.log('\n' + colors.bright + 'Tasks:' + colors.reset);
       printStats(results.tasks);
-      
+
       console.log('\n' + colors.bright + 'Documents:' + colors.reset);
       printStats(results.documents);
 
@@ -103,34 +103,30 @@ async function main() {
       if (totalFailed > 0) {
         console.log(`  ${colors.red}Thất bại: ${totalFailed}${colors.reset}`);
       }
-
     } else if (entityType === 'projects') {
       // Sync projects only
       printInfo('Bắt đầu đồng bộ embeddings cho PROJECTS...\n');
-      
+
       const results = await embeddingSyncService.syncProjects();
-      
+
       console.log('\n' + colors.bright + 'Projects:' + colors.reset);
       printStats(results);
-
     } else if (entityType === 'tasks') {
       // Sync tasks only
       printInfo('Bắt đầu đồng bộ embeddings cho TASKS...\n');
-      
+
       const results = await embeddingSyncService.syncTasks();
-      
+
       console.log('\n' + colors.bright + 'Tasks:' + colors.reset);
       printStats(results);
-
     } else if (entityType === 'documents') {
       // Sync documents only
       printInfo('Bắt đầu đồng bộ embeddings cho DOCUMENTS...\n');
-      
+
       const results = await embeddingSyncService.syncDocuments();
-      
+
       console.log('\n' + colors.bright + 'Documents:' + colors.reset);
       printStats(results);
-
     } else {
       printError(`Entity type không hợp lệ: "${entityType}"`);
       printInfo('Các entity type hợp lệ: all (default), projects, tasks, documents');
@@ -144,10 +140,9 @@ async function main() {
     printSuccess('Đồng bộ embeddings hoàn tất!\n');
 
     process.exit(0);
-
   } catch (error) {
     console.error('\n' + colors.red + colors.bright + 'LỖI:' + colors.reset);
-    
+
     if (error instanceof Error) {
       console.error(colors.red + error.message + colors.reset);
       logger.error('Embedding sync failed:', error);
@@ -173,4 +168,3 @@ process.on('SIGINT', () => {
 
 // Run the script
 main();
-

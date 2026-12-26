@@ -11,7 +11,7 @@ export const errorHandler = (
   err: Error | AppError,
   req: Request,
   res: Response,
-  next: NextFunction
+  _next: NextFunction,
 ) => {
   // If it's our custom AppError, use its properties
   if (err instanceof AppError) {
@@ -47,7 +47,7 @@ export const errorHandler = (
   // Handle Prisma errors
   if (err.name === 'PrismaClientKnownRequestError') {
     const prismaError = err as any;
-    
+
     // Unique constraint violation
     if (prismaError.code === 'P2002') {
       return res.status(409).json({
@@ -60,7 +60,7 @@ export const errorHandler = (
         },
       });
     }
-    
+
     // Record not found
     if (prismaError.code === 'P2025') {
       return res.status(404).json({
@@ -77,9 +77,10 @@ export const errorHandler = (
     return res.status(401).json({
       error: {
         code: err.name === 'TokenExpiredError' ? ErrorCode.TOKEN_EXPIRED : ErrorCode.TOKEN_INVALID,
-        message: err.name === 'TokenExpiredError' 
-          ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.' 
-          : 'Token không hợp lệ.',
+        message:
+          err.name === 'TokenExpiredError'
+            ? 'Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.'
+            : 'Token không hợp lệ.',
       },
     });
   }
@@ -91,17 +92,15 @@ export const errorHandler = (
     path: req.path,
     method: req.method,
   });
-  
+
   res.status(500).json({
     error: {
       code: ErrorCode.INTERNAL_ERROR,
-      message: process.env.NODE_ENV === 'development' 
-        ? err.message 
-        : 'Lỗi máy chủ. Vui lòng thử lại sau.',
+      message:
+        process.env.NODE_ENV === 'development' ? err.message : 'Lỗi máy chủ. Vui lòng thử lại sau.',
       ...(process.env.NODE_ENV === 'development' && {
         stack: err.stack,
       }),
     },
   });
 };
-

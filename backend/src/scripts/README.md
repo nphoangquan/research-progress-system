@@ -9,6 +9,7 @@ Thư mục này chứa các script tiện ích để quản lý và bảo trì h
 Script đồng bộ embeddings cho dữ liệu có sẵn trong database.
 
 **Công dụng:**
+
 - Generate embeddings cho projects, tasks, documents chưa có embeddings
 - Sử dụng khi:
   - Vừa enable tính năng semantic search
@@ -17,6 +18,7 @@ Script đồng bộ embeddings cho dữ liệu có sẵn trong database.
   - Cần re-index toàn bộ dữ liệu
 
 **Yêu cầu:**
+
 - OPENAI_API_KEY phải được cấu hình trong .env
 - Database phải có sẵn dữ liệu
 - Kết nối internet để gọi OpenAI API
@@ -27,12 +29,12 @@ Script đồng bộ embeddings cho dữ liệu có sẵn trong database.
 cd backend
 
 # Sync tất cả entities (projects, tasks, documents)
-npm run sync-embeddings
+yarn sync-embeddings
 
 # Hoặc sync từng loại riêng lẻ:
-npm run sync-embeddings -- projects
-npm run sync-embeddings -- tasks
-npm run sync-embeddings -- documents
+yarn sync-embeddings projects
+yarn sync-embeddings tasks
+yarn sync-embeddings documents
 ```
 
 **Output mẫu:**
@@ -66,6 +68,7 @@ Thời gian thực hiện: 12.34s
 ```
 
 **Lưu ý:**
+
 - Script xử lý theo batch (20 items/lần) để tránh rate limiting
 - Có thể mất vài phút nếu có nhiều dữ liệu
 - Chi phí OpenAI API phụ thuộc vào số lượng text cần embedding
@@ -74,18 +77,22 @@ Thời gian thực hiện: 12.34s
 **Troubleshooting:**
 
 Lỗi: "OPENAI_API_KEY chưa được cấu hình"
+
 - Kiểm tra file .env có OPENAI_API_KEY=sk-...
 - Đảm bảo API key hợp lệ và còn credit
 
 Lỗi: "Embedding sync đã đang chạy"
+
 - Có một instance khác đang chạy
 - Đợi hoàn tất hoặc restart server
 
 Lỗi kết nối database:
+
 - Kiểm tra DATABASE_URL trong .env
 - Đảm bảo PostgreSQL đang chạy
 
 Rate limiting từ OpenAI:
+
 - Script tự động xử lý theo batch
 - Nếu vẫn bị, giảm BATCH_SIZE trong embeddingSync.service.ts
 
@@ -96,22 +103,22 @@ Rate limiting từ OpenAI:
 **Chuẩn bị**
 
 1. `backend/.env`: `DATABASE_URL` (với Docker DB trên máy dùng `127.0.0.1:5432`), `OPENAI_API_KEY`.
-2. Dữ liệu đã có embedding: `npm run sync-embeddings` (nếu chưa).
+2. Dữ liệu đã có embedding: `yarn sync-embeddings` (nếu chưa).
 3. **Lấy **UUID admin****
-   - `npm run eval-list-ids` — in sẵn `defaultUserId` + bảng `id` + tiêu đề (project / task / document) để copy vào JSON.
-   - hoặc `npm run eval-starter-qrels` — tạo `prisma/eval/semantic-search-qrels.starter.json` (mỗi project một case, `query` tạm = title; nên sửa `query` để đo semantic). Copy file đó thành `semantic-search-qrels.json` rồi chỉnh. (Không dùng `eval-list-ids -- --starter`: npm có thể nuốt cờ `--starter`.)
+   - `yarn eval-list-ids` — in sẵn `defaultUserId` + bảng `id` + tiêu đề (project / task / document) để copy vào JSON.
+   - hoặc `yarn eval-starter-qrels` — tạo `prisma/eval/semantic-search-qrels.starter.json` (mỗi project một case, `query` tạm = title; nên sửa `query` để đo semantic). Copy file đó thành `semantic-search-qrels.json` rồi chỉnh.
 4. Hoặc copy từ `semantic-search-qrels.example.json` → `semantic-search-qrels.json` và sửa tay như hướng dẫn cũ.
 
 5. Lấy **UUID admin** (bảng `users`, role ADMIN) — dùng cho `defaultUserId`.
 6. Copy `prisma/eval/semantic-search-qrels.example.json` → `prisma/eval/semantic-search-qrels.json`, sửa:
    - `defaultUserId`
    - Mỗi `case`: `query` + `relevant.project` / `task` / `document` (id **đúng** bạn chọn làm đáp án).
-**Chạy**
+     **Chạy**
 
 ```bash
 cd backend
-npm run eval-search -- ./prisma/eval/semantic-search-qrels.json
-npm run eval-search -- ./prisma/eval/semantic-search-qrels.json --verbose
+yarn eval-search ./prisma/eval/semantic-search-qrels.json
+yarn eval-search ./prisma/eval/semantic-search-qrels.json --verbose
 ```
 
 Script in ra **P@K, R@K, nDCG@K** theo từng loại (project/task/document) và **MRR**. Thứ tự xếp hạng lấy **thật** từ Postgres (cùng SQL semantic như production).
@@ -126,11 +133,11 @@ Khi tạo script mới, tuân theo template:
 #!/usr/bin/env ts-node
 /**
  * Script Name
- * 
+ *
  * Brief description of what this script does.
- * 
+ *
  * Usage:
- *   npm run script-name
+ *   yarn script-name
  */
 
 import dotenv from 'dotenv';

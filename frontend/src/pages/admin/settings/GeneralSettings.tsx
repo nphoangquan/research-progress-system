@@ -81,20 +81,26 @@ export default function GeneralSettings() {
     }
 
     const payload: Partial<GeneralSettingsData> = {};
-    
+
     // Compare each field and only include changed ones
     (Object.keys(formData) as (keyof GeneralSettingsData)[]).forEach((field) => {
       const currentValue = formData[field];
       const initialValue = initialData[field];
-      
+
       // Normalize empty strings to null for URL fields
-      const normalizedCurrent = (field === 'logoUrl' || field === 'faviconUrl') 
-        ? (currentValue === '' ? null : currentValue)
-        : currentValue;
-      const normalizedInitial = (field === 'logoUrl' || field === 'faviconUrl')
-        ? (initialValue === '' ? null : initialValue)
-        : initialValue;
-      
+      const normalizedCurrent =
+        field === 'logoUrl' || field === 'faviconUrl'
+          ? currentValue === ''
+            ? null
+            : currentValue
+          : currentValue;
+      const normalizedInitial =
+        field === 'logoUrl' || field === 'faviconUrl'
+          ? initialValue === ''
+            ? null
+            : initialValue
+          : initialValue;
+
       // Only include if value actually changed
       if (normalizedCurrent !== normalizedInitial) {
         // For URL fields, if empty string, send null instead
@@ -147,9 +153,7 @@ export default function GeneralSettings() {
       <div className="grid grid-cols-1 gap-6">
         {/* System Name */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Tên hệ thống
-          </label>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Tên hệ thống</label>
           <input
             type="text"
             value={formData.systemName}
@@ -161,9 +165,7 @@ export default function GeneralSettings() {
 
         {/* System Description */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Mô tả hệ thống
-          </label>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Mô tả hệ thống</label>
           <textarea
             value={formData.systemDescription}
             onChange={(e) => handleChange('systemDescription', e.target.value)}
@@ -175,9 +177,7 @@ export default function GeneralSettings() {
 
         {/* Logo URL */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            URL Logo
-          </label>
+          <label className="block text-sm font-medium text-gray-700 mb-2">URL Logo</label>
           <input
             type="url"
             value={formData.logoUrl || ''}
@@ -189,9 +189,7 @@ export default function GeneralSettings() {
 
         {/* Favicon URL */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            URL Favicon
-          </label>
+          <label className="block text-sm font-medium text-gray-700 mb-2">URL Favicon</label>
           <input
             type="url"
             value={formData.faviconUrl || ''}
@@ -203,9 +201,7 @@ export default function GeneralSettings() {
 
         {/* Default Language */}
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Ngôn ngữ mặc định
-          </label>
+          <label className="block text-sm font-medium text-gray-700 mb-2">Ngôn ngữ mặc định</label>
           <select
             value={formData.defaultLanguage}
             onChange={(e) => handleChange('defaultLanguage', e.target.value)}
@@ -240,4 +236,3 @@ export default function GeneralSettings() {
     </form>
   );
 }
-

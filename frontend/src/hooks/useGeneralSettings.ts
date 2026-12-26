@@ -23,4 +23,3 @@ export const useGeneralSettings = () => {
     gcTime: 10 * 60 * 1000, // 10 minutes (React Query v5)
   });
 };
-

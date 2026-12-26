@@ -1,29 +1,30 @@
-FROM node:24-bookworm-slim AS builder
-
-WORKDIR /app
-
-# Prisma generate chỉ cần URL hợp lệ; runtime thật ghi đè trong docker-compose / env.
-ARG DATABASE_URL=postgresql://ci:ci@127.0.0.1:5432/ci?schema=public
-ENV DATABASE_URL=$DATABASE_URL
+# Build từ thư mục gốc của repo: docker build -f backend/Dockerfile .
+FROM node:24-bookworm-slim AS base
 
 RUN apt-get update && apt-get install -y openssl ca-certificates && rm -rf /var/lib/apt/lists/*
+RUN corepack enable
 
-COPY package.json package-lock.json ./
-COPY prisma ./prisma/
+WORKDIR /repo
 
-RUN npm ci
+# Yarn cần package.json của mọi workspace; schema phục vụ prisma generate khi cài gói
+COPY package.json yarn.lock .yarnrc.yml ./
+COPY backend/package.json backend/
+COPY frontend/package.json frontend/
+COPY backend/prisma backend/prisma
 
-COPY . .
+FROM base AS builder
 
-RUN npx prisma generate
-RUN npm run build
+RUN yarn workspaces focus backend
+COPY backend backend
+RUN yarn workspace backend build
+
+FROM base AS deps
+
+RUN yarn workspaces focus backend --production
 
 FROM node:24-bookworm-slim AS runner
 
 WORKDIR /app
-
-ARG DATABASE_URL=postgresql://ci:ci@127.0.0.1:5432/ci?schema=public
-ENV DATABASE_URL=$DATABASE_URL
 
 RUN apt-get update && apt-get install -y \
     openssl \
@@ -33,14 +34,12 @@ RUN apt-get update && apt-get install -y \
 
 ENV NODE_ENV=production
 
-COPY package.json package-lock.json ./
-COPY prisma ./prisma/
-
-RUN npm ci --omit=dev && npx prisma generate
-
-COPY --from=builder /app/dist ./dist
-COPY docker-entrypoint.sh ./
-RUN sed -i 's/\r$//' docker-entrypoint.sh && chmod +x docker-entrypoint.sh
+COPY --from=deps /repo/backend/node_modules ./node_modules
+COPY backend/package.json ./
+COPY backend/prisma ./prisma
+COPY --from=builder /repo/backend/dist ./dist
+COPY backend/docker-entrypoint.sh ./
+RUN sed -i 's/\r$//' docker-entrypoint.sh
 
 EXPOSE 3000
 

@@ -23,10 +23,10 @@ export default function LabelSelector({
   selectedLabelIds,
   onSelectionChange,
   error,
-  placeholder = "Chọn nhãn...",
-  className = "",
+  placeholder = 'Chọn nhãn...',
+  className = '',
   allowCreate = false,
-  onCreateLabel
+  onCreateLabel,
 }: LabelSelectorProps) {
   const queryClient = useQueryClient();
   const [isOpen, setIsOpen] = useState(false);
@@ -80,8 +80,8 @@ export default function LabelSelector({
     }
   }, [isOpen]);
 
-  const selectedLabels = labels.filter(label => selectedLabelIds.includes(label.id));
-  const filteredLabels = labels.filter(label => {
+  const selectedLabels = labels.filter((label) => selectedLabelIds.includes(label.id));
+  const filteredLabels = labels.filter((label) => {
     const matchesSearch = label.name.toLowerCase().includes(searchQuery.toLowerCase());
     const isNotSelected = !selectedLabelIds.includes(label.id);
     return matchesSearch && isNotSelected;
@@ -89,7 +89,7 @@ export default function LabelSelector({
 
   const handleToggleLabel = (labelId: string) => {
     if (selectedLabelIds.includes(labelId)) {
-      onSelectionChange(selectedLabelIds.filter(id => id !== labelId));
+      onSelectionChange(selectedLabelIds.filter((id) => id !== labelId));
     } else {
       onSelectionChange([...selectedLabelIds, labelId]);
     }
@@ -123,12 +123,12 @@ export default function LabelSelector({
   const handleCreateLabel = async () => {
     const trimmedName = newLabelName.trim();
     const error = validateLabelName(trimmedName);
-    
+
     if (error) {
       setLabelNameError(error);
       return;
     }
-    
+
     if (!onCreateLabel) return;
 
     setIsCreating(true);
@@ -156,9 +156,7 @@ export default function LabelSelector({
 
   return (
     <div className={`relative ${className}`} ref={dropdownRef}>
-      <label className="block text-sm font-medium text-gray-700 mb-2">
-        Nhãn
-      </label>
+      <label className="block text-sm font-medium text-gray-700 mb-2">Nhãn</label>
 
       {/* Selected labels display */}
       <div
@@ -169,7 +167,7 @@ export default function LabelSelector({
       >
         <div className="flex flex-wrap gap-2 items-center pr-8">
           {selectedLabels.length > 0 ? (
-            selectedLabels.map(label => (
+            selectedLabels.map((label) => (
               <LabelChip
                 key={label.id}
                 label={label}
@@ -312,10 +310,7 @@ export default function LabelSelector({
         </div>
       )}
 
-      {error && (
-        <p className="mt-1 text-sm text-error-600">{error}</p>
-      )}
+      {error && <p className="mt-1 text-sm text-error-600">{error}</p>}
     </div>
   );
 }
-

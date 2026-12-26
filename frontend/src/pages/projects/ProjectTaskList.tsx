@@ -1,17 +1,17 @@
-import { useState, useEffect } from "react";
-import { useParams, useNavigate } from "react-router-dom";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { useAuth } from "../../hooks/useAuth";
-import { useWebSocketEvents } from "../../hooks/useWebSocketEvents";
-import SelectDropdown from "../../components/ui/SelectDropdown";
-import UserFilterSelector from "../../components/ui/UserFilterSelector";
-import DueDateFilter from "../../components/ui/DueDateFilter";
-import LabelFilter from "../../components/ui/LabelFilter";
-import LabelChip from "../../components/ui/LabelChip";
-import Pagination from "../../components/ui/Pagination";
-import api from "../../lib/axios";
-import type { Label } from "../../types/label";
-import toast from "react-hot-toast";
+import { useState, useEffect } from 'react';
+import { useParams, useNavigate } from 'react-router-dom';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useAuth } from '../../hooks/useAuth';
+import { useWebSocketEvents } from '../../hooks/useWebSocketEvents';
+import SelectDropdown from '../../components/ui/SelectDropdown';
+import UserFilterSelector from '../../components/ui/UserFilterSelector';
+import DueDateFilter from '../../components/ui/DueDateFilter';
+import LabelFilter from '../../components/ui/LabelFilter';
+import LabelChip from '../../components/ui/LabelChip';
+import Pagination from '../../components/ui/Pagination';
+import api from '../../lib/axios';
+import type { Label } from '../../types/label';
+import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/errorUtils';
 import { sanitizeHTML } from '../../utils/sanitize';
 import { isOverdue } from '../../utils/taskUtils';
@@ -27,14 +27,14 @@ import {
   Trash2,
   ArrowLeft,
   Award,
-} from "lucide-react";
+} from 'lucide-react';
 
 interface Task {
   id: string;
   title: string;
   description: string | null;
-  status: "TODO" | "IN_PROGRESS" | "REVIEW" | "COMPLETED";
-  priority: "LOW" | "MEDIUM" | "HIGH" | "URGENT";
+  status: 'TODO' | 'IN_PROGRESS' | 'REVIEW' | 'COMPLETED';
+  priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
   dueDate: string | null;
   completedAt: string | null;
   assignee: {
@@ -75,13 +75,13 @@ export default function ProjectTaskList() {
   });
 
   const [filters, setFilters] = useState({
-    status: "",
-    priority: "",
+    status: '',
+    priority: '',
     assignees: [] as string[], // Changed to array for multi-select
-    dueDate: "",
-    search: "",
+    dueDate: '',
+    search: '',
     labelIds: [] as string[],
-    gradeStatus: "",
+    gradeStatus: '',
   });
 
   // Pagination state
@@ -90,30 +90,28 @@ export default function ProjectTaskList() {
 
   // Fetch tasks for this specific project
   const { data: tasksData, isLoading } = useQuery({
-    queryKey: ["tasks", projectId, filters, currentPage, pageSize],
+    queryKey: ['tasks', projectId, filters, currentPage, pageSize],
     queryFn: async () => {
       const params = new URLSearchParams();
-      if (projectId) params.append("projectId", projectId);
-      if (filters.status) params.append("status", filters.status);
-      if (filters.priority) params.append("priority", filters.priority);
+      if (projectId) params.append('projectId', projectId);
+      if (filters.status) params.append('status', filters.status);
+      if (filters.priority) params.append('priority', filters.priority);
       // Add assignee IDs as multiple parameters
       filters.assignees.forEach((assigneeId) => {
-        params.append("assignee", assigneeId);
+        params.append('assignee', assigneeId);
       });
-      if (filters.dueDate) params.append("dueDate", filters.dueDate);
-      if (filters.search) params.append("search", filters.search);
+      if (filters.dueDate) params.append('dueDate', filters.dueDate);
+      if (filters.search) params.append('search', filters.search);
       if (filters.labelIds.length > 0) {
-        filters.labelIds.forEach((labelId) =>
-          params.append("labelIds", labelId)
-        );
+        filters.labelIds.forEach((labelId) => params.append('labelIds', labelId));
       }
       if (filters.gradeStatus) {
-        params.append("gradeStatus", filters.gradeStatus);
+        params.append('gradeStatus', filters.gradeStatus);
       }
 
       // Pagination parameters
-      params.append("page", currentPage.toString());
-      params.append("limit", pageSize.toString());
+      params.append('page', currentPage.toString());
+      params.append('limit', pageSize.toString());
 
       const response = await api.get(`/tasks?${params.toString()}`);
       return response.data;
@@ -136,7 +134,6 @@ export default function ProjectTaskList() {
     filters.gradeStatus,
   ]);
 
-
   // Delete task mutation
   const deleteTaskMutation = useMutation({
     mutationFn: async (taskId: string) => {
@@ -144,9 +141,9 @@ export default function ProjectTaskList() {
       return response.data;
     },
     onSuccess: () => {
-      toast.success("Xóa nhiệm vụ thành công!");
-      queryClient.invalidateQueries({ queryKey: ["tasks"] });
-      queryClient.invalidateQueries({ queryKey: ["projects"] });
+      toast.success('Xóa nhiệm vụ thành công!');
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      queryClient.invalidateQueries({ queryKey: ['projects'] });
     },
     onError: (error: any) => {
       toast.error(getErrorMessage(error, 'Xóa nhiệm vụ thất bại'));
@@ -155,9 +152,7 @@ export default function ProjectTaskList() {
 
   const handleDeleteTask = (taskId: string, taskTitle: string) => {
     if (
-      window.confirm(
-        `Bạn có chắc chắn muốn xóa "${taskTitle}"? Hành động này không thể hoàn tác.`
-      )
+      window.confirm(`Bạn có chắc chắn muốn xóa "${taskTitle}"? Hành động này không thể hoàn tác.`)
     ) {
       deleteTaskMutation.mutate(taskId);
     }
@@ -165,13 +160,13 @@ export default function ProjectTaskList() {
 
   const getStatusIcon = (status: string) => {
     switch (status) {
-      case "TODO":
+      case 'TODO':
         return <AlertCircle className="w-4 h-4 text-gray-500" />;
-      case "IN_PROGRESS":
+      case 'IN_PROGRESS':
         return <Clock className="w-4 h-4 text-blue-500" />;
-      case "REVIEW":
+      case 'REVIEW':
         return <AlertCircle className="w-4 h-4 text-yellow-500" />;
-      case "COMPLETED":
+      case 'COMPLETED':
         return <CheckCircle className="w-4 h-4 text-green-500" />;
       default:
         return <AlertCircle className="w-4 h-4 text-gray-500" />;
@@ -180,49 +175,49 @@ export default function ProjectTaskList() {
 
   const getStatusColor = (status: string) => {
     switch (status) {
-      case "TODO":
-        return "bg-gray-100 text-gray-800";
-      case "IN_PROGRESS":
-        return "bg-blue-100 text-blue-800";
-      case "REVIEW":
-        return "bg-yellow-100 text-yellow-800";
-      case "COMPLETED":
-        return "bg-green-100 text-green-800";
+      case 'TODO':
+        return 'bg-gray-100 text-gray-800';
+      case 'IN_PROGRESS':
+        return 'bg-blue-100 text-blue-800';
+      case 'REVIEW':
+        return 'bg-yellow-100 text-yellow-800';
+      case 'COMPLETED':
+        return 'bg-green-100 text-green-800';
       default:
-        return "bg-gray-100 text-gray-800";
+        return 'bg-gray-100 text-gray-800';
     }
   };
 
   const getPriorityColor = (priority: string) => {
     switch (priority) {
-      case "LOW":
-        return "text-gray-600";
-      case "MEDIUM":
-        return "text-yellow-600";
-      case "HIGH":
-        return "text-orange-600";
-      case "URGENT":
-        return "text-red-600";
+      case 'LOW':
+        return 'text-gray-600';
+      case 'MEDIUM':
+        return 'text-yellow-600';
+      case 'HIGH':
+        return 'text-orange-600';
+      case 'URGENT':
+        return 'text-red-600';
       default:
-        return "text-gray-600";
+        return 'text-gray-600';
     }
   };
 
   const formatDate = (dateString: string | null) => {
     if (!dateString) return null;
-    return new Date(dateString).toLocaleDateString("vi-VN", {
-      month: "short",
-      day: "numeric",
-      year: "numeric",
+    return new Date(dateString).toLocaleDateString('vi-VN', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
     });
   };
 
-  const canViewGrades = user?.role === "ADMIN" || user?.role === "LECTURER";
+  const canViewGrades = user?.role === 'ADMIN' || user?.role === 'LECTURER';
 
   const formatGradeScore = (score?: number) => {
-    if (score === undefined || score === null) return "";
+    if (score === undefined || score === null) return '';
     const formatted = Number(score).toFixed(2);
-    return formatted.replace(/\.00$/, "").replace(/(\.\d)0$/, "$1");
+    return formatted.replace(/\.00$/, '').replace(/(\.\d)0$/, '$1');
   };
 
   if (!user) {
@@ -248,9 +243,7 @@ export default function ProjectTaskList() {
             </button>
             <div>
               <h1 className="page-title">Nhiệm vụ dự án</h1>
-              <p className="page-subtitle">
-                Quản lý và theo dõi nhiệm vụ cho dự án này
-              </p>
+              <p className="page-subtitle">Quản lý và theo dõi nhiệm vụ cho dự án này</p>
             </div>
           </div>
 
@@ -279,9 +272,7 @@ export default function ProjectTaskList() {
             {/* Search Row */}
             <div className="flex flex-col sm:flex-row gap-4">
               <div className="flex-1">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
-                  Tìm kiếm
-                </label>
+                <label className="block text-sm font-medium text-gray-700 mb-2">Tìm kiếm</label>
                 <div className="relative">
                   <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
                   <input
@@ -301,13 +292,13 @@ export default function ProjectTaskList() {
               <button
                 onClick={() => {
                   setFilters({
-                    status: "",
-                    priority: "",
+                    status: '',
+                    priority: '',
                     assignees: [],
-                    dueDate: "",
-                    search: "",
+                    dueDate: '',
+                    search: '',
                     labelIds: [],
-                    gradeStatus: "",
+                    gradeStatus: '',
                   });
                   setCurrentPage(1);
                 }}
@@ -323,16 +314,14 @@ export default function ProjectTaskList() {
               <SelectDropdown
                 label="Trạng thái"
                 options={[
-                  { id: "", fullName: "Tất cả trạng thái" },
-                  { id: "TODO", fullName: "Cần làm" },
-                  { id: "IN_PROGRESS", fullName: "Đang thực hiện" },
-                  { id: "REVIEW", fullName: "Đang xem xét" },
-                  { id: "COMPLETED", fullName: "Hoàn thành" },
+                  { id: '', fullName: 'Tất cả trạng thái' },
+                  { id: 'TODO', fullName: 'Cần làm' },
+                  { id: 'IN_PROGRESS', fullName: 'Đang thực hiện' },
+                  { id: 'REVIEW', fullName: 'Đang xem xét' },
+                  { id: 'COMPLETED', fullName: 'Hoàn thành' },
                 ]}
                 value={filters.status}
-                onChange={(status) =>
-                  setFilters((prev) => ({ ...prev, status }))
-                }
+                onChange={(status) => setFilters((prev) => ({ ...prev, status }))}
                 placeholder="Tất cả trạng thái"
               />
 
@@ -340,16 +329,14 @@ export default function ProjectTaskList() {
               <SelectDropdown
                 label="Mức độ ưu tiên"
                 options={[
-                  { id: "", fullName: "Tất cả mức độ ưu tiên" },
-                  { id: "LOW", fullName: "Thấp" },
-                  { id: "MEDIUM", fullName: "Trung bình" },
-                  { id: "HIGH", fullName: "Cao" },
-                  { id: "URGENT", fullName: "Khẩn cấp" },
+                  { id: '', fullName: 'Tất cả mức độ ưu tiên' },
+                  { id: 'LOW', fullName: 'Thấp' },
+                  { id: 'MEDIUM', fullName: 'Trung bình' },
+                  { id: 'HIGH', fullName: 'Cao' },
+                  { id: 'URGENT', fullName: 'Khẩn cấp' },
                 ]}
                 value={filters.priority}
-                onChange={(priority) =>
-                  setFilters((prev) => ({ ...prev, priority }))
-                }
+                onChange={(priority) => setFilters((prev) => ({ ...prev, priority }))}
                 placeholder="Tất cả mức độ ưu tiên"
               />
             </div>
@@ -371,9 +358,7 @@ export default function ProjectTaskList() {
               {/* Due Date Filter - Enhanced with preset options and custom date range */}
               <DueDateFilter
                 value={filters.dueDate}
-                onChange={(dueDate) =>
-                  setFilters((prev) => ({ ...prev, dueDate }))
-                }
+                onChange={(dueDate) => setFilters((prev) => ({ ...prev, dueDate }))}
                 placeholder="Tất cả hạn chót"
                 label="Hạn chót"
               />
@@ -384,9 +369,7 @@ export default function ProjectTaskList() {
               <LabelFilter
                 projectId={projectId}
                 selectedLabelIds={filters.labelIds}
-                onSelectionChange={(labelIds) =>
-                  setFilters((prev) => ({ ...prev, labelIds }))
-                }
+                onSelectionChange={(labelIds) => setFilters((prev) => ({ ...prev, labelIds }))}
               />
             </div>
 
@@ -394,14 +377,12 @@ export default function ProjectTaskList() {
               <SelectDropdown
                 label="Trạng thái chấm điểm"
                 options={[
-                  { id: "", fullName: "Tất cả" },
-                  { id: "graded", fullName: "Đã chấm điểm" },
-                  { id: "ungraded", fullName: "Chưa chấm điểm" },
+                  { id: '', fullName: 'Tất cả' },
+                  { id: 'graded', fullName: 'Đã chấm điểm' },
+                  { id: 'ungraded', fullName: 'Chưa chấm điểm' },
                 ]}
                 value={filters.gradeStatus}
-                onChange={(gradeStatus) =>
-                  setFilters((prev) => ({ ...prev, gradeStatus }))
-                }
+                onChange={(gradeStatus) => setFilters((prev) => ({ ...prev, gradeStatus }))}
                 placeholder="Tất cả trạng thái chấm"
               />
             </div>
@@ -422,30 +403,29 @@ export default function ProjectTaskList() {
               {tasks.map((task: Task) => (
                 <div
                   key={task.id}
-                  onClick={() =>
-                    navigate(`/projects/${projectId}/tasks/${task.id}`)
-                  }
+                  onClick={() => navigate(`/projects/${projectId}/tasks/${task.id}`)}
                   className="p-4 border border-gray-200 rounded-lg hover:border-primary-300 hover:shadow-sm transition-all cursor-pointer"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center gap-2 mb-2 flex-wrap">
-                        <div className="flex-shrink-0">
-                          {getStatusIcon(task.status)}
-                        </div>
-                        <h3 className="text-lg font-semibold text-gray-900 truncate flex-1 min-w-0" title={task.title}>
+                        <div className="flex-shrink-0">{getStatusIcon(task.status)}</div>
+                        <h3
+                          className="text-lg font-semibold text-gray-900 truncate flex-1 min-w-0"
+                          title={task.title}
+                        >
                           {task.title}
                         </h3>
                         <span
                           className={`px-2 py-1 text-xs font-medium rounded-full whitespace-nowrap flex-shrink-0 ${getStatusColor(
-                            task.status
+                            task.status,
                           )}`}
                         >
-                          {task.status.replace("_", " ")}
+                          {task.status.replace('_', ' ')}
                         </span>
                         <span
                           className={`text-sm font-medium whitespace-nowrap flex-shrink-0 ${getPriorityColor(
-                            task.priority
+                            task.priority,
                           )}`}
                         >
                           {task.priority}
@@ -453,7 +433,10 @@ export default function ProjectTaskList() {
                       </div>
 
                       {task.description && (
-                        <div className="text-gray-600 text-sm mb-3 line-clamp-2 prose prose-sm max-w-none" title={task.description || ''}>
+                        <div
+                          className="text-gray-600 text-sm mb-3 line-clamp-2 prose prose-sm max-w-none"
+                          title={task.description || ''}
+                        >
                           <div
                             dangerouslySetInnerHTML={{
                               __html: sanitizeHTML(task.description),
@@ -482,17 +465,13 @@ export default function ProjectTaskList() {
                         {task.dueDate && (
                           <div
                             className={`flex items-center whitespace-nowrap flex-shrink-0 ${
-                              isOverdue(task.dueDate, task.status)
-                                ? "text-red-600"
-                                : ""
+                              isOverdue(task.dueDate, task.status) ? 'text-red-600' : ''
                             }`}
                           >
                             <Calendar className="w-4 h-4 mr-1" />
                             <span>{formatDate(task.dueDate)}</span>
                             {isOverdue(task.dueDate, task.status) && (
-                              <span className="text-red-600 font-medium ml-1">
-                                (Quá hạn)
-                              </span>
+                              <span className="text-red-600 font-medium ml-1">(Quá hạn)</span>
                             )}
                           </div>
                         )}
@@ -508,7 +487,9 @@ export default function ProjectTaskList() {
                           <div className="flex items-center justify-between text-sm text-gray-600">
                             <span className="flex items-center gap-1 font-medium text-gray-900">
                               <Award className="w-4 h-4 text-primary-600" />
-                              {task.grade ? `${formatGradeScore(task.grade.score)}/10` : "Chưa chấm"}
+                              {task.grade
+                                ? `${formatGradeScore(task.grade.score)}/10`
+                                : 'Chưa chấm'}
                             </span>
                             {task.grade?.grader?.fullName && (
                               <span
@@ -524,15 +505,12 @@ export default function ProjectTaskList() {
                     </div>
 
                     <div className="flex items-center gap-1 flex-shrink-0">
-                      {(user?.role === "ADMIN" ||
-                        user?.role === "LECTURER") && (
+                      {(user?.role === 'ADMIN' || user?.role === 'LECTURER') && (
                         <>
                           <button
                             onClick={(e) => {
                               e.stopPropagation();
-                              navigate(
-                                `/projects/${projectId}/tasks/${task.id}/edit`
-                              );
+                              navigate(`/projects/${projectId}/tasks/${task.id}/edit`);
                             }}
                             className="p-2 text-gray-400 hover:text-gray-600 rounded"
                           >
@@ -557,9 +535,7 @@ export default function ProjectTaskList() {
           ) : (
             <div className="text-center py-12">
               <AlertCircle className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">
-                Không tìm thấy nhiệm vụ
-              </h3>
+              <h3 className="text-lg font-medium text-gray-900 mb-2">Không tìm thấy nhiệm vụ</h3>
               <p className="text-gray-600 mb-4">
                 {filters.search ||
                 filters.status ||
@@ -567,10 +543,10 @@ export default function ProjectTaskList() {
                 filters.assignees.length > 0 ||
                 filters.dueDate ||
                 filters.labelIds.length > 0
-                  ? "Thử điều chỉnh bộ lọc để xem thêm nhiệm vụ."
-                  : "Bắt đầu bằng cách tạo nhiệm vụ đầu tiên."}
+                  ? 'Thử điều chỉnh bộ lọc để xem thêm nhiệm vụ.'
+                  : 'Bắt đầu bằng cách tạo nhiệm vụ đầu tiên.'}
               </p>
-              {(user?.role === "ADMIN" || user?.role === "LECTURER") && (
+              {(user?.role === 'ADMIN' || user?.role === 'LECTURER') && (
                 <button
                   onClick={() => navigate(`/projects/${projectId}/tasks/new`)}
                   className="btn-primary"
@@ -594,7 +570,7 @@ export default function ProjectTaskList() {
             limit={pagination.limit}
             onPageChange={(page: number) => {
               setCurrentPage(page);
-              window.scrollTo({ top: 0, behavior: "smooth" });
+              window.scrollTo({ top: 0, behavior: 'smooth' });
             }}
           />
         </div>

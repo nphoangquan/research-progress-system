@@ -11,9 +11,9 @@ const gradeInclude = {
     select: {
       id: true,
       fullName: true,
-      email: true
-    }
-  }
+      email: true,
+    },
+  },
 };
 
 async function getTaskWithAccess(taskId: string) {
@@ -27,17 +27,17 @@ async function getTaskWithAccess(taskId: string) {
           lecturerId: true,
           students: {
             select: {
-              studentId: true
-            }
-          }
-        }
+              studentId: true,
+            },
+          },
+        },
       },
       assignee: {
         select: {
           id: true,
           fullName: true,
-          email: true
-        }
+          email: true,
+        },
       },
       grade: {
         include: {
@@ -45,12 +45,12 @@ async function getTaskWithAccess(taskId: string) {
             select: {
               id: true,
               fullName: true,
-              email: true
-            }
-          }
-        }
-      }
-    }
+              email: true,
+            },
+          },
+        },
+      },
+    },
   });
 }
 
@@ -66,7 +66,7 @@ function ensureCanViewTask(task: any, userId: string, role: string) {
 
   if (role === 'STUDENT') {
     const isMember = task.project.students.some(
-      (student: { studentId: string }) => student.studentId === userId
+      (student: { studentId: string }) => student.studentId === userId,
     );
 
     if (!isMember) {
@@ -105,7 +105,7 @@ export const getTaskGrade = async (req: Request, res: Response) => {
 
     return res.json({
       message: 'Lấy điểm nhiệm vụ thành công',
-      grade: task.grade
+      grade: task.grade,
     });
   } catch (error) {
     logger.error('getTaskGrade error', error);
@@ -141,9 +141,9 @@ export const createTaskGrade = async (req: Request, res: Response) => {
         taskId,
         score,
         feedback: feedback?.trim() ? feedback.trim() : null,
-        gradedBy: currentUserId
+        gradedBy: currentUserId,
       },
-      include: gradeInclude
+      include: gradeInclude,
     });
 
     if (task.assigneeId) {
@@ -152,7 +152,7 @@ export const createTaskGrade = async (req: Request, res: Response) => {
         projectId: task.project.id,
         type: NotificationType.TASK_GRADED,
         title: 'Nhiệm vụ được chấm điểm',
-        message: `Nhiệm vụ "${task.title}" đã được chấm ${grade.score}/10`
+        message: `Nhiệm vụ "${task.title}" đã được chấm ${grade.score}/10`,
       });
     }
 
@@ -161,12 +161,12 @@ export const createTaskGrade = async (req: Request, res: Response) => {
       type: ActivityType.TASK_GRADED,
       description: `Chấm điểm nhiệm vụ "${task.title}" (${grade.score}/10)`,
       taskId,
-      projectId: task.project.id
+      projectId: task.project.id,
     });
 
     return res.status(201).json({
       message: 'Chấm điểm nhiệm vụ thành công',
-      grade
+      grade,
     });
   } catch (error) {
     logger.error('createTaskGrade error', error);
@@ -203,9 +203,9 @@ export const updateTaskGrade = async (req: Request, res: Response) => {
         score,
         feedback: feedback?.trim() ? feedback.trim() : null,
         gradedBy: currentUserId,
-        gradedAt: new Date()
+        gradedAt: new Date(),
       },
-      include: gradeInclude
+      include: gradeInclude,
     });
 
     const notificationType = NotificationType.TASK_GRADE_UPDATED;
@@ -218,7 +218,7 @@ export const updateTaskGrade = async (req: Request, res: Response) => {
         projectId: task.project.id,
         type: notificationType,
         title: notificationTitle,
-        message: notificationMessage
+        message: notificationMessage,
       });
     }
 
@@ -227,16 +227,15 @@ export const updateTaskGrade = async (req: Request, res: Response) => {
       type: ActivityType.TASK_GRADE_UPDATED,
       description: `Cập nhật điểm nhiệm vụ "${task.title}" (${updatedGrade.score}/10)`,
       taskId,
-      projectId: task.project.id
+      projectId: task.project.id,
     });
 
     return res.json({
       message: 'Cập nhật điểm nhiệm vụ thành công',
-      grade: updatedGrade
+      grade: updatedGrade,
     });
   } catch (error) {
     logger.error('updateTaskGrade error', error);
     return res.status(500).json({ error: 'Không thể cập nhật điểm nhiệm vụ' });
   }
 };
-

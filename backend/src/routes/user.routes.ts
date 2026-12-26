@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { 
+import {
   getUsers,
   getProjectMembers,
   getUserById,
@@ -7,7 +7,7 @@ import {
   changePassword,
   uploadAvatar as uploadAvatarController,
   getUserPreferences,
-  updateUserPreferences
+  updateUserPreferences,
 } from '../controllers/user.controller';
 import { verifyToken, requireUser } from '../middleware/auth.middleware';
 import { uploadAvatar, handleUploadError } from '../middleware/upload.middleware';
@@ -55,7 +55,12 @@ router.put('/:id', requireUser, validate(userSchemas.update), updateUser);
  */
 router.put('/:id/password', requireUser, validate(userSchemas.changePassword), changePassword);
 router.get('/:id/preferences', requireUser, getUserPreferences);
-router.put('/:id/preferences', requireUser, validate(userSchemas.updatePreferences), updateUserPreferences);
+router.put(
+  '/:id/preferences',
+  requireUser,
+  validate(userSchemas.updatePreferences),
+  updateUserPreferences,
+);
 
 /**
  * @route   POST /api/users/:id/avatar
@@ -63,6 +68,12 @@ router.put('/:id/preferences', requireUser, validate(userSchemas.updatePreferenc
  * @access  Private (User can upload own avatar, Admin can upload any)
  * @body    FormData with image file
  */
-router.post('/:id/avatar', requireUser, uploadAvatar.single('avatar'), handleUploadError, uploadAvatarController);
+router.post(
+  '/:id/avatar',
+  requireUser,
+  uploadAvatar.single('avatar'),
+  handleUploadError,
+  uploadAvatarController,
+);
 
 export default router;

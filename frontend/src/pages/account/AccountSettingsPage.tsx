@@ -1,10 +1,10 @@
-import { useAccountSettings } from "../../features/account/hooks/useAccountSettings";
-import { SettingsSidebar } from "../../features/account/components/SettingsSidebar";
-import { ProfileSettings } from "../../features/account/components/ProfileSettings";
-import { SecuritySettings } from "../../features/account/components/SecuritySettings";
+import { useAccountSettings } from '../../features/account/hooks/useAccountSettings';
+import { SettingsSidebar } from '../../features/account/components/SettingsSidebar';
+import { ProfileSettings } from '../../features/account/components/ProfileSettings';
+import { SecuritySettings } from '../../features/account/components/SecuritySettings';
 // TODO: Re-enable when preferences feature is ready
 // import { PreferencesSettings } from "../../features/account/components/PreferencesSettings";
-import { useEffect } from "react";
+import { useEffect } from 'react';
 
 export default function AccountSettingsPage() {
   const {
@@ -15,16 +15,12 @@ export default function AccountSettingsPage() {
     setActiveTab,
     profileForm,
     passwordForm,
-    preferencesForm,
     profileErrors,
     passwordErrors,
     handleProfileChange,
     handlePasswordChange,
-    handlePreferencesChange,
     handleProfileSubmit,
     handlePasswordSubmit,
-    handlePreferencesSubmit,
-    isSavingPreferences,
     uploadAvatarPending,
     handleAvatarChange,
     showPassword,
@@ -38,7 +34,7 @@ export default function AccountSettingsPage() {
   } = useAccountSettings();
 
   useEffect(() => {
-    document.title = "Hồ sơ & Cài đặt | Research Progress System";
+    document.title = 'Hồ sơ & Cài đặt | Research Progress System';
   }, []);
 
   if (!user) {
@@ -64,9 +60,7 @@ export default function AccountSettingsPage() {
     <div className="w-full">
       <div className="page-header">
         <h1 className="page-title">Hồ sơ Người dùng & Cài đặt</h1>
-        <p className="page-subtitle">
-          Quản lý cài đặt tài khoản và tùy chọn của bạn
-        </p>
+        <p className="page-subtitle">Quản lý cài đặt tài khoản và tùy chọn của bạn</p>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
@@ -75,7 +69,7 @@ export default function AccountSettingsPage() {
         </div>
 
         <div className="lg:col-span-3 space-y-6">
-          {activeTab === "profile" && (
+          {activeTab === 'profile' && (
             <ProfileSettings
               form={profileForm}
               errors={profileErrors}
@@ -85,11 +79,11 @@ export default function AccountSettingsPage() {
               userProfile={userProfile}
               onAvatarChange={handleAvatarChange}
               isUploadingAvatar={uploadAvatarPending}
-              isStudent={user.role === "STUDENT"}
+              isStudent={user.role === 'STUDENT'}
             />
           )}
 
-          {activeTab === "security" && (
+          {activeTab === 'security' && (
             <SecuritySettings
               form={passwordForm}
               errors={passwordErrors}

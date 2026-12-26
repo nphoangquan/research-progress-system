@@ -44,7 +44,7 @@ export default function TaskAttachmentUploadModal({
       if (data.description) {
         formData.append('description', data.description);
       }
-      
+
       const response = await api.post(`/task-attachments/${taskId}/upload`, formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
@@ -74,17 +74,17 @@ export default function TaskAttachmentUploadModal({
   const uploadMultipleAttachmentsMutation = useMutation({
     mutationFn: async (data: { files: File[]; descriptions: string[] }) => {
       const formData = new FormData();
-      
+
       // Append all files
       data.files.forEach((file) => {
         formData.append('files', file);
       });
-      
+
       // Append descriptions as JSON array
       if (data.descriptions.length > 0) {
         formData.append('descriptions', JSON.stringify(data.descriptions));
       }
-      
+
       const response = await api.post(`/task-attachments/${taskId}/upload-multiple`, formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
@@ -151,173 +151,191 @@ export default function TaskAttachmentUploadModal({
     };
   }, [isOpen, handleClose]);
 
-  const validateFile = useCallback((file: File): string | null => {
-    if (!storageSettings) {
-      return 'Đang tải cài đặt, vui lòng thử lại sau';
-    }
-
-    // Check file size
-    const maxSizeMB = Math.round(storageSettings.maxFileSize / (1024 * 1024));
-    if (file.size > storageSettings.maxFileSize) {
-      return `Tệp "${file.name}" quá lớn (tối đa ${maxSizeMB}MB)`;
-    }
-    
-    // Check file type
-    if (file.type && !storageSettings.allowedFileTypes.includes(file.type)) {
-      // Allow files without type (some systems don't set MIME type)
-      // But warn if it's a known dangerous type
-      const extension = file.name.split('.').pop()?.toLowerCase();
-      const dangerousExtensions = ['exe', 'bat', 'cmd', 'com', 'pif', 'scr', 'vbs', 'js'];
-      if (extension && dangerousExtensions.includes(extension)) {
-        return `Loại tệp "${file.name}" không được phép vì lý do bảo mật`;
+  const validateFile = useCallback(
+    (file: File): string | null => {
+      if (!storageSettings) {
+        return 'Đang tải cài đặt, vui lòng thử lại sau';
       }
-      
-      // Show allowed types in error message
-      const allowedTypesList = storageSettings.allowedFileTypes
-        .map(type => {
-          if (type.startsWith('image/')) return 'ảnh';
-          if (type.includes('pdf')) return 'PDF';
-          if (type.includes('word') || type.includes('msword')) return 'DOC/DOCX';
-          if (type.includes('excel') || type.includes('spreadsheet')) return 'Excel';
-          if (type.includes('powerpoint') || type.includes('presentation')) return 'PPT/PPTX';
-          if (type.includes('zip') || type.includes('rar') || type.includes('7z')) return 'tệp nén';
-          if (type.includes('text/plain')) return 'TXT';
-          return null;
-        })
-        .filter(Boolean)
-        .join(', ');
-      
-      return `Loại tệp "${file.name}" không được phép. Chỉ cho phép: ${allowedTypesList || 'các loại tệp đã cấu hình'}`;
-    }
-    
-    return null;
-  }, [storageSettings]);
 
-  const handleFileSelect = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-    const files = event.target.files;
-    if (!files || files.length === 0) return;
-
-    const fileArray = Array.from(files);
-    const validFiles: File[] = [];
-    const errors: string[] = [];
-
-    fileArray.forEach(file => {
-      const error = validateFile(file);
-      if (error) {
-        errors.push(error);
-      } else {
-        validFiles.push(file);
+      // Check file size
+      const maxSizeMB = Math.round(storageSettings.maxFileSize / (1024 * 1024));
+      if (file.size > storageSettings.maxFileSize) {
+        return `Tệp "${file.name}" quá lớn (tối đa ${maxSizeMB}MB)`;
       }
-    });
 
-    if (errors.length > 0) {
-      errors.forEach(error => toast.error(error));
-    }
+      // Check file type
+      if (file.type && !storageSettings.allowedFileTypes.includes(file.type)) {
+        // Allow files without type (some systems don't set MIME type)
+        // But warn if it's a known dangerous type
+        const extension = file.name.split('.').pop()?.toLowerCase();
+        const dangerousExtensions = ['exe', 'bat', 'cmd', 'com', 'pif', 'scr', 'vbs', 'js'];
+        if (extension && dangerousExtensions.includes(extension)) {
+          return `Loại tệp "${file.name}" không được phép vì lý do bảo mật`;
+        }
 
-    if (validFiles.length > 0) {
-      if (isMultipleUpload) {
-        // Check total file count
-        if (uploadFiles.length + validFiles.length > MAX_FILES) {
+        // Show allowed types in error message
+        const allowedTypesList = storageSettings.allowedFileTypes
+          .map((type) => {
+            if (type.startsWith('image/')) return 'ảnh';
+            if (type.includes('pdf')) return 'PDF';
+            if (type.includes('word') || type.includes('msword')) return 'DOC/DOCX';
+            if (type.includes('excel') || type.includes('spreadsheet')) return 'Excel';
+            if (type.includes('powerpoint') || type.includes('presentation')) return 'PPT/PPTX';
+            if (type.includes('zip') || type.includes('rar') || type.includes('7z'))
+              return 'tệp nén';
+            if (type.includes('text/plain')) return 'TXT';
+            return null;
+          })
+          .filter(Boolean)
+          .join(', ');
+
+        return `Loại tệp "${file.name}" không được phép. Chỉ cho phép: ${allowedTypesList || 'các loại tệp đã cấu hình'}`;
+      }
+
+      return null;
+    },
+    [storageSettings],
+  );
+
+  const handleFileSelect = useCallback(
+    (event: ChangeEvent<HTMLInputElement>) => {
+      const files = event.target.files;
+      if (!files || files.length === 0) return;
+
+      const fileArray = Array.from(files);
+      const validFiles: File[] = [];
+      const errors: string[] = [];
+
+      fileArray.forEach((file) => {
+        const error = validateFile(file);
+        if (error) {
+          errors.push(error);
+        } else {
+          validFiles.push(file);
+        }
+      });
+
+      if (errors.length > 0) {
+        errors.forEach((error) => toast.error(error));
+      }
+
+      if (validFiles.length > 0) {
+        if (isMultipleUpload) {
+          // Check total file count
+          if (uploadFiles.length + validFiles.length > MAX_FILES) {
+            toast.error(`Bạn chỉ có thể tải lên tối đa ${MAX_FILES} tệp`);
+            const allowedCount = MAX_FILES - uploadFiles.length;
+            if (allowedCount > 0) {
+              setUploadFiles((prev) => [...prev, ...validFiles.slice(0, allowedCount)]);
+              setUploadDescriptions((prev) => [...prev, ...new Array(allowedCount).fill('')]);
+            }
+          } else {
+            setUploadFiles((prev) => [...prev, ...validFiles]);
+            setUploadDescriptions((prev) => [...prev, ...new Array(validFiles.length).fill('')]);
+          }
+        } else {
+          setUploadFile(validFiles[0]);
+        }
+      }
+    },
+    [isMultipleUpload, uploadFiles.length, validateFile],
+  );
+
+  const handleMultipleFileSelect = useCallback(
+    (event: ChangeEvent<HTMLInputElement>) => {
+      const files = event.target.files;
+      if (!files || files.length === 0) return;
+
+      const fileArray = Array.from(files);
+      const validFiles: File[] = [];
+      const errors: string[] = [];
+
+      fileArray.forEach((file) => {
+        const error = validateFile(file);
+        if (error) {
+          errors.push(error);
+        } else {
+          validFiles.push(file);
+        }
+      });
+
+      if (errors.length > 0) {
+        errors.forEach((error) => toast.error(error));
+      }
+
+      if (validFiles.length > 0) {
+        const totalFiles = uploadFiles.length + validFiles.length;
+        if (totalFiles > MAX_FILES) {
           toast.error(`Bạn chỉ có thể tải lên tối đa ${MAX_FILES} tệp`);
           const allowedCount = MAX_FILES - uploadFiles.length;
           if (allowedCount > 0) {
-            setUploadFiles(prev => [...prev, ...validFiles.slice(0, allowedCount)]);
-            setUploadDescriptions(prev => [...prev, ...new Array(allowedCount).fill('')]);
+            setUploadFiles((prev) => [...prev, ...validFiles.slice(0, allowedCount)]);
+            setUploadDescriptions((prev) => [...prev, ...new Array(allowedCount).fill('')]);
           }
         } else {
-          setUploadFiles(prev => [...prev, ...validFiles]);
-          setUploadDescriptions(prev => [...prev, ...new Array(validFiles.length).fill('')]);
+          setUploadFiles((prev) => [...prev, ...validFiles]);
+          setUploadDescriptions((prev) => [...prev, ...new Array(validFiles.length).fill('')]);
         }
-      } else {
-        setUploadFile(validFiles[0]);
       }
-    }
-  }, [isMultipleUpload, uploadFiles.length, validateFile]);
-
-  const handleMultipleFileSelect = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-    const files = event.target.files;
-    if (!files || files.length === 0) return;
-
-    const fileArray = Array.from(files);
-    const validFiles: File[] = [];
-    const errors: string[] = [];
-
-    fileArray.forEach(file => {
-      const error = validateFile(file);
-      if (error) {
-        errors.push(error);
-      } else {
-        validFiles.push(file);
-      }
-    });
-
-    if (errors.length > 0) {
-      errors.forEach(error => toast.error(error));
-    }
-
-    if (validFiles.length > 0) {
-      const totalFiles = uploadFiles.length + validFiles.length;
-      if (totalFiles > MAX_FILES) {
-        toast.error(`Bạn chỉ có thể tải lên tối đa ${MAX_FILES} tệp`);
-        const allowedCount = MAX_FILES - uploadFiles.length;
-        if (allowedCount > 0) {
-          setUploadFiles(prev => [...prev, ...validFiles.slice(0, allowedCount)]);
-          setUploadDescriptions(prev => [...prev, ...new Array(allowedCount).fill('')]);
-        }
-      } else {
-        setUploadFiles(prev => [...prev, ...validFiles]);
-        setUploadDescriptions(prev => [...prev, ...new Array(validFiles.length).fill('')]);
-      }
-    }
-  }, [uploadFiles.length, validateFile]);
+    },
+    [uploadFiles.length, validateFile],
+  );
 
   const handleUploadAttachment = useCallback(() => {
     if (!uploadFile) return;
-    
+
     // Final validation
     const error = validateFile(uploadFile);
     if (error) {
       toast.error(error);
       return;
     }
-    
+
     setUploadProgress(0);
     uploadAttachmentMutation.mutate({
       file: uploadFile,
-      description: uploadDescription || undefined
+      description: uploadDescription || undefined,
     });
   }, [uploadFile, uploadDescription, uploadAttachmentMutation, validateFile]);
 
   const handleMultipleUploadAttachment = useCallback(() => {
     if (uploadFiles.length === 0) return;
-    
+
     // Final validation
-    const invalidFiles = uploadFiles.filter(file => validateFile(file) !== null);
+    const invalidFiles = uploadFiles.filter((file) => validateFile(file) !== null);
     if (invalidFiles.length > 0) {
       toast.error('Một số tệp không hợp lệ. Vui lòng xóa chúng trước khi tải lên.');
       return;
     }
-    
+
     setUploadProgress(0);
-    
-    const finalDescriptions = globalDescription 
+
+    const finalDescriptions = globalDescription
       ? uploadFiles.map(() => globalDescription)
       : uploadDescriptions;
-    
+
     uploadMultipleAttachmentsMutation.mutate({
       files: uploadFiles,
-      descriptions: finalDescriptions
+      descriptions: finalDescriptions,
     });
-  }, [uploadFiles, globalDescription, uploadDescriptions, uploadMultipleAttachmentsMutation, validateFile]);
+  }, [
+    uploadFiles,
+    globalDescription,
+    uploadDescriptions,
+    uploadMultipleAttachmentsMutation,
+    validateFile,
+  ]);
 
   const handleRemoveFile = useCallback((index: number) => {
-    setUploadFiles(prev => prev.filter((_, i) => i !== index));
-    setUploadDescriptions(prev => prev.filter((_, i) => i !== index));
-    setExpandedFileDescriptions(prev => prev.filter(i => i !== index).map(i => i > index ? i - 1 : i));
+    setUploadFiles((prev) => prev.filter((_, i) => i !== index));
+    setUploadDescriptions((prev) => prev.filter((_, i) => i !== index));
+    setExpandedFileDescriptions((prev) =>
+      prev.filter((i) => i !== index).map((i) => (i > index ? i - 1 : i)),
+    );
   }, []);
 
   const handleDescriptionChange = useCallback((index: number, description: string) => {
-    setUploadDescriptions(prev => {
+    setUploadDescriptions((prev) => {
       const newDescriptions = [...prev];
       newDescriptions[index] = description;
       return newDescriptions;
@@ -325,10 +343,8 @@ export default function TaskAttachmentUploadModal({
   }, []);
 
   const toggleFileDescription = useCallback((index: number) => {
-    setExpandedFileDescriptions(prev => 
-      prev.includes(index) 
-        ? prev.filter(i => i !== index)
-        : [...prev, index]
+    setExpandedFileDescriptions((prev) =>
+      prev.includes(index) ? prev.filter((i) => i !== index) : [...prev, index],
     );
   }, []);
 
@@ -342,25 +358,31 @@ export default function TaskAttachmentUploadModal({
     setIsDragOver(false);
   }, []);
 
-  const handleDrop = useCallback((e: DragEvent<HTMLDivElement>) => {
-    e.preventDefault();
-    setIsDragOver(false);
-    
-    const droppedFiles = e.dataTransfer.files;
-    if (droppedFiles.length > 0) {
-      if (isMultipleUpload) {
-        handleMultipleFileSelect({ target: { files: droppedFiles } } as any);
-      } else {
-        handleFileSelect({ target: { files: [droppedFiles[0]] } } as any);
+  const handleDrop = useCallback(
+    (e: DragEvent<HTMLDivElement>) => {
+      e.preventDefault();
+      setIsDragOver(false);
+
+      const droppedFiles = e.dataTransfer.files;
+      if (droppedFiles.length > 0) {
+        if (isMultipleUpload) {
+          handleMultipleFileSelect({ target: { files: droppedFiles } } as any);
+        } else {
+          handleFileSelect({ target: { files: [droppedFiles[0]] } } as any);
+        }
       }
-    }
-  }, [isMultipleUpload, handleMultipleFileSelect, handleFileSelect]);
+    },
+    [isMultipleUpload, handleMultipleFileSelect, handleFileSelect],
+  );
 
   if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50">
-      <div ref={modalRef} className="bg-white rounded-lg shadow-xl max-w-4xl w-full mx-4 max-h-[90vh] overflow-hidden flex flex-col">
+      <div
+        ref={modalRef}
+        className="bg-white rounded-lg shadow-xl max-w-4xl w-full mx-4 max-h-[90vh] overflow-hidden flex flex-col"
+      >
         {/* Fixed Header */}
         <div className="p-6 border-b border-gray-200">
           <div className="flex items-center justify-between">
@@ -388,7 +410,7 @@ export default function TaskAttachmentUploadModal({
             </div>
           </div>
         </div>
-        
+
         {/* Scrollable Content */}
         <div className="p-6 flex-1 overflow-y-auto">
           <div className="space-y-4">
@@ -407,7 +429,8 @@ export default function TaskAttachmentUploadModal({
                 <Paperclip className="w-8 h-8 text-gray-400 mx-auto" />
                 <div>
                   <p className="text-sm text-gray-600">
-                    <span className="font-medium text-primary-600">Nhấp để tải lên</span> hoặc kéo thả
+                    <span className="font-medium text-primary-600">Nhấp để tải lên</span> hoặc kéo
+                    thả
                   </p>
                   <p className="text-xs text-gray-500 mt-1">
                     {isLoadingSettings ? (
@@ -415,18 +438,22 @@ export default function TaskAttachmentUploadModal({
                     ) : storageSettings ? (
                       <>
                         {storageSettings.allowedFileTypes
-                          .map(type => {
+                          .map((type) => {
                             if (type.startsWith('image/')) return 'ảnh';
                             if (type.includes('pdf')) return 'PDF';
                             if (type.includes('word') || type.includes('msword')) return 'DOC/DOCX';
-                            if (type.includes('excel') || type.includes('spreadsheet')) return 'Excel';
-                            if (type.includes('powerpoint') || type.includes('presentation')) return 'PPT/PPTX';
-                            if (type.includes('zip') || type.includes('rar') || type.includes('7z')) return 'tệp nén';
+                            if (type.includes('excel') || type.includes('spreadsheet'))
+                              return 'Excel';
+                            if (type.includes('powerpoint') || type.includes('presentation'))
+                              return 'PPT/PPTX';
+                            if (type.includes('zip') || type.includes('rar') || type.includes('7z'))
+                              return 'tệp nén';
                             if (type.includes('text/plain')) return 'TXT';
                             return null;
                           })
                           .filter(Boolean)
-                          .join(', ')} (tối đa {Math.round(storageSettings.maxFileSize / (1024 * 1024))}MB mỗi tệp)
+                          .join(', ')}{' '}
+                        (tối đa {Math.round(storageSettings.maxFileSize / (1024 * 1024))}MB mỗi tệp)
                       </>
                     ) : (
                       'Vui lòng thử lại sau'
@@ -435,7 +462,7 @@ export default function TaskAttachmentUploadModal({
                   </p>
                 </div>
               </div>
-              
+
               <input
                 type="file"
                 onChange={isMultipleUpload ? handleMultipleFileSelect : handleFileSelect}
@@ -471,7 +498,7 @@ export default function TaskAttachmentUploadModal({
                     <X className="w-4 h-4" />
                   </button>
                 </div>
-                
+
                 <div className="mt-3">
                   <label className="block text-sm font-medium text-gray-700 mb-1">
                     Mô tả (tùy chọn)
@@ -491,18 +518,21 @@ export default function TaskAttachmentUploadModal({
             {isMultipleUpload && uploadFiles.length > 0 && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h4 className="text-sm font-medium text-gray-700">Tệp đã chọn ({uploadFiles.length})</h4>
+                  <h4 className="text-sm font-medium text-gray-700">
+                    Tệp đã chọn ({uploadFiles.length})
+                  </h4>
                   {uploadFiles.length > 5 && (
-                    <div className="text-xs text-gray-500">
-                      Cuộn để xem tất cả tệp
-                    </div>
+                    <div className="text-xs text-gray-500">Cuộn để xem tất cả tệp</div>
                   )}
                 </div>
-                
+
                 {/* Compact File List with Scroll */}
                 <div className="max-h-80 overflow-y-auto space-y-2 border border-gray-200 rounded-lg p-3">
                   {uploadFiles.map((file, index) => (
-                    <div key={index} className="bg-white border border-gray-200 rounded-lg p-3 hover:bg-gray-50 transition-colors">
+                    <div
+                      key={index}
+                      className="bg-white border border-gray-200 rounded-lg p-3 hover:bg-gray-50 transition-colors"
+                    >
                       <div className="flex items-center justify-between">
                         <div className="flex items-center space-x-3 flex-1 min-w-0">
                           <Paperclip className="w-4 h-4 text-gray-400 flex-shrink-0" />
@@ -530,7 +560,7 @@ export default function TaskAttachmentUploadModal({
                           </button>
                         </div>
                       </div>
-                      
+
                       {/* Expandable Description */}
                       {expandedFileDescriptions.includes(index) && (
                         <div className="mt-3 pt-3 border-t border-gray-100">
@@ -549,7 +579,7 @@ export default function TaskAttachmentUploadModal({
                     </div>
                   ))}
                 </div>
-                
+
                 {/* Global Description Option */}
                 {uploadFiles.length > 3 && (
                   <div className="mt-4 p-3 bg-blue-50 border border-blue-200 rounded-lg">
@@ -580,7 +610,7 @@ export default function TaskAttachmentUploadModal({
                 <span>{uploadProgress}%</span>
               </div>
               <div className="w-full bg-gray-200 rounded-full h-2">
-                <div 
+                <div
                   className="bg-primary-600 h-2 rounded-full transition-all duration-300"
                   style={{ width: `${uploadProgress}%` }}
                 ></div>
@@ -592,7 +622,9 @@ export default function TaskAttachmentUploadModal({
             <button
               onClick={handleClose}
               className="btn-secondary"
-              disabled={uploadAttachmentMutation.isPending || uploadMultipleAttachmentsMutation.isPending}
+              disabled={
+                uploadAttachmentMutation.isPending || uploadMultipleAttachmentsMutation.isPending
+              }
             >
               Hủy
             </button>
@@ -613,4 +645,3 @@ export default function TaskAttachmentUploadModal({
     </div>
   );
 }
-

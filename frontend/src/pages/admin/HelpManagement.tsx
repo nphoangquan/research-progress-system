@@ -79,13 +79,16 @@ export default function HelpManagement() {
   });
 
   // Group articles by category
-  const articlesByCategory = articles.reduce((acc, article) => {
-    if (!acc[article.category]) {
-      acc[article.category] = [];
-    }
-    acc[article.category].push(article);
-    return acc;
-  }, {} as Record<string, HelpArticle[]>);
+  const articlesByCategory = articles.reduce(
+    (acc, article) => {
+      if (!acc[article.category]) {
+        acc[article.category] = [];
+      }
+      acc[article.category].push(article);
+      return acc;
+    },
+    {} as Record<string, HelpArticle[]>,
+  );
 
   // Toggle publish status mutation
   const togglePublishMutation = useMutation({
@@ -152,14 +155,9 @@ export default function HelpManagement() {
               <HelpCircle className="w-6 h-6" />
               Quản lý Trợ giúp
             </h1>
-            <p className="page-subtitle">
-              Tạo và quản lý các bài viết trợ giúp
-            </p>
+            <p className="page-subtitle">Tạo và quản lý các bài viết trợ giúp</p>
           </div>
-          <button
-            onClick={handleCreate}
-            className="btn-primary flex items-center gap-2"
-          >
+          <button onClick={handleCreate} className="btn-primary flex items-center gap-2">
             <Plus className="w-4 h-4" />
             Tạo bài viết
           </button>
@@ -170,9 +168,7 @@ export default function HelpManagement() {
       <div className="mb-6">
         <div className="flex items-end gap-4 flex-wrap">
           <div className="flex-1 min-w-0">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Tìm kiếm
-            </label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Tìm kiếm</label>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none" />
               <input
@@ -180,9 +176,7 @@ export default function HelpManagement() {
                 placeholder="Tìm kiếm bài viết..."
                 className="input pl-10 w-full text-sm min-h-[42px]"
                 value={filters.search}
-                onChange={(e) =>
-                  setFilters((prev) => ({ ...prev, search: e.target.value }))
-                }
+                onChange={(e) => setFilters((prev) => ({ ...prev, search: e.target.value }))}
               />
             </div>
           </div>
@@ -249,9 +243,7 @@ export default function HelpManagement() {
                       <div className="flex items-start justify-between gap-4">
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-2">
-                            <h3 className="text-lg font-medium text-gray-900">
-                              {article.title}
-                            </h3>
+                            <h3 className="text-lg font-medium text-gray-900">{article.title}</h3>
                             {article.isPublished ? (
                               <span className="flex items-center gap-1 text-xs text-green-600 bg-green-50 px-2 py-1 rounded">
                                 <Eye className="w-3 h-3" />
@@ -270,15 +262,11 @@ export default function HelpManagement() {
                           <div className="flex items-center gap-4 text-xs text-gray-500">
                             <span>Thứ tự: {article.order}</span>
                             <span>•</span>
-                            <span>
-                              Tạo bởi: {article.creator.fullName}
-                            </span>
+                            <span>Tạo bởi: {article.creator.fullName}</span>
                             {article.updater && (
                               <>
                                 <span>•</span>
-                                <span>
-                                  Cập nhật bởi: {article.updater.fullName}
-                                </span>
+                                <span>Cập nhật bởi: {article.updater.fullName}</span>
                               </>
                             )}
                           </div>
@@ -364,4 +352,3 @@ export default function HelpManagement() {
     </div>
   );
 }
-

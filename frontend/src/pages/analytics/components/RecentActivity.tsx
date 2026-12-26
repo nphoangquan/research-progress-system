@@ -53,8 +53,6 @@ export default function RecentActivity({ analytics }: RecentActivityProps) {
           </div>
         </div>
       </div>
-
-      </div>
-    );
+    </div>
+  );
 }
-

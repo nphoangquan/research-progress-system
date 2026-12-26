@@ -54,9 +54,7 @@ export default function SystemSettings() {
           <Settings className="w-6 h-6 text-gray-600" />
           <h1 className="page-title">Cài đặt Hệ thống</h1>
         </div>
-        <p className="text-sm text-gray-600 mt-2">
-          Quản lý cấu hình và thiết lập hệ thống
-        </p>
+        <p className="text-sm text-gray-600 mt-2">Quản lý cấu hình và thiết lập hệ thống</p>
       </div>
 
       {/* Tabs */}
@@ -93,4 +91,3 @@ export default function SystemSettings() {
     </div>
   );
 }
-

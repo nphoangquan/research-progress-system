@@ -4,7 +4,19 @@ import { useNavigate } from 'react-router-dom';
 import api from '../lib/axios';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../utils/errorUtils';
-import { Bell, Check, CheckCheck, Trash2, Clock, FileText, CheckSquare, FolderOpen, AlertCircle, MessageSquare, Award } from 'lucide-react';
+import {
+  Bell,
+  Check,
+  CheckCheck,
+  Trash2,
+  Clock,
+  FileText,
+  CheckSquare,
+  FolderOpen,
+  AlertCircle,
+  MessageSquare,
+  Award,
+} from 'lucide-react';
 import Pagination from '../components/ui/Pagination';
 import SelectDropdown from '../components/ui/SelectDropdown';
 import { useWebSocketEvents } from '../hooks/useWebSocketEvents';
@@ -12,7 +24,15 @@ import { useNotificationCount } from '../hooks/useNotificationCount';
 
 interface Notification {
   id: string;
-  type: 'TASK_ASSIGNED' | 'TASK_COMPLETED' | 'DOCUMENT_UPLOADED' | 'PROJECT_STATUS_CHANGED' | 'DEADLINE_APPROACHING' | 'COMMENT_ADDED' | 'TASK_GRADED' | 'TASK_GRADE_UPDATED';
+  type:
+    | 'TASK_ASSIGNED'
+    | 'TASK_COMPLETED'
+    | 'DOCUMENT_UPLOADED'
+    | 'PROJECT_STATUS_CHANGED'
+    | 'DEADLINE_APPROACHING'
+    | 'COMMENT_ADDED'
+    | 'TASK_GRADED'
+    | 'TASK_GRADE_UPDATED';
   title: string;
   message: string;
   isRead: boolean;
@@ -205,9 +225,7 @@ export default function Notifications() {
               <Bell className="w-6 h-6" />
               Thông báo
             </h1>
-            <p className="page-subtitle">
-              Xem và quản lý tất cả thông báo của bạn
-            </p>
+            <p className="page-subtitle">Xem và quản lý tất cả thông báo của bạn</p>
           </div>
           <div className="flex items-center gap-2 flex-wrap">
             {unreadCount > 0 && (
@@ -265,7 +283,10 @@ export default function Notifications() {
               }}
               options={[
                 { id: '', fullName: 'Tất cả' },
-                ...Object.entries(typeLabels).map(([value, label]) => ({ id: value, fullName: label })),
+                ...Object.entries(typeLabels).map(([value, label]) => ({
+                  id: value,
+                  fullName: label,
+                })),
               ]}
               placeholder="Tất cả loại"
             />
@@ -296,85 +317,92 @@ export default function Notifications() {
         <>
           <div className="card">
             <div className="divide-y divide-gray-200">
-            {notifications.map((notification) => {
-              const Icon = typeIcons[notification.type];
-              return (
-                <div
-                  key={notification.id}
-                  className={`px-6 py-4 hover:bg-gray-50 transition-colors ${
-                    !notification.isRead ? 'bg-blue-50' : ''
-                  }`}
-                >
-                  <div className="flex items-start gap-4">
-                    <div className={`flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center ${
-                      !notification.isRead ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-600'
-                    }`}>
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-1">
-                            <h3
-                              className={`font-medium ${
-                                !notification.isRead ? 'text-gray-900' : 'text-gray-700'
-                              } cursor-pointer truncate`}
+              {notifications.map((notification) => {
+                const Icon = typeIcons[notification.type];
+                return (
+                  <div
+                    key={notification.id}
+                    className={`px-6 py-4 hover:bg-gray-50 transition-colors ${
+                      !notification.isRead ? 'bg-blue-50' : ''
+                    }`}
+                  >
+                    <div className="flex items-start gap-4">
+                      <div
+                        className={`flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center ${
+                          !notification.isRead
+                            ? 'bg-blue-100 text-blue-600'
+                            : 'bg-gray-100 text-gray-600'
+                        }`}
+                      >
+                        <Icon className="w-5 h-5" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-start justify-between gap-4">
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 mb-1">
+                              <h3
+                                className={`font-medium ${
+                                  !notification.isRead ? 'text-gray-900' : 'text-gray-700'
+                                } cursor-pointer truncate`}
+                                onClick={() => handleNotificationClick(notification)}
+                                title={notification.title}
+                              >
+                                {notification.title}
+                              </h3>
+                              {!notification.isRead && (
+                                <span className="flex-shrink-0 w-2 h-2 bg-blue-600 rounded-full"></span>
+                              )}
+                            </div>
+                            <p
+                              className="text-sm text-gray-600 mb-2 line-clamp-2 cursor-pointer"
                               onClick={() => handleNotificationClick(notification)}
-                              title={notification.title}
+                              title={notification.message}
                             >
-                              {notification.title}
-                            </h3>
-                            {!notification.isRead && (
-                              <span className="flex-shrink-0 w-2 h-2 bg-blue-600 rounded-full"></span>
-                            )}
-                          </div>
-                          <p
-                            className="text-sm text-gray-600 mb-2 line-clamp-2 cursor-pointer"
-                            onClick={() => handleNotificationClick(notification)}
-                            title={notification.message}
-                          >
-                            {notification.message}
-                          </p>
-                          <div className="flex items-center gap-4 text-xs text-gray-500">
-                            <span className="flex items-center gap-1">
-                              <Clock className="w-3 h-3" />
-                              {formatDate(notification.createdAt)}
-                            </span>
-                            {notification.project && (
-                              <span className="flex items-center gap-1 truncate" title={notification.project.title}>
-                                <FolderOpen className="w-3 h-3" />
-                                <span className="truncate">{notification.project.title}</span>
+                              {notification.message}
+                            </p>
+                            <div className="flex items-center gap-4 text-xs text-gray-500">
+                              <span className="flex items-center gap-1">
+                                <Clock className="w-3 h-3" />
+                                {formatDate(notification.createdAt)}
                               </span>
-                            )}
-                            <span className="text-gray-400">{typeLabels[notification.type]}</span>
+                              {notification.project && (
+                                <span
+                                  className="flex items-center gap-1 truncate"
+                                  title={notification.project.title}
+                                >
+                                  <FolderOpen className="w-3 h-3" />
+                                  <span className="truncate">{notification.project.title}</span>
+                                </span>
+                              )}
+                              <span className="text-gray-400">{typeLabels[notification.type]}</span>
+                            </div>
                           </div>
-                        </div>
-                        <div className="flex items-center gap-2 flex-shrink-0">
-                          {!notification.isRead && (
+                          <div className="flex items-center gap-2 flex-shrink-0">
+                            {!notification.isRead && (
+                              <button
+                                onClick={() => handleMarkAsRead(notification.id)}
+                                disabled={markAsReadMutation.isPending}
+                                className="p-2 text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors disabled:opacity-50"
+                                title="Đánh dấu đã đọc"
+                              >
+                                <Check className="w-4 h-4" />
+                              </button>
+                            )}
                             <button
-                              onClick={() => handleMarkAsRead(notification.id)}
-                              disabled={markAsReadMutation.isPending}
-                              className="p-2 text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors disabled:opacity-50"
-                              title="Đánh dấu đã đọc"
+                              onClick={() => handleDelete(notification.id)}
+                              disabled={deleteMutation.isPending}
+                              className="p-2 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
+                              title="Xóa"
                             >
-                              <Check className="w-4 h-4" />
+                              <Trash2 className="w-4 h-4" />
                             </button>
-                          )}
-                          <button
-                            onClick={() => handleDelete(notification.id)}
-                            disabled={deleteMutation.isPending}
-                            className="p-2 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
-                            title="Xóa"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
+                          </div>
                         </div>
                       </div>
                     </div>
                   </div>
-                </div>
-              );
-            })}
+                );
+              })}
             </div>
           </div>
 
@@ -395,4 +423,3 @@ export default function Notifications() {
     </div>
   );
 }
-

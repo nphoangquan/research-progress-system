@@ -61,37 +61,49 @@ export default function TaskInfoSidebar({
     const options = users || projectMembers || [];
     return options.map((member) => ({
       id: member.id,
-      fullName: member.role ? `${member.fullName} (${member.role})` : member.fullName
+      fullName: member.role ? `${member.fullName} (${member.role})` : member.fullName,
     }));
   }, [users, projectMembers]);
 
-  const statusOptions = useMemo(() => [
-    { id: 'TODO', fullName: 'Cần làm' },
-    { id: 'IN_PROGRESS', fullName: 'Đang thực hiện' },
-    { id: 'REVIEW', fullName: 'Đang xem xét' },
-    { id: 'COMPLETED', fullName: 'Hoàn thành' }
-  ], []);
+  const statusOptions = useMemo(
+    () => [
+      { id: 'TODO', fullName: 'Cần làm' },
+      { id: 'IN_PROGRESS', fullName: 'Đang thực hiện' },
+      { id: 'REVIEW', fullName: 'Đang xem xét' },
+      { id: 'COMPLETED', fullName: 'Hoàn thành' },
+    ],
+    [],
+  );
 
-  const statusLabels = useMemo<Record<string, string>>(() => ({
-    TODO: 'Cần làm',
-    IN_PROGRESS: 'Đang thực hiện',
-    REVIEW: 'Đang xem xét',
-    COMPLETED: 'Hoàn thành'
-  }), []);
+  const statusLabels = useMemo<Record<string, string>>(
+    () => ({
+      TODO: 'Cần làm',
+      IN_PROGRESS: 'Đang thực hiện',
+      REVIEW: 'Đang xem xét',
+      COMPLETED: 'Hoàn thành',
+    }),
+    [],
+  );
 
-  const priorityOptions = useMemo(() => [
-    { id: 'LOW', fullName: 'Thấp' },
-    { id: 'MEDIUM', fullName: 'Trung bình' },
-    { id: 'HIGH', fullName: 'Cao' },
-    { id: 'URGENT', fullName: 'Khẩn cấp' }
-  ], []);
+  const priorityOptions = useMemo(
+    () => [
+      { id: 'LOW', fullName: 'Thấp' },
+      { id: 'MEDIUM', fullName: 'Trung bình' },
+      { id: 'HIGH', fullName: 'Cao' },
+      { id: 'URGENT', fullName: 'Khẩn cấp' },
+    ],
+    [],
+  );
 
-  const priorityLabels = useMemo<Record<string, string>>(() => ({
-    LOW: 'Thấp',
-    MEDIUM: 'Trung bình',
-    HIGH: 'Cao',
-    URGENT: 'Khẩn cấp'
-  }), []);
+  const priorityLabels = useMemo<Record<string, string>>(
+    () => ({
+      LOW: 'Thấp',
+      MEDIUM: 'Trung bình',
+      HIGH: 'Cao',
+      URGENT: 'Khẩn cấp',
+    }),
+    [],
+  );
 
   return (
     <div className="space-y-6">
@@ -113,7 +125,9 @@ export default function TaskInfoSidebar({
                 placeholder="Chọn trạng thái..."
               />
             ) : (
-              <span className={`px-3 py-1 text-sm font-medium rounded-full whitespace-nowrap ${getStatusColor(task.status)}`}>
+              <span
+                className={`px-3 py-1 text-sm font-medium rounded-full whitespace-nowrap ${getStatusColor(task.status)}`}
+              >
                 {statusLabels[task.status] ?? task.status.replace('_', ' ')}
               </span>
             )}
@@ -151,7 +165,9 @@ export default function TaskInfoSidebar({
             ) : (
               <div className="flex items-center">
                 <User className="w-4 h-4 text-gray-400 mr-2" />
-                <span className="text-sm text-gray-900">{task.assignee?.fullName || 'Chưa được gán'}</span>
+                <span className="text-sm text-gray-900">
+                  {task.assignee?.fullName || 'Chưa được gán'}
+                </span>
               </div>
             )}
           </div>
@@ -168,7 +184,9 @@ export default function TaskInfoSidebar({
             ) : (
               <div className="flex items-center">
                 <Calendar className="w-4 h-4 text-gray-400 mr-2" />
-                <span className={`text-sm ${isOverdue(task.dueDate, task.status) ? 'text-red-600' : 'text-gray-900'}`}>
+                <span
+                  className={`text-sm ${isOverdue(task.dueDate, task.status) ? 'text-red-600' : 'text-gray-900'}`}
+                >
                   {formatDate(task.dueDate) || 'Chưa có hạn chót'}
                 </span>
               </div>
@@ -180,7 +198,7 @@ export default function TaskInfoSidebar({
             <label className="block text-sm font-medium text-gray-700 mb-2">Nhãn</label>
             {task.labels && task.labels.length > 0 ? (
               <div className="flex flex-wrap gap-2">
-                {task.labels.map(label => (
+                {task.labels.map((label) => (
                   <LabelChip key={label.id} label={label} size="sm" />
                 ))}
               </div>
@@ -194,21 +212,19 @@ export default function TaskInfoSidebar({
             <label className="block text-sm font-medium text-gray-700 mb-2">Ngày tạo</label>
             <div className="flex items-center">
               <Clock className="w-4 h-4 text-gray-400 mr-2" />
-              <span className="text-sm text-gray-900">
-                {formatDateTime(task.createdAt)}
-              </span>
+              <span className="text-sm text-gray-900">{formatDateTime(task.createdAt)}</span>
             </div>
           </div>
 
           {/* Completed Date */}
           {task.completedAt && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Ngày hoàn thành</label>
+              <label className="block text-sm font-medium text-gray-700 mb-2">
+                Ngày hoàn thành
+              </label>
               <div className="flex items-center">
                 <CheckCircle className="w-4 h-4 text-green-500 mr-2" />
-                <span className="text-sm text-gray-900">
-                  {formatDateTime(task.completedAt)}
-                </span>
+                <span className="text-sm text-gray-900">{formatDateTime(task.completedAt)}</span>
               </div>
             </div>
           )}
@@ -217,4 +233,3 @@ export default function TaskInfoSidebar({
     </div>
   );
 }
-

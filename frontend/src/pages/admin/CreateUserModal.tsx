@@ -76,7 +76,7 @@ export default function CreateUserModal({ isOpen, onClose }: CreateUserModalProp
     onError: (error: any) => {
       const errorMessage = getErrorMessage(error, 'Không thể tạo người dùng');
       toast.error(errorMessage);
-      
+
       // Set field-specific errors if available
       if (error.response?.data?.errors) {
         setErrors(error.response.data.errors);
@@ -84,59 +84,65 @@ export default function CreateUserModal({ isOpen, onClose }: CreateUserModalProp
     },
   });
 
-  const handleSubmit = useCallback((e: React.FormEvent) => {
-    e.preventDefault();
-    
-    // Validation
-    const newErrors: { [key: string]: string } = {};
-    if (!formData.fullName.trim()) {
-      newErrors.fullName = 'Họ tên là bắt buộc';
-    }
-    if (!formData.email.trim()) {
-      newErrors.email = 'Email là bắt buộc';
-    } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
-      newErrors.email = 'Email không hợp lệ';
-    }
-    if (!formData.password) {
-      newErrors.password = 'Mật khẩu là bắt buộc';
-    } else if (formData.password.length < 6) {
-      newErrors.password = 'Mật khẩu phải có ít nhất 6 ký tự';
-    }
-    if (!formData.role) {
-      newErrors.role = 'Vai trò là bắt buộc';
-    }
+  const handleSubmit = useCallback(
+    (e: React.FormEvent) => {
+      e.preventDefault();
 
-    if (Object.keys(newErrors).length > 0) {
-      setErrors(newErrors);
-      return;
-    }
+      // Validation
+      const newErrors: { [key: string]: string } = {};
+      if (!formData.fullName.trim()) {
+        newErrors.fullName = 'Họ tên là bắt buộc';
+      }
+      if (!formData.email.trim()) {
+        newErrors.email = 'Email là bắt buộc';
+      } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)) {
+        newErrors.email = 'Email không hợp lệ';
+      }
+      if (!formData.password) {
+        newErrors.password = 'Mật khẩu là bắt buộc';
+      } else if (formData.password.length < 6) {
+        newErrors.password = 'Mật khẩu phải có ít nhất 6 ký tự';
+      }
+      if (!formData.role) {
+        newErrors.role = 'Vai trò là bắt buộc';
+      }
 
-    createUserMutation.mutate(formData);
-  }, [formData, createUserMutation]);
+      if (Object.keys(newErrors).length > 0) {
+        setErrors(newErrors);
+        return;
+      }
 
-  const handleChange = useCallback((field: string, value: any) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
-    // Clear error when user starts typing
-    if (errors[field]) {
-      setErrors(prev => {
-        const newErrors = { ...prev };
-        delete newErrors[field];
-        return newErrors;
-      });
-    }
-  }, [errors]);
+      createUserMutation.mutate(formData);
+    },
+    [formData, createUserMutation],
+  );
+
+  const handleChange = useCallback(
+    (field: string, value: any) => {
+      setFormData((prev) => ({ ...prev, [field]: value }));
+      // Clear error when user starts typing
+      if (errors[field]) {
+        setErrors((prev) => {
+          const newErrors = { ...prev };
+          delete newErrors[field];
+          return newErrors;
+        });
+      }
+    },
+    [errors],
+  );
 
   if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div ref={modalRef} className="bg-white rounded-lg p-6 max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto">
+      <div
+        ref={modalRef}
+        className="bg-white rounded-lg p-6 max-w-md w-full mx-4 max-h-[90vh] overflow-y-auto"
+      >
         <div className="flex items-center justify-between mb-6">
           <h3 className="text-lg font-semibold text-gray-900">Tạo người dùng mới</h3>
-          <button
-            onClick={onClose}
-            className="text-gray-400 hover:text-gray-600 transition-colors"
-          >
+          <button onClick={onClose} className="text-gray-400 hover:text-gray-600 transition-colors">
             <X className="w-5 h-5" />
           </button>
         </div>
@@ -154,9 +160,7 @@ export default function CreateUserModal({ isOpen, onClose }: CreateUserModalProp
               onChange={(e) => handleChange('fullName', e.target.value)}
               placeholder="Nhập họ tên"
             />
-            {errors.fullName && (
-              <p className="mt-1 text-sm text-error-600">{errors.fullName}</p>
-            )}
+            {errors.fullName && <p className="mt-1 text-sm text-error-600">{errors.fullName}</p>}
           </div>
 
           {/* Email */}
@@ -171,9 +175,7 @@ export default function CreateUserModal({ isOpen, onClose }: CreateUserModalProp
               onChange={(e) => handleChange('email', e.target.value)}
               placeholder="user@example.com"
             />
-            {errors.email && (
-              <p className="mt-1 text-sm text-error-600">{errors.email}</p>
-            )}
+            {errors.email && <p className="mt-1 text-sm text-error-600">{errors.email}</p>}
           </div>
 
           {/* Password */}
@@ -197,9 +199,7 @@ export default function CreateUserModal({ isOpen, onClose }: CreateUserModalProp
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
-            {errors.password && (
-              <p className="mt-1 text-sm text-error-600">{errors.password}</p>
-            )}
+            {errors.password && <p className="mt-1 text-sm text-error-600">{errors.password}</p>}
           </div>
 
           {/* Role */}
@@ -216,17 +216,13 @@ export default function CreateUserModal({ isOpen, onClose }: CreateUserModalProp
               <option value="LECTURER">Giảng viên</option>
               <option value="ADMIN">Quản trị viên</option>
             </select>
-            {errors.role && (
-              <p className="mt-1 text-sm text-error-600">{errors.role}</p>
-            )}
+            {errors.role && <p className="mt-1 text-sm text-error-600">{errors.role}</p>}
           </div>
 
           {/* Student ID */}
           {formData.role === 'STUDENT' && (
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Mã sinh viên
-              </label>
+              <label className="block text-sm font-medium text-gray-700 mb-1">Mã sinh viên</label>
               <input
                 type="text"
                 className="input"
@@ -262,11 +258,7 @@ export default function CreateUserModal({ isOpen, onClose }: CreateUserModalProp
             >
               Hủy
             </button>
-            <button
-              type="submit"
-              className="btn-primary"
-              disabled={createUserMutation.isPending}
-            >
+            <button type="submit" className="btn-primary" disabled={createUserMutation.isPending}>
               {createUserMutation.isPending ? 'Đang tạo...' : 'Tạo người dùng'}
             </button>
           </div>
@@ -275,4 +267,3 @@ export default function CreateUserModal({ isOpen, onClose }: CreateUserModalProp
     </div>
   );
 }
-

@@ -23,9 +23,9 @@ export class WebSocketService {
       cors: {
         origin: process.env.FRONTEND_URL || 'http://localhost:5173',
         methods: ['GET', 'POST'],
-        credentials: true
+        credentials: true,
       },
-      allowEIO3: true
+      allowEIO3: true,
     });
 
     this.setupMiddleware();
@@ -37,8 +37,10 @@ export class WebSocketService {
     // Authentication middleware
     this.io.use(async (socket: AuthenticatedSocket, next) => {
       try {
-        const token = socket.handshake.auth.token || socket.handshake.headers.authorization?.replace('Bearer ', '');
-        
+        const token =
+          socket.handshake.auth.token ||
+          socket.handshake.headers.authorization?.replace('Bearer ', '');
+
         if (!token) {
           return next(new Error('Authentication error: No token provided'));
         }
@@ -54,7 +56,7 @@ export class WebSocketService {
         socket.token = token;
         socket.userId = user.id;
         socket.userRole = user.role;
-        
+
         next();
       } catch (error) {
         next(new Error('Authentication error: Invalid token'));
@@ -80,17 +82,17 @@ export class WebSocketService {
   private setupEventHandlers() {
     this.io.on('connection', (socket: AuthenticatedSocket) => {
       console.log(`User ${socket.userId} connected (${socket.id})`);
-      
+
       // Track connected user (support multiple sockets per user for multiple tabs)
       if (socket.userId) {
         if (!this.connectedUsers.has(socket.userId)) {
           this.connectedUsers.set(socket.userId, new Set());
         }
         this.connectedUsers.get(socket.userId)!.add(socket.id);
-        
+
         // Join user to their personal room
         socket.join(`user:${socket.userId}`);
-        
+
         // Join user to project rooms based on their role
         this.joinProjectRooms(socket);
       }
@@ -113,7 +115,8 @@ export class WebSocketService {
       // Handle joining specific project room
       socket.on('join-project', async (projectId: string) => {
         try {
-          if (typeof projectId !== 'string' || !(await this.canAccessProject(socket, projectId))) return;
+          if (typeof projectId !== 'string' || !(await this.canAccessProject(socket, projectId)))
+            return;
           socket.join(`project:${projectId}`);
           console.log(`User ${socket.userId} joined project room: ${projectId}`);
         } catch (error) {
@@ -134,12 +137,9 @@ export class WebSocketService {
     const project = await prisma.project.findFirst({
       where: {
         id: projectId,
-        OR: [
-          { lecturerId: socket.userId! },
-          { students: { some: { studentId: socket.userId! } } }
-        ]
+        OR: [{ lecturerId: socket.userId! }, { students: { some: { studentId: socket.userId! } } }],
       },
-      select: { id: true }
+      select: { id: true },
     });
     return project !== null;
   }
@@ -151,27 +151,27 @@ export class WebSocketService {
       if (socket.userRole === 'ADMIN') {
         // Admin joins all project rooms
         const projects = await prisma.project.findMany({
-          select: { id: true }
+          select: { id: true },
         });
-        projects.forEach(project => {
+        projects.forEach((project) => {
           socket.join(`project:${project.id}`);
         });
       } else if (socket.userRole === 'LECTURER') {
         // Lecturer joins their managed projects
         const projects = await prisma.project.findMany({
           where: { lecturerId: socket.userId },
-          select: { id: true }
+          select: { id: true },
         });
-        projects.forEach(project => {
+        projects.forEach((project) => {
           socket.join(`project:${project.id}`);
         });
       } else if (socket.userRole === 'STUDENT') {
         // Student joins their assigned projects
         const projectStudents = await prisma.projectStudent.findMany({
           where: { studentId: socket.userId },
-          select: { projectId: true }
+          select: { projectId: true },
         });
-        projectStudents.forEach(ps => {
+        projectStudents.forEach((ps) => {
           socket.join(`project:${ps.projectId}`);
         });
       }
@@ -184,7 +184,8 @@ export class WebSocketService {
   public updateProjectRoom(projectId: string, joinedIds: string[], removedIds: string[]) {
     const userRooms = (ids: string[]) => ids.map((id) => `user:${id}`);
     // in([]) would address every socket
-    if (removedIds.length > 0) this.io.in(userRooms(removedIds)).socketsLeave(`project:${projectId}`);
+    if (removedIds.length > 0)
+      this.io.in(userRooms(removedIds)).socketsLeave(`project:${projectId}`);
     if (joinedIds.length > 0) this.io.in(userRooms(joinedIds)).socketsJoin(`project:${projectId}`);
   }
 
@@ -192,7 +193,7 @@ export class WebSocketService {
   public emitTaskCreated(task: any, projectId: string) {
     this.io.to(`project:${projectId}`).emit('task-created', {
       task,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
     console.log(`Task created event sent to project ${projectId}`);
   }
@@ -201,7 +202,7 @@ export class WebSocketService {
     this.io.to(`project:${projectId}`).emit('task-updated', {
       task,
       changes,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
     console.log(`Task updated event sent to project ${projectId}`);
   }
@@ -209,7 +210,7 @@ export class WebSocketService {
   public emitTaskDeleted(taskId: string, projectId: string) {
     this.io.to(`project:${projectId}`).emit('task-deleted', {
       taskId,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
     console.log(`Task deleted event sent to project ${projectId}`);
   }
@@ -219,9 +220,11 @@ export class WebSocketService {
       task,
       oldStatus,
       newStatus,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
-    console.log(`Task status changed event sent to project ${projectId}: ${oldStatus} → ${newStatus}`);
+    console.log(
+      `Task status changed event sent to project ${projectId}: ${oldStatus} → ${newStatus}`,
+    );
   }
 
   // Comment Events
@@ -229,7 +232,7 @@ export class WebSocketService {
     this.io.to(`project:${projectId}`).emit('comment-added', {
       comment,
       taskId,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
     console.log(`Comment added event sent to project ${projectId}`);
   }
@@ -238,7 +241,7 @@ export class WebSocketService {
     this.io.to(`project:${projectId}`).emit('comment-updated', {
       comment,
       taskId,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
     console.log(`Comment updated event sent to project ${projectId}`);
   }
@@ -247,7 +250,7 @@ export class WebSocketService {
     this.io.to(`project:${projectId}`).emit('comment-deleted', {
       commentId,
       taskId,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
     console.log(`Comment deleted event sent to project ${projectId}`);
   }
@@ -256,14 +259,14 @@ export class WebSocketService {
   public emitUserOnline(userId: string) {
     this.io.emit('user-online', {
       userId,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
   }
 
   public emitUserOffline(userId: string) {
     this.io.emit('user-offline', {
       userId,
-      timestamp: new Date().toISOString()
+      timestamp: new Date().toISOString(),
     });
   }
 

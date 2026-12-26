@@ -1,20 +1,26 @@
+# Build từ thư mục gốc của repo: docker build -f frontend/Dockerfile .
 FROM node:24-bookworm-slim AS build
 
-WORKDIR /app
+RUN corepack enable
 
-COPY package.json package-lock.json ./
-RUN npm ci
+WORKDIR /repo
 
-COPY . .
+# Yarn cần package.json của mọi workspace
+COPY package.json yarn.lock .yarnrc.yml ./
+COPY backend/package.json backend/
+COPY frontend/package.json frontend/
+RUN yarn workspaces focus frontend
+
+COPY frontend frontend
 
 ARG VITE_API_URL=/api
 ENV VITE_API_URL=$VITE_API_URL
 
-RUN npm run build
+RUN yarn workspace frontend build
 
 FROM nginx:1.30-alpine
 
-COPY --from=build /app/dist /usr/share/nginx/html
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --from=build /repo/frontend/dist /usr/share/nginx/html
+COPY frontend/nginx.conf /etc/nginx/conf.d/default.conf
 
 EXPOSE 80

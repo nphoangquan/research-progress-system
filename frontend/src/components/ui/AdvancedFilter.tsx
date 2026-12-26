@@ -1,15 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import type { KeyboardEvent } from 'react';
-import { 
-  Filter, 
-  X, 
-  Calendar, 
-  User, 
-  FileText, 
-  Search,
-  ChevronDown,
-  ChevronUp
-} from 'lucide-react';
+import { Filter, X, Search, ChevronDown, ChevronUp } from 'lucide-react';
 import FilterPresetManager from '../FilterPresetManager';
 import UserFilterSelector from './UserFilterSelector';
 
@@ -20,11 +11,11 @@ interface AdvancedFilterProps {
   className?: string;
 }
 
-export default function AdvancedFilter({ 
-  entityType, 
-  filters, 
+export default function AdvancedFilter({
+  entityType,
+  filters,
   onFiltersChange,
-  className = "" 
+  className = '',
 }: AdvancedFilterProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [localFilters, setLocalFilters] = useState(filters);
@@ -52,21 +43,26 @@ export default function AdvancedFilter({
     onFiltersChange(clearedFilters);
   }, [onFiltersChange]);
 
-  const handleKeyPress = useCallback((e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === 'Enter') {
-      applyFilters();
-    }
-  }, [applyFilters]);
+  const handleKeyPress = useCallback(
+    (e: KeyboardEvent<HTMLInputElement>) => {
+      if (e.key === 'Enter') {
+        applyFilters();
+      }
+    },
+    [applyFilters],
+  );
 
   const hasActiveFilters = useMemo(() => {
-    return Object.keys(localFilters).some(key => 
-      localFilters[key] !== undefined && localFilters[key] !== '' && localFilters[key] !== null
+    return Object.keys(localFilters).some(
+      (key) =>
+        localFilters[key] !== undefined && localFilters[key] !== '' && localFilters[key] !== null,
     );
   }, [localFilters]);
 
   const getFilterCount = useMemo(() => {
-    return Object.keys(localFilters).filter(key => 
-      localFilters[key] !== undefined && localFilters[key] !== '' && localFilters[key] !== null
+    return Object.keys(localFilters).filter(
+      (key) =>
+        localFilters[key] !== undefined && localFilters[key] !== '' && localFilters[key] !== null,
     ).length;
   }, [localFilters]);
 
@@ -74,9 +70,7 @@ export default function AdvancedFilter({
     <div className="space-y-4">
       {/* Status Filter */}
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          Trạng thái
-        </label>
+        <label className="block text-sm font-medium text-gray-700 mb-2">Trạng thái</label>
         <select
           value={pendingFilters.status || ''}
           onChange={(e) => handleFilterChange('status', e.target.value || undefined)}
@@ -93,9 +87,7 @@ export default function AdvancedFilter({
 
       {/* Progress Filter */}
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          Khoảng Tiến độ
-        </label>
+        <label className="block text-sm font-medium text-gray-700 mb-2">Khoảng Tiến độ</label>
         <select
           value={pendingFilters.progress || ''}
           onChange={(e) => handleFilterChange('progress', e.target.value || undefined)}
@@ -111,9 +103,7 @@ export default function AdvancedFilter({
 
       {/* Lecturer Filter */}
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          Giảng viên
-        </label>
+        <label className="block text-sm font-medium text-gray-700 mb-2">Giảng viên</label>
         <input
           type="text"
           value={pendingFilters.lecturer || ''}
@@ -125,9 +115,7 @@ export default function AdvancedFilter({
 
       {/* Created Date Filter */}
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          Ngày Tạo
-        </label>
+        <label className="block text-sm font-medium text-gray-700 mb-2">Ngày Tạo</label>
         <select
           value={pendingFilters.createdDate || ''}
           onChange={(e) => handleFilterChange('createdDate', e.target.value || undefined)}
@@ -147,9 +135,7 @@ export default function AdvancedFilter({
     <div className="space-y-4">
       {/* Status Filter */}
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          Trạng thái
-        </label>
+        <label className="block text-sm font-medium text-gray-700 mb-2">Trạng thái</label>
         <select
           value={pendingFilters.status || ''}
           onChange={(e) => handleFilterChange('status', e.target.value || undefined)}
@@ -165,9 +151,7 @@ export default function AdvancedFilter({
 
       {/* Priority Filter */}
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          Độ Ưu tiên
-        </label>
+        <label className="block text-sm font-medium text-gray-700 mb-2">Độ Ưu tiên</label>
         <select
           value={pendingFilters.priority || ''}
           onChange={(e) => handleFilterChange('priority', e.target.value || undefined)}
@@ -183,12 +167,18 @@ export default function AdvancedFilter({
 
       {/* Assignee Filter */}
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          Người được gán
-        </label>
+        <label className="block text-sm font-medium text-gray-700 mb-2">Người được gán</label>
         <UserFilterSelector
-          selectedUsers={Array.isArray(pendingFilters.assignee) ? pendingFilters.assignee : (pendingFilters.assignee ? [pendingFilters.assignee] : [])}
-          onSelectionChange={(userIds) => handleFilterChange('assignee', userIds.length > 0 ? userIds : undefined)}
+          selectedUsers={
+            Array.isArray(pendingFilters.assignee)
+              ? pendingFilters.assignee
+              : pendingFilters.assignee
+                ? [pendingFilters.assignee]
+                : []
+          }
+          onSelectionChange={(userIds) =>
+            handleFilterChange('assignee', userIds.length > 0 ? userIds : undefined)
+          }
           multiple={true}
           placeholder="Tất cả Người được gán"
           className="w-full"
@@ -197,9 +187,7 @@ export default function AdvancedFilter({
 
       {/* Project Filter */}
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          Dự án
-        </label>
+        <label className="block text-sm font-medium text-gray-700 mb-2">Dự án</label>
         <input
           type="text"
           value={pendingFilters.project || ''}
@@ -211,9 +199,7 @@ export default function AdvancedFilter({
 
       {/* Due Date Filter */}
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          Hạn chót
-        </label>
+        <label className="block text-sm font-medium text-gray-700 mb-2">Hạn chót</label>
         <select
           value={pendingFilters.dueDate || ''}
           onChange={(e) => handleFilterChange('dueDate', e.target.value || undefined)}
@@ -233,9 +219,7 @@ export default function AdvancedFilter({
     <div className="space-y-4">
       {/* Status Filter */}
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          Trạng thái
-        </label>
+        <label className="block text-sm font-medium text-gray-700 mb-2">Trạng thái</label>
         <select
           value={pendingFilters.status || ''}
           onChange={(e) => handleFilterChange('status', e.target.value || undefined)}
@@ -251,9 +235,7 @@ export default function AdvancedFilter({
 
       {/* Project Filter */}
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          Dự án
-        </label>
+        <label className="block text-sm font-medium text-gray-700 mb-2">Dự án</label>
         <input
           type="text"
           value={pendingFilters.project || ''}
@@ -265,9 +247,7 @@ export default function AdvancedFilter({
 
       {/* Uploader Filter */}
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          Người tải lên
-        </label>
+        <label className="block text-sm font-medium text-gray-700 mb-2">Người tải lên</label>
         <input
           type="text"
           value={pendingFilters.uploader || ''}
@@ -279,9 +259,7 @@ export default function AdvancedFilter({
 
       {/* File Type Filter */}
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          Loại Tệp
-        </label>
+        <label className="block text-sm font-medium text-gray-700 mb-2">Loại Tệp</label>
         <select
           value={pendingFilters.fileType || ''}
           onChange={(e) => handleFilterChange('fileType', e.target.value || undefined)}
@@ -299,9 +277,7 @@ export default function AdvancedFilter({
 
       {/* Upload Date Filter */}
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          Ngày Tải lên
-        </label>
+        <label className="block text-sm font-medium text-gray-700 mb-2">Ngày Tải lên</label>
         <select
           value={pendingFilters.uploadDate || ''}
           onChange={(e) => handleFilterChange('uploadDate', e.target.value || undefined)}
@@ -363,9 +339,7 @@ export default function AdvancedFilter({
         <div className="p-4">
           {/* Search Filter */}
           <div className="mb-4">
-            <label className="block text-sm font-medium text-gray-700 mb-2">
-              Tìm kiếm
-            </label>
+            <label className="block text-sm font-medium text-gray-700 mb-2">Tìm kiếm</label>
             <div className="relative">
               <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
               <input
@@ -394,9 +368,7 @@ export default function AdvancedFilter({
               <span>Xóa Tất cả Bộ lọc</span>
             </button>
             <div className="flex items-center space-x-4">
-              <div className="text-sm text-gray-500">
-                {getFilterCount} bộ lọc đã áp dụng
-              </div>
+              <div className="text-sm text-gray-500">{getFilterCount} bộ lọc đã áp dụng</div>
               <button
                 onClick={applyFilters}
                 className="flex items-center space-x-2 px-4 py-2 text-white bg-primary-600 border border-primary-600 rounded-lg hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 transition-colors duration-200"

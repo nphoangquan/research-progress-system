@@ -11,11 +11,11 @@ services:
     env_file:
       - .env.docker
     ports:
-      - "5432:5432"
+      - '5432:5432'
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\""]
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER"']
       interval: 5s
       timeout: 5s
       retries: 10
@@ -25,7 +25,7 @@ services:
   adminer:
     image: adminer:4
     ports:
-      - "8080:8080"
+      - '8080:8080'
     depends_on:
       db:
         condition: service_healthy
@@ -33,8 +33,8 @@ services:
 
   backend:
     build:
-      context: ./backend
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: backend/Dockerfile
     image: nphoangquan/research-progress-backend:latest
     env_file:
       - .env.docker
@@ -42,7 +42,7 @@ services:
       # Số proxy đứng trước backend: nginx của service web = 1; thêm 1 nếu có Cloudflare/nginx ngoài
       TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
     ports:
-      - "3000:3000"
+      - '3000:3000'
     volumes:
       - backend_uploads:/app/uploads
       - backend_logs:/app/logs
@@ -53,13 +53,13 @@ services:
 
   web:
     build:
-      context: ./frontend
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: frontend/Dockerfile
       args:
         VITE_API_URL: ${VITE_API_URL:-/api}
     image: nphoangquan/research-progress-web:latest
     ports:
-      - "80:80"
+      - '80:80'
     depends_on:
       backend:
         condition: service_healthy

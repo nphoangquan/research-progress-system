@@ -26,34 +26,34 @@ export class ActivityService {
           projectId: data.projectId,
           taskId: data.taskId,
           documentId: data.documentId,
-          metadata: data.metadata || {}
+          metadata: data.metadata || {},
         },
         include: {
           user: {
             select: {
               id: true,
-              fullName: true
-            }
+              fullName: true,
+            },
           },
           project: {
             select: {
               id: true,
-              title: true
-            }
+              title: true,
+            },
           },
           task: {
             select: {
               id: true,
-              title: true
-            }
+              title: true,
+            },
           },
           document: {
             select: {
               id: true,
-              fileName: true
-            }
-          }
-        }
+              fileName: true,
+            },
+          },
+        },
       });
 
       return activity;
@@ -75,19 +75,12 @@ export class ActivityService {
       projectId?: string;
       startDate?: Date;
       endDate?: Date;
-    } = {}
+    } = {},
   ) {
-    const {
-      limit = 50,
-      offset = 0,
-      type,
-      projectId,
-      startDate,
-      endDate
-    } = options;
+    const { limit = 50, offset = 0, type, projectId, startDate, endDate } = options;
 
     const where: any = {
-      userId
+      userId,
     };
 
     if (type) where.type = type;
@@ -104,33 +97,33 @@ export class ActivityService {
         user: {
           select: {
             id: true,
-            fullName: true
-          }
+            fullName: true,
+          },
         },
         project: {
           select: {
             id: true,
-            title: true
-          }
+            title: true,
+          },
         },
         task: {
           select: {
             id: true,
-            title: true
-          }
+            title: true,
+          },
         },
         document: {
           select: {
             id: true,
-            fileName: true
-          }
-        }
+            fileName: true,
+          },
+        },
       },
       orderBy: {
-        createdAt: 'desc'
+        createdAt: 'desc',
       },
       take: limit,
-      skip: offset
+      skip: offset,
     });
 
     const total = await prisma.activity.count({ where });
@@ -138,20 +131,16 @@ export class ActivityService {
     return {
       activities,
       total,
-      hasMore: offset + limit < total
+      hasMore: offset + limit < total,
     };
   }
 
   /**
    * Get activity statistics for a user
    */
-  static async getUserActivityStats(
-    userId: string,
-    startDate?: Date,
-    endDate?: Date
-  ) {
+  static async getUserActivityStats(userId: string, startDate?: Date, endDate?: Date) {
     const where: any = { userId };
-    
+
     if (startDate || endDate) {
       where.createdAt = {};
       if (startDate) where.createdAt.gte = startDate;
@@ -163,8 +152,8 @@ export class ActivityService {
       by: ['type'],
       where,
       _count: {
-        type: true
-      }
+        type: true,
+      },
     });
 
     // Get total activities
@@ -174,12 +163,12 @@ export class ActivityService {
     const projectsInvolved = await prisma.activity.findMany({
       where: {
         ...where,
-        projectId: { not: null }
+        projectId: { not: null },
       },
       select: {
-        projectId: true
+        projectId: true,
       },
-      distinct: ['projectId']
+      distinct: ['projectId'],
     });
 
     // Get activity by day for chart
@@ -187,36 +176,41 @@ export class ActivityService {
       by: ['createdAt'],
       where: {
         userId,
-        ...(startDate || endDate ? {
-          createdAt: {
-            ...(startDate ? { gte: startDate } : {}),
-            ...(endDate ? { lte: endDate } : {})
-          }
-        } : {})
+        ...(startDate || endDate
+          ? {
+              createdAt: {
+                ...(startDate ? { gte: startDate } : {}),
+                ...(endDate ? { lte: endDate } : {}),
+              },
+            }
+          : {}),
       },
       _count: {
-        id: true
+        id: true,
       },
       orderBy: {
-        createdAt: 'desc'
+        createdAt: 'desc',
       },
-      take: 30
+      take: 30,
     });
 
     // Format the data for chart
-    const formattedActivitiesByDay = activitiesByDay.map(item => ({
+    const formattedActivitiesByDay = activitiesByDay.map((item) => ({
       date: item.createdAt.toISOString().split('T')[0],
-      count: item._count.id
+      count: item._count.id,
     }));
 
     return {
       totalActivities,
-      activityCounts: activityCounts.reduce((acc, item) => {
-        acc[item.type] = item._count.type;
-        return acc;
-      }, {} as Record<ActivityType, number>),
+      activityCounts: activityCounts.reduce(
+        (acc, item) => {
+          acc[item.type] = item._count.type;
+          return acc;
+        },
+        {} as Record<ActivityType, number>,
+      ),
       projectsInvolved: projectsInvolved.length,
-      activitiesByDay: formattedActivitiesByDay
+      activitiesByDay: formattedActivitiesByDay,
     };
   }
 
@@ -226,7 +220,7 @@ export class ActivityService {
   static async getTopActiveUsers(
     limit: number = 10,
     days: number = 30,
-    where: Prisma.ActivityWhereInput = {}
+    where: Prisma.ActivityWhereInput = {},
   ) {
     const startDate = new Date();
     startDate.setDate(startDate.getDate() - days);
@@ -236,40 +230,40 @@ export class ActivityService {
       where: {
         ...where,
         createdAt: {
-          gte: startDate
-        }
+          gte: startDate,
+        },
       },
       _count: {
-        userId: true
+        userId: true,
       },
       orderBy: {
         _count: {
-          userId: 'desc'
-        }
+          userId: 'desc',
+        },
       },
-      take: limit
+      take: limit,
     });
 
     // Get user details
-    const userIds = topUsers.map(user => user.userId);
+    const userIds = topUsers.map((user) => user.userId);
     const users = await prisma.user.findMany({
       where: {
-        id: { in: userIds }
+        id: { in: userIds },
       },
       select: {
         id: true,
         fullName: true,
-        role: true
-      }
+        role: true,
+      },
     });
 
-    return topUsers.map(user => {
-      const userDetails = users.find(u => u.id === user.userId);
+    return topUsers.map((user) => {
+      const userDetails = users.find((u) => u.id === user.userId);
       return {
         userId: user.userId,
         userName: userDetails?.fullName || 'Unknown User',
         role: userDetails?.role || 'STUDENT',
-        activityCount: user._count.userId
+        activityCount: user._count.userId,
       };
     });
   }
@@ -277,42 +271,39 @@ export class ActivityService {
   /**
    * Get recent activities matching `where`; the caller scopes it to what the user may see
    */
-  static async getRecentActivities(
-    limit: number = 20,
-    where: Prisma.ActivityWhereInput = {}
-  ) {
+  static async getRecentActivities(limit: number = 20, where: Prisma.ActivityWhereInput = {}) {
     const activities = await prisma.activity.findMany({
       where,
       include: {
         user: {
           select: {
             id: true,
-            fullName: true
-          }
+            fullName: true,
+          },
         },
         project: {
           select: {
             id: true,
-            title: true
-          }
+            title: true,
+          },
         },
         task: {
           select: {
             id: true,
-            title: true
-          }
+            title: true,
+          },
         },
         document: {
           select: {
             id: true,
-            fileName: true
-          }
-        }
+            fileName: true,
+          },
+        },
       },
       orderBy: {
-        createdAt: 'desc'
+        createdAt: 'desc',
       },
-      take: limit
+      take: limit,
     });
 
     return activities;

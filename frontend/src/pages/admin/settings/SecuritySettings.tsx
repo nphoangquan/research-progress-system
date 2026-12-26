@@ -102,7 +102,12 @@ export default function SecuritySettings() {
             <input
               type="number"
               value={formData.passwordMinLength}
-              onChange={(e) => setFormData((prev) => ({ ...prev, passwordMinLength: parseInt(e.target.value) || 6 }))}
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  passwordMinLength: parseInt(e.target.value) || 6,
+                }))
+              }
               min={6}
               max={128}
               className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
@@ -113,7 +118,9 @@ export default function SecuritySettings() {
               <input
                 type="checkbox"
                 checked={formData.passwordRequireUppercase}
-                onChange={(e) => setFormData((prev) => ({ ...prev, passwordRequireUppercase: e.target.checked }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, passwordRequireUppercase: e.target.checked }))
+                }
                 className="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
               />
               <span className="ml-2 text-sm text-gray-700">Yêu cầu chữ hoa</span>
@@ -122,7 +129,9 @@ export default function SecuritySettings() {
               <input
                 type="checkbox"
                 checked={formData.passwordRequireLowercase}
-                onChange={(e) => setFormData((prev) => ({ ...prev, passwordRequireLowercase: e.target.checked }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, passwordRequireLowercase: e.target.checked }))
+                }
                 className="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
               />
               <span className="ml-2 text-sm text-gray-700">Yêu cầu chữ thường</span>
@@ -131,7 +140,9 @@ export default function SecuritySettings() {
               <input
                 type="checkbox"
                 checked={formData.passwordRequireNumbers}
-                onChange={(e) => setFormData((prev) => ({ ...prev, passwordRequireNumbers: e.target.checked }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({ ...prev, passwordRequireNumbers: e.target.checked }))
+                }
                 className="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
               />
               <span className="ml-2 text-sm text-gray-700">Yêu cầu số</span>
@@ -140,7 +151,12 @@ export default function SecuritySettings() {
               <input
                 type="checkbox"
                 checked={formData.passwordRequireSpecialChars}
-                onChange={(e) => setFormData((prev) => ({ ...prev, passwordRequireSpecialChars: e.target.checked }))}
+                onChange={(e) =>
+                  setFormData((prev) => ({
+                    ...prev,
+                    passwordRequireSpecialChars: e.target.checked,
+                  }))
+                }
                 className="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
               />
               <span className="ml-2 text-sm text-gray-700">Yêu cầu ký tự đặc biệt</span>
@@ -160,7 +176,9 @@ export default function SecuritySettings() {
             <input
               type="number"
               value={formData.sessionTimeout}
-              onChange={(e) => setFormData((prev) => ({ ...prev, sessionTimeout: parseInt(e.target.value) || 60 }))}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, sessionTimeout: parseInt(e.target.value) || 60 }))
+              }
               min={1}
               className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
             />
@@ -172,7 +190,12 @@ export default function SecuritySettings() {
             <input
               type="number"
               value={formData.maxConcurrentSessions}
-              onChange={(e) => setFormData((prev) => ({ ...prev, maxConcurrentSessions: parseInt(e.target.value) || 1 }))}
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  maxConcurrentSessions: parseInt(e.target.value) || 1,
+                }))
+              }
               min={1}
               max={10}
               className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
@@ -192,7 +215,12 @@ export default function SecuritySettings() {
             <input
               type="number"
               value={formData.maxLoginAttempts}
-              onChange={(e) => setFormData((prev) => ({ ...prev, maxLoginAttempts: parseInt(e.target.value) || 5 }))}
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  maxLoginAttempts: parseInt(e.target.value) || 5,
+                }))
+              }
               min={1}
               max={20}
               className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
@@ -205,7 +233,12 @@ export default function SecuritySettings() {
             <input
               type="number"
               value={formData.lockoutDuration}
-              onChange={(e) => setFormData((prev) => ({ ...prev, lockoutDuration: parseInt(e.target.value) || 30 }))}
+              onChange={(e) =>
+                setFormData((prev) => ({
+                  ...prev,
+                  lockoutDuration: parseInt(e.target.value) || 30,
+                }))
+              }
               min={1}
               className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
             />
@@ -215,10 +248,15 @@ export default function SecuritySettings() {
               type="checkbox"
               id="requireEmailVerification"
               checked={formData.requireEmailVerification}
-              onChange={(e) => setFormData((prev) => ({ ...prev, requireEmailVerification: e.target.checked }))}
+              onChange={(e) =>
+                setFormData((prev) => ({ ...prev, requireEmailVerification: e.target.checked }))
+              }
               className="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
             />
-            <label htmlFor="requireEmailVerification" className="ml-2 text-sm font-medium text-gray-700">
+            <label
+              htmlFor="requireEmailVerification"
+              className="ml-2 text-sm font-medium text-gray-700"
+            >
               Yêu cầu xác thực email để đăng nhập
             </label>
           </div>
@@ -248,4 +286,3 @@ export default function SecuritySettings() {
     </form>
   );
 }
-

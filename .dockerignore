@@ -9,3 +9,4 @@
 **/*.md
 **/coverage
 **/.cursor
+.yarn

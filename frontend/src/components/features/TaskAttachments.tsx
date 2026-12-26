@@ -56,10 +56,7 @@ export default function TaskAttachments({
             <Paperclip className="w-5 h-5 mr-2" />
             Tệp đính kèm ({attachments?.length || 0})
           </h2>
-          <button
-            onClick={onUploadClick}
-            className="btn-primary"
-          >
+          <button onClick={onUploadClick} className="btn-primary">
             <Plus className="w-4 h-4 mr-2" />
             Tải lên tệp
           </button>
@@ -67,29 +64,35 @@ export default function TaskAttachments({
       </div>
       <div className="card-body">
         {/* Task Submission for Students */}
-        {userRole === 'STUDENT' && taskStatus !== 'COMPLETED' && (['COMPLETED', 'CANCELLED', 'ARCHIVED'].includes(projectStatus || '') ? (
-          <p className="mb-6 text-sm text-gray-600">Dự án đã đóng nên không nhận bài nộp nữa.</p>
-        ) : (
-          <div className="mb-6">
-            <TaskSubmission 
-              taskId={taskId} 
-              onSubmissionSuccess={onSubmissionSuccess}
-              taskDueDate={taskDueDate}
-              sentBack={sentBack}
-            />
-          </div>
-        ))}
+        {userRole === 'STUDENT' &&
+          taskStatus !== 'COMPLETED' &&
+          (['COMPLETED', 'CANCELLED', 'ARCHIVED'].includes(projectStatus || '') ? (
+            <p className="mb-6 text-sm text-gray-600">Dự án đã đóng nên không nhận bài nộp nữa.</p>
+          ) : (
+            <div className="mb-6">
+              <TaskSubmission
+                taskId={taskId}
+                onSubmissionSuccess={onSubmissionSuccess}
+                taskDueDate={taskDueDate}
+                sentBack={sentBack}
+              />
+            </div>
+          ))}
 
         {attachments && attachments.length > 0 ? (
           <div className="space-y-3">
             {attachments.map((attachment) => (
-              <div key={attachment.id} className="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+              <div
+                key={attachment.id}
+                className="flex items-center justify-between p-3 bg-gray-50 rounded-lg"
+              >
                 <div className="flex items-center space-x-3">
                   <Paperclip className="w-5 h-5 text-gray-400" />
                   <div>
                     <p className="font-medium text-gray-900">{attachment.fileName}</p>
                     <p className="text-sm text-gray-500">
-                      {formatFileSize(attachment.fileSize)} • Tải lên bởi {attachment.uploader.fullName}
+                      {formatFileSize(attachment.fileSize)} • Tải lên bởi{' '}
+                      {attachment.uploader.fullName}
                     </p>
                     {attachment.description && (
                       <p className="text-sm text-gray-600 mt-1">{attachment.description}</p>
@@ -104,7 +107,9 @@ export default function TaskAttachments({
                   >
                     <Download className="w-4 h-4" />
                   </button>
-                  {(userRole === 'ADMIN' || userRole === 'LECTURER' || attachment.uploadedBy === currentUserId) && (
+                  {(userRole === 'ADMIN' ||
+                    userRole === 'LECTURER' ||
+                    attachment.uploadedBy === currentUserId) && (
                     <button
                       onClick={() => onDelete(attachment.id)}
                       className="btn-ghost p-2 text-red-600 hover:text-red-800"
@@ -128,4 +133,3 @@ export default function TaskAttachments({
     </div>
   );
 }
-

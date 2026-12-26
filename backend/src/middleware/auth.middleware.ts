@@ -8,6 +8,7 @@ const prisma = new PrismaClient();
 
 // Extend Express Request interface to include user
 declare global {
+  // eslint-disable-next-line @typescript-eslint/no-namespace -- how Express types are extended
   namespace Express {
     interface Request {
       user?: {
@@ -31,23 +32,23 @@ export interface JWTPayload {
 export const verifyToken = async (req: Request, res: Response, next: NextFunction) => {
   try {
     const authHeader = req.headers.authorization;
-    
+
     if (!authHeader) {
-      return res.status(401).json({ 
-        error: 'Access denied. No token provided.' 
+      return res.status(401).json({
+        error: 'Access denied. No token provided.',
       });
     }
 
     const token = authHeader.split(' ')[1]; // Bearer <token>
-    
+
     if (!token) {
-      return res.status(401).json({ 
-        error: 'Access denied. Invalid token format.' 
+      return res.status(401).json({
+        error: 'Access denied. Invalid token format.',
       });
     }
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET!) as JWTPayload;
-    
+
     // Verify session (checks timeout, max concurrent sessions, etc.)
     const sessionCheck = await verifySession(token);
     if (!sessionCheck.valid) {
@@ -59,7 +60,7 @@ export const verifyToken = async (req: Request, res: Response, next: NextFunctio
         },
       });
     }
-    
+
     // Check if user is still active
     const user = await prisma.user.findUnique({
       where: { id: decoded.userId },
@@ -71,37 +72,38 @@ export const verifyToken = async (req: Request, res: Response, next: NextFunctio
       return res.status(403).json({
         error: {
           code: 'ACCOUNT_DEACTIVATED',
-          message: 'Tài khoản của bạn đã bị vô hiệu hóa. Vui lòng liên hệ quản trị viên để được hỗ trợ.',
+          message:
+            'Tài khoản của bạn đã bị vô hiệu hóa. Vui lòng liên hệ quản trị viên để được hỗ trợ.',
         },
       });
     }
-    
+
     // Attach user info to request
     req.user = {
       userId: decoded.userId,
       role: user.role, // from the DB, so a role change applies to tokens already issued
-      email: decoded.email
+      email: decoded.email,
     };
-    
+
     next();
   } catch (error) {
     if (error instanceof jwt.TokenExpiredError) {
       logger.warn('Token expired:', { path: req.path });
-      return res.status(401).json({ 
-        error: 'Token expired. Please login again.' 
+      return res.status(401).json({
+        error: 'Token expired. Please login again.',
       });
     }
-    
+
     if (error instanceof jwt.JsonWebTokenError) {
       logger.warn('Invalid token:', { path: req.path, error: error.message });
-      return res.status(401).json({ 
-        error: 'Invalid token.' 
+      return res.status(401).json({
+        error: 'Invalid token.',
       });
     }
-    
+
     logger.error('Token verification failed:', { error, path: req.path });
-    return res.status(500).json({ 
-      error: 'Token verification failed.' 
+    return res.status(500).json({
+      error: 'Token verification failed.',
     });
   }
 };
@@ -112,14 +114,14 @@ export const verifyToken = async (req: Request, res: Response, next: NextFunctio
 export const requireRole = (roles: string[]) => {
   return (req: Request, res: Response, next: NextFunction) => {
     if (!req.user) {
-      return res.status(401).json({ 
-        error: 'Access denied. Please login first.' 
+      return res.status(401).json({
+        error: 'Access denied. Please login first.',
       });
     }
 
     if (!roles.includes(req.user.role)) {
-      return res.status(403).json({ 
-        error: `Access denied. Required role: ${roles.join(' or ')}` 
+      return res.status(403).json({
+        error: `Access denied. Required role: ${roles.join(' or ')}`,
       });
     }
 

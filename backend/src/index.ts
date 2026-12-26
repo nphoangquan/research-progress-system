@@ -29,7 +29,7 @@ dotenv.config();
 
 // Validate required environment variables
 const requiredEnvVars = ['JWT_SECRET', 'DATABASE_URL'];
-const missingEnvVars = requiredEnvVars.filter(varName => !process.env[varName]);
+const missingEnvVars = requiredEnvVars.filter((varName) => !process.env[varName]);
 
 if (missingEnvVars.length > 0) {
   logger.error(`ERROR: Thiếu các biến môi trường bắt buộc: ${missingEnvVars.join(', ')}`);
@@ -41,10 +41,14 @@ if (missingEnvVars.length > 0) {
 // Validate JWT_SECRET strength in production
 if (process.env.NODE_ENV === 'production' && process.env.JWT_SECRET) {
   if (process.env.JWT_SECRET.length < 32) {
-    logger.warn('WARNING: JWT_SECRET quá ngắn. Nên sử dụng ít nhất 32 ký tự trong môi trường production.');
+    logger.warn(
+      'WARNING: JWT_SECRET quá ngắn. Nên sử dụng ít nhất 32 ký tự trong môi trường production.',
+    );
   }
   if (process.env.JWT_SECRET === 'your-super-secret-jwt-key-change-this-in-production') {
-    logger.error('ERROR: JWT_SECRET vẫn là giá trị mặc định. Vui lòng thay đổi trong môi trường production!');
+    logger.error(
+      'ERROR: JWT_SECRET vẫn là giá trị mặc định. Vui lòng thay đổi trong môi trường production!',
+    );
     process.exit(1);
   }
 }
@@ -54,8 +58,12 @@ logger.info('Cấu hình môi trường:');
 logger.info(`   - NODE_ENV: ${process.env.NODE_ENV || 'development'}`);
 logger.info(`   - PORT: ${process.env.PORT || 3000}`);
 logger.info(`   - FRONTEND_URL: ${process.env.FRONTEND_URL || 'http://localhost:5173'}`);
-logger.info(`   - Email Service: ${process.env.SMTP_USER && process.env.SMTP_PASS ? 'OK - Đã cấu hình' : 'MISSING - Chưa cấu hình'}`);
-logger.info(`   - Cloudinary: ${process.env.CLOUDINARY_CLOUD_NAME ? 'OK - Đã cấu hình' : 'MISSING - Chưa cấu hình (sử dụng local storage)'}`);
+logger.info(
+  `   - Email Service: ${process.env.SMTP_USER && process.env.SMTP_PASS ? 'OK - Đã cấu hình' : 'MISSING - Chưa cấu hình'}`,
+);
+logger.info(
+  `   - Cloudinary: ${process.env.CLOUDINARY_CLOUD_NAME ? 'OK - Đã cấu hình' : 'MISSING - Chưa cấu hình (sử dụng local storage)'}`,
+);
 
 const app = express();
 const server = createServer(app);
@@ -70,13 +78,15 @@ app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS) || 0);
 const wsService = new WebSocketService(server);
 
 // Middleware
-app.use(cors({
-  origin: process.env.FRONTEND_URL || 'http://localhost:5173',
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
-  maxAge: 86400 // 24 hours
-}));
+app.use(
+  cors({
+    origin: process.env.FRONTEND_URL || 'http://localhost:5173',
+    credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+    maxAge: 86400, // 24 hours
+  }),
+);
 
 // Security headers (basic)
 app.use((req, res, next) => {
@@ -103,10 +113,10 @@ app.use('/api', (req, res, next) => {
 
 // Health check endpoint (no rate limiting)
 app.get('/health', (req, res) => {
-  res.json({ 
-    status: 'OK', 
+  res.json({
+    status: 'OK',
     timestamp: new Date().toISOString(),
-    message: 'Research Progress System API is running'
+    message: 'Research Progress System API is running',
   });
 });
 
@@ -129,11 +139,11 @@ app.use('/api/admin', adminRoutes);
 
 // 404 handler (must be before error handler)
 app.use((req, res) => {
-  res.status(404).json({ 
+  res.status(404).json({
     error: {
       code: 'NOT_FOUND',
-      message: 'Route not found'
-    }
+      message: 'Route not found',
+    },
   });
 });
 
@@ -145,7 +155,7 @@ server.listen(PORT, HOST, () => {
   logger.info(`Server running on http://${HOST}:${PORT}`);
   logger.info(`Health check: http://${HOST}:${PORT}/health`);
   logger.info(`WebSocket server initialized`);
-  
+
   // Setup periodic cleanup tasks (sessions, login attempts)
   setupPeriodicCleanup();
   logger.info('Periodic cleanup tasks initialized (cleanup: every hour)');

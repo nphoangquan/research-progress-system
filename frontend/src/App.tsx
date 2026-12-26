@@ -56,329 +56,305 @@ function AppContent() {
         <DynamicFavicon />
         <div className="App">
           <Routes>
-          {/* Public Routes */}
-          <Route 
-            path="/login" 
-            element={<Login />}
-          />
-          <Route 
-            path="/register" 
-            element={<Register />}
-          />
-          <Route 
-            path="/verify-email/:token" 
-            element={<VerifyEmail />}
-          />
-          <Route 
-            path="/verify-email" 
-            element={<VerifyEmail />}
-          />
-          <Route 
-            path="/forgot-password" 
-            element={<ForgotPassword />}
-          />
-          <Route 
-            path="/reset-password/:token" 
-            element={<ResetPassword />}
-          />
-          <Route 
-            path="/reset-password" 
-            element={<ResetPassword />}
-          />
-          
-          {/* Protected Routes */}
-          <Route 
-            path="/dashboard" 
-            element={
-              <ProtectedRoute>
-                <Dashboard />
-              </ProtectedRoute>
-            } 
-          />
-          <Route 
-            path="/notifications" 
-            element={
-              <ProtectedRoute>
-                <Notifications />
-              </ProtectedRoute>
-            } 
-          />
-          <Route 
-            path="/help" 
-            element={
-              <ProtectedRoute>
-                <Help />
-              </ProtectedRoute>
-            } 
-          />
-          <Route 
-            path="/projects" 
-            element={
-              <ProtectedRoute>
-                <ProjectList />
-              </ProtectedRoute>
-            } 
-          />
-          <Route 
-            path="/projects/archived" 
-            element={
-              <ProtectedRoute>
-                <ArchivedProjects />
-              </ProtectedRoute>
-            } 
-          />
-          <Route 
-            path="/projects/new" 
-            element={
-              <ProtectedRoute>
-                <CreateProject />
-              </ProtectedRoute>
-            } 
-          />
-          <Route 
-            path="/projects/:id/edit" 
-            element={
-              <ProtectedRoute>
-                <EditProject />
-              </ProtectedRoute>
-            } 
-          />
-          <Route 
-            path="/projects/:id/settings" 
-            element={
-              <ProtectedRoute>
-                <ProjectSettings />
-              </ProtectedRoute>
-            } 
-          />
-          <Route 
-            path="/user-activity" 
-            element={
-              <ProtectedRoute>
-                <UserActivity />
-              </ProtectedRoute>
-            } 
-          />
-          <Route 
-            path="/analytics" 
-            element={
-              <ProtectedRoute>
-                <Analytics />
-              </ProtectedRoute>
-            } 
-          />
-          <Route 
-            path="/profile" 
-            element={
-              <ProtectedRoute>
-                <AccountSettingsPage />
-              </ProtectedRoute>
-            }
-          />
-          
-          {/* Admin Routes */}
-          <Route 
-            path="/admin/users" 
-            element={
-              <ProtectedRoute>
-                <UserManagement />
-              </ProtectedRoute>
-            }
-          />
-          <Route 
-            path="/admin/settings" 
-            element={
-              <ProtectedRoute>
-                <SystemSettings />
-              </ProtectedRoute>
-            }
-          />
-          <Route 
-            path="/admin/reports" 
-            element={
-              <ProtectedRoute>
-                <ReportsAndLogs />
-              </ProtectedRoute>
-            } 
-          />
-          <Route 
-            path="/admin/labels" 
-            element={
-              <ProtectedRoute>
-                <LabelManagement />
-              </ProtectedRoute>
-            } 
-          />
-          <Route 
-            path="/admin/help" 
-            element={
-              <ProtectedRoute>
-                <HelpManagement />
-              </ProtectedRoute>
-            } 
-          />
-          <Route 
-            path="/projects/:id/progress" 
-            element={
-              <ProtectedRoute>
-                <ProjectProgress />
-              </ProtectedRoute>
-            } 
-          />
-          <Route 
-            path="/projects/:id" 
-            element={
-              <ProtectedRoute>
-                <ProjectDetail />
-              </ProtectedRoute>
-            } 
-          />
-          
-          {/* Task Routes */}
-          <Route 
-            path="/tasks" 
-            element={
-              <ProtectedRoute>
-                <TaskList />
-              </ProtectedRoute>
-            } 
-          />
-          <Route 
-            path="/tasks/kanban" 
-            element={
-              <ProtectedRoute>
-                <TaskKanban />
-              </ProtectedRoute>
-            } 
-          />
-          <Route 
-            path="/tasks/new" 
-            element={
-              <ProtectedRoute>
-                <TaskForm />
-              </ProtectedRoute>
-            } 
-          />
-          <Route 
-            path="/tasks/:id" 
-            element={
-              <ProtectedRoute>
-                <TaskDetail />
-              </ProtectedRoute>
-            } 
-          />
-          <Route 
-            path="/tasks/:id/edit" 
-            element={
-              <ProtectedRoute>
-                <TaskForm />
-              </ProtectedRoute>
-            } 
-          />
-          
-          {/* Project Task Routes */}
-          <Route 
-            path="/projects/:projectId/tasks" 
-            element={
-              <ProtectedRoute>
-                <ProjectTaskList />
-              </ProtectedRoute>
-            } 
-          />
-          <Route 
-            path="/projects/:projectId/tasks/kanban" 
-            element={
-              <ProtectedRoute>
-                <TaskKanban />
-              </ProtectedRoute>
-            } 
-          />
-          <Route 
-            path="/projects/:projectId/tasks/new" 
-            element={
-              <ProtectedRoute>
-                <TaskForm />
-              </ProtectedRoute>
-            } 
-          />
-          <Route 
-            path="/projects/:projectId/tasks/:id" 
-            element={
-              <ProtectedRoute>
-                <ProjectTaskDetail />
-              </ProtectedRoute>
-            } 
-          />
-          
-          {/* Project Document Routes */}
-          <Route 
-            path="/projects/:projectId/documents" 
-            element={
-              <ProtectedRoute>
-                <ProjectDocumentList />
-              </ProtectedRoute>
-            } 
-          />
-          <Route 
-            path="/projects/:projectId/documents/upload" 
-            element={
-              <ProtectedRoute>
-                <DocumentUpload />
-              </ProtectedRoute>
-            } 
-          />
-          
-          {/* Document Routes */}
-          <Route 
-            path="/documents" 
-            element={
-              <ProtectedRoute>
-                <DocumentList />
-              </ProtectedRoute>
-            } 
-          />
-          <Route 
-            path="/documents/upload" 
-            element={
-              <ProtectedRoute>
-                <DocumentUpload />
-              </ProtectedRoute>
-            } 
-          />
-          <Route 
-            path="/documents/:id" 
-            element={
-              <ProtectedRoute>
-                <DocumentDetail />
-              </ProtectedRoute>
-            } 
-          />
-          <Route 
-            path="/library" 
-            element={
-              <ProtectedRoute>
-                <PublicLibrary />
-              </ProtectedRoute>
-            } 
-          />
-          <Route 
-            path="/documents/:id/edit" 
-            element={
-              <ProtectedRoute>
-                <DocumentEdit />
-              </ProtectedRoute>
-            } 
-          />
-          
-          {/* Default redirect */}
-          <Route 
-            path="/" 
-            element={<Navigate to="/login" replace />}
-          />
-            
+            {/* Public Routes */}
+            <Route path="/login" element={<Login />} />
+            <Route path="/register" element={<Register />} />
+            <Route path="/verify-email/:token" element={<VerifyEmail />} />
+            <Route path="/verify-email" element={<VerifyEmail />} />
+            <Route path="/forgot-password" element={<ForgotPassword />} />
+            <Route path="/reset-password/:token" element={<ResetPassword />} />
+            <Route path="/reset-password" element={<ResetPassword />} />
+
+            {/* Protected Routes */}
+            <Route
+              path="/dashboard"
+              element={
+                <ProtectedRoute>
+                  <Dashboard />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/notifications"
+              element={
+                <ProtectedRoute>
+                  <Notifications />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/help"
+              element={
+                <ProtectedRoute>
+                  <Help />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/projects"
+              element={
+                <ProtectedRoute>
+                  <ProjectList />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/projects/archived"
+              element={
+                <ProtectedRoute>
+                  <ArchivedProjects />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/projects/new"
+              element={
+                <ProtectedRoute>
+                  <CreateProject />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/projects/:id/edit"
+              element={
+                <ProtectedRoute>
+                  <EditProject />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/projects/:id/settings"
+              element={
+                <ProtectedRoute>
+                  <ProjectSettings />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/user-activity"
+              element={
+                <ProtectedRoute>
+                  <UserActivity />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/analytics"
+              element={
+                <ProtectedRoute>
+                  <Analytics />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/profile"
+              element={
+                <ProtectedRoute>
+                  <AccountSettingsPage />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Admin Routes */}
+            <Route
+              path="/admin/users"
+              element={
+                <ProtectedRoute>
+                  <UserManagement />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/settings"
+              element={
+                <ProtectedRoute>
+                  <SystemSettings />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/reports"
+              element={
+                <ProtectedRoute>
+                  <ReportsAndLogs />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/labels"
+              element={
+                <ProtectedRoute>
+                  <LabelManagement />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/admin/help"
+              element={
+                <ProtectedRoute>
+                  <HelpManagement />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/projects/:id/progress"
+              element={
+                <ProtectedRoute>
+                  <ProjectProgress />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/projects/:id"
+              element={
+                <ProtectedRoute>
+                  <ProjectDetail />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Task Routes */}
+            <Route
+              path="/tasks"
+              element={
+                <ProtectedRoute>
+                  <TaskList />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tasks/kanban"
+              element={
+                <ProtectedRoute>
+                  <TaskKanban />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tasks/new"
+              element={
+                <ProtectedRoute>
+                  <TaskForm />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tasks/:id"
+              element={
+                <ProtectedRoute>
+                  <TaskDetail />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/tasks/:id/edit"
+              element={
+                <ProtectedRoute>
+                  <TaskForm />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Project Task Routes */}
+            <Route
+              path="/projects/:projectId/tasks"
+              element={
+                <ProtectedRoute>
+                  <ProjectTaskList />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/projects/:projectId/tasks/kanban"
+              element={
+                <ProtectedRoute>
+                  <TaskKanban />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/projects/:projectId/tasks/new"
+              element={
+                <ProtectedRoute>
+                  <TaskForm />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/projects/:projectId/tasks/:id"
+              element={
+                <ProtectedRoute>
+                  <ProjectTaskDetail />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Project Document Routes */}
+            <Route
+              path="/projects/:projectId/documents"
+              element={
+                <ProtectedRoute>
+                  <ProjectDocumentList />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/projects/:projectId/documents/upload"
+              element={
+                <ProtectedRoute>
+                  <DocumentUpload />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Document Routes */}
+            <Route
+              path="/documents"
+              element={
+                <ProtectedRoute>
+                  <DocumentList />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/documents/upload"
+              element={
+                <ProtectedRoute>
+                  <DocumentUpload />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/documents/:id"
+              element={
+                <ProtectedRoute>
+                  <DocumentDetail />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/library"
+              element={
+                <ProtectedRoute>
+                  <PublicLibrary />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/documents/:id/edit"
+              element={
+                <ProtectedRoute>
+                  <DocumentEdit />
+                </ProtectedRoute>
+              }
+            />
+
+            {/* Default redirect */}
+            <Route path="/" element={<Navigate to="/login" replace />} />
+
             {/* 404 */}
-            <Route 
-              path="*" 
+            <Route
+              path="*"
               element={
                 <div className="min-h-screen flex items-center justify-center bg-gray-50">
                   <div className="text-center">
@@ -400,12 +376,12 @@ function AppContent() {
                     </div>
                   </div>
                 </div>
-              } 
+              }
             />
           </Routes>
-          
+
           {/* Toast Notifications */}
-          <Toaster 
+          <Toaster
             position="top-right"
             toastOptions={{
               duration: 4000,

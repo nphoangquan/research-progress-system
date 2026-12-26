@@ -4,6 +4,7 @@ import bcrypt from 'bcrypt';
 import crypto from 'crypto';
 import emailService from '../services/email.service';
 import logger from '../utils/logger';
+import { getSecuritySettings } from '../utils/systemSettings';
 import { validatePassword } from '../utils/passwordValidator';
 import { deleteUserSessions } from '../services/session.service';
 import embeddingSyncService from '../services/embeddingSync.service';
@@ -19,7 +20,7 @@ const logAdminAction = async (
   entityType: string,
   entityId?: string,
   changes?: any,
-  req?: Request
+  req?: Request,
 ) => {
   try {
     await prisma.auditLog.create({
@@ -243,11 +244,13 @@ export const createUser = async (req: Request, res: Response) => {
       try {
         await emailService.sendVerificationEmail(
           { email: user.email, fullName: user.fullName },
-          verificationToken
+          verificationToken,
         );
       } catch (emailError) {
         logger.warn('Failed to send verification email:', { error: emailError, userId: user.id });
-        logger.warn('User created with email verification required but email sending failed. User may need to request resend verification email.');
+        logger.warn(
+          'User created with email verification required but email sending failed. User may need to request resend verification email.',
+        );
       }
     }
 
@@ -258,7 +261,7 @@ export const createUser = async (req: Request, res: Response) => {
       'User',
       user.id,
       { created: { fullName, email, role, studentId } },
-      req
+      req,
     );
 
     res.status(201).json({
@@ -267,7 +270,7 @@ export const createUser = async (req: Request, res: Response) => {
     });
   } catch (error: any) {
     logger.error('Create user error:', error);
-    
+
     // Handle Prisma unique constraint errors
     if (error.code === 'P2002') {
       const field = error.meta?.target?.[0];
@@ -463,14 +466,7 @@ export const updateUser = async (req: Request, res: Response) => {
 
     // Log admin action
     if (Object.keys(changes).length > 0) {
-      await logAdminAction(
-        adminUserId,
-        'UPDATE',
-        'User',
-        id,
-        changes,
-        req
-      );
+      await logAdminAction(adminUserId, 'UPDATE', 'User', id, changes, req);
     }
 
     res.json({
@@ -552,10 +548,28 @@ export const deleteUser = async (req: Request, res: Response) => {
     }
 
     // Deleting the account would erase this work too (or be refused by the database)
-    const { documents, taskAttachments, comments, taskGrades, createdLabels, submissions, reviewedSubmissions } = user._count;
-    if (documents + taskAttachments + comments + taskGrades + createdLabels + submissions + reviewedSubmissions > 0) {
+    const {
+      documents,
+      taskAttachments,
+      comments,
+      taskGrades,
+      createdLabels,
+      submissions,
+      reviewedSubmissions,
+    } = user._count;
+    if (
+      documents +
+        taskAttachments +
+        comments +
+        taskGrades +
+        createdLabels +
+        submissions +
+        reviewedSubmissions >
+      0
+    ) {
       return res.status(409).json({
-        error: 'Người dùng đã có tài liệu, bài nộp, bình luận hoặc điểm trong hệ thống. Hãy vô hiệu hóa tài khoản thay vì xóa để không mất dữ liệu',
+        error:
+          'Người dùng đã có tài liệu, bài nộp, bình luận hoặc điểm trong hệ thống. Hãy vô hiệu hóa tài khoản thay vì xóa để không mất dữ liệu',
       });
     }
 
@@ -563,7 +577,8 @@ export const deleteUser = async (req: Request, res: Response) => {
     if (user._count.projectsAsLecturer > 0) {
       if (!transferProjectsTo) {
         return res.status(400).json({
-          error: 'Người dùng này đang là giảng viên của các dự án. Vui lòng chuyển quyền sở hữu trước khi xóa.',
+          error:
+            'Người dùng này đang là giảng viên của các dự án. Vui lòng chuyển quyền sở hữu trước khi xóa.',
           requiresTransfer: true,
           transferType: 'projects',
         });
@@ -591,7 +606,8 @@ export const deleteUser = async (req: Request, res: Response) => {
     if (user._count.tasks > 0) {
       if (!transferTasksTo) {
         return res.status(400).json({
-          error: 'Người dùng này có các nhiệm vụ được giao. Vui lòng chuyển quyền sở hữu trước khi xóa.',
+          error:
+            'Người dùng này có các nhiệm vụ được giao. Vui lòng chuyển quyền sở hữu trước khi xóa.',
           requiresTransfer: true,
           transferType: 'tasks',
         });
@@ -613,7 +629,12 @@ export const deleteUser = async (req: Request, res: Response) => {
         where: {
           assigneeId: id,
           project: {
-            lecturerId: { notIn: transferTasksTo === transferProjectsTo ? [transferTasksTo as string, id] : [transferTasksTo as string] },
+            lecturerId: {
+              notIn:
+                transferTasksTo === transferProjectsTo
+                  ? [transferTasksTo as string, id]
+                  : [transferTasksTo as string],
+            },
             students: { none: { studentId: transferTasksTo as string } },
           },
         },
@@ -649,7 +670,7 @@ export const deleteUser = async (req: Request, res: Response) => {
       'User',
       id,
       { deleted: { fullName: user.fullName, email: user.email, role: user.role } },
-      req
+      req,
     );
 
     res.json({
@@ -744,7 +765,7 @@ export const activateUser = async (req: Request, res: Response) => {
       'User',
       id,
       { isActive: { old: existingUser.isActive, new: isActive } },
-      req
+      req,
     );
 
     res.json({
@@ -795,12 +816,11 @@ export const resetUserPassword = async (req: Request, res: Response) => {
       const numbers = '0123456789';
       const special = '!@#$%^&*';
       const allChars = uppercase + lowercase + numbers + special;
-      
+
       // Get security settings to ensure generated password meets requirements
-      const { getSecuritySettings } = require('../utils/systemSettings');
       const securitySettings = await getSecuritySettings();
       const minLength = Math.max(securitySettings.passwordMinLength, 12);
-      
+
       // Generate password with at least one of each required type
       let generated = '';
       if (securitySettings.passwordRequireUppercase) {
@@ -815,14 +835,17 @@ export const resetUserPassword = async (req: Request, res: Response) => {
       if (securitySettings.passwordRequireSpecialChars) {
         generated += special[Math.floor(Math.random() * special.length)];
       }
-      
+
       // Fill the rest randomly
       for (let i = generated.length; i < minLength; i++) {
         generated += allChars[Math.floor(Math.random() * allChars.length)];
       }
-      
+
       // Shuffle the password
-      finalPassword = generated.split('').sort(() => Math.random() - 0.5).join('');
+      finalPassword = generated
+        .split('')
+        .sort(() => Math.random() - 0.5)
+        .join('');
     } else {
       // Validate provided password against security settings
       const passwordValidation = await validatePassword(newPassword);
@@ -859,7 +882,7 @@ export const resetUserPassword = async (req: Request, res: Response) => {
       try {
         await emailService.sendAdminPasswordResetEmail(
           { email: existingUser.email, fullName: existingUser.fullName },
-          finalPassword
+          finalPassword,
         );
       } catch (emailError) {
         logger.warn('Failed to send password reset email:', { error: emailError, userId: id });
@@ -868,14 +891,7 @@ export const resetUserPassword = async (req: Request, res: Response) => {
     }
 
     // Log admin action
-    await logAdminAction(
-      adminUserId,
-      'RESET_PASSWORD',
-      'User',
-      id,
-      { passwordReset: true },
-      req
-    );
+    await logAdminAction(adminUserId, 'RESET_PASSWORD', 'User', id, { passwordReset: true }, req);
 
     res.json({
       message: 'Mật khẩu đã được đặt lại thành công',
@@ -904,36 +920,28 @@ export const getUserStats = async (req: Request, res: Response) => {
     startDate.setDate(startDate.getDate() - days);
 
     // Get total counts
-    const [
-      total,
-      byRole,
-      active,
-      inactive,
-      verified,
-      unverified,
-      newUsers,
-    ] = await Promise.all([
+    const [total, byRole, active, inactive, verified, unverified, newUsers] = await Promise.all([
       // Total users
       prisma.user.count(),
-      
+
       // Users by role
       prisma.user.groupBy({
         by: ['role'],
         _count: true,
       }),
-      
+
       // Active users
       prisma.user.count({ where: { isActive: true } }),
-      
+
       // Inactive users
       prisma.user.count({ where: { isActive: false } }),
-      
+
       // Email verified
       prisma.user.count({ where: { emailVerified: true } }),
-      
+
       // Email unverified
       prisma.user.count({ where: { emailVerified: false } }),
-      
+
       // New users over time
       prisma.user.findMany({
         where: {
@@ -1055,12 +1063,18 @@ export const exportUsers = async (req: Request, res: Response) => {
     });
 
     // Generate CSV
-    let csvData = 'Họ tên,Email,Vai trò,Mã sinh viên,Trạng thái,Xác thực email,Ngày tạo,Ngày cập nhật\n';
+    let csvData =
+      'Họ tên,Email,Vai trò,Mã sinh viên,Trạng thái,Xác thực email,Ngày tạo,Ngày cập nhật\n';
     users.forEach((user) => {
-      const roleLabel = user.role === 'ADMIN' ? 'Quản trị viên' : user.role === 'LECTURER' ? 'Giảng viên' : 'Sinh viên';
+      const roleLabel =
+        user.role === 'ADMIN'
+          ? 'Quản trị viên'
+          : user.role === 'LECTURER'
+            ? 'Giảng viên'
+            : 'Sinh viên';
       const statusLabel = user.isActive ? 'Hoạt động' : 'Vô hiệu hóa';
       const verifiedLabel = user.emailVerified ? 'Đã xác thực' : 'Chưa xác thực';
-      
+
       csvData += `"${user.fullName.replace(/"/g, '""')}","${user.email.replace(/"/g, '""')}","${roleLabel}","${user.studentId || ''}","${statusLabel}","${verifiedLabel}","${user.createdAt.toISOString()}","${user.updatedAt.toISOString()}"\n`;
     });
 
@@ -1095,7 +1109,7 @@ export const bulkImportUsers = async (req: Request, res: Response) => {
     // Read and parse CSV file
     const csvContent = req.file.buffer.toString('utf-8');
     const lines = csvContent.split('\n').filter((line) => line.trim());
-    
+
     if (lines.length < 2) {
       return res.status(400).json({
         error: 'File CSV không hợp lệ. File phải có header và ít nhất một dòng dữ liệu.',
@@ -1105,11 +1119,11 @@ export const bulkImportUsers = async (req: Request, res: Response) => {
     // Parse header (skip BOM if present)
     const headerLine = lines[0].replace(/^\ufeff/, '').trim();
     const headers = headerLine.split(',').map((h) => h.trim().replace(/^"|"$/g, '').toLowerCase());
-    
+
     // Expected headers (flexible - can be in any order)
     const expectedHeaders = ['họ tên', 'email', 'vai trò', 'mã sinh viên', 'mật khẩu'];
     const headerMap: { [key: string]: number } = {};
-    
+
     expectedHeaders.forEach((expected) => {
       const index = headers.findIndex((h) => h.includes(expected));
       if (index === -1 && expected !== 'mã sinh viên' && expected !== 'mật khẩu') {
@@ -1122,7 +1136,6 @@ export const bulkImportUsers = async (req: Request, res: Response) => {
     });
 
     // Get security settings for password validation
-    const { getSecuritySettings } = require('../utils/systemSettings');
     const securitySettings = await getSecuritySettings();
 
     // Parse data rows
@@ -1140,7 +1153,7 @@ export const bulkImportUsers = async (req: Request, res: Response) => {
         const fields: string[] = [];
         let currentField = '';
         let inQuotes = false;
-        
+
         for (let j = 0; j < line.length; j++) {
           const char = line[j];
           if (char === '"') {
@@ -1250,9 +1263,9 @@ export const bulkImportUsers = async (req: Request, res: Response) => {
           const numbers = '0123456789';
           const special = '!@#$%^&*';
           const allChars = uppercase + lowercase + numbers + special;
-          
+
           const minLength = Math.max(securitySettings.passwordMinLength, 12);
-          
+
           let generated = '';
           if (securitySettings.passwordRequireUppercase) {
             generated += uppercase[Math.floor(Math.random() * uppercase.length)];
@@ -1266,12 +1279,15 @@ export const bulkImportUsers = async (req: Request, res: Response) => {
           if (securitySettings.passwordRequireSpecialChars) {
             generated += special[Math.floor(Math.random() * special.length)];
           }
-          
+
           for (let j = generated.length; j < minLength; j++) {
             generated += allChars[Math.floor(Math.random() * allChars.length)];
           }
-          
-          finalPassword = generated.split('').sort(() => Math.random() - 0.5).join('');
+
+          finalPassword = generated
+            .split('')
+            .sort(() => Math.random() - 0.5)
+            .join('');
         }
 
         // Hash password
@@ -1320,10 +1336,13 @@ export const bulkImportUsers = async (req: Request, res: Response) => {
           try {
             await emailService.sendVerificationEmail(
               { email: user.email, fullName: user.fullName },
-              verificationToken
+              verificationToken,
             );
           } catch (emailError) {
-            logger.warn('Failed to send verification email during bulk import:', { error: emailError, userId: user.id });
+            logger.warn('Failed to send verification email during bulk import:', {
+              error: emailError,
+              userId: user.id,
+            });
           }
         }
 
@@ -1334,7 +1353,7 @@ export const bulkImportUsers = async (req: Request, res: Response) => {
           'User',
           user.id,
           { created: { fullName, email, role: roleStr, studentId }, bulkImport: true },
-          req
+          req,
         );
 
         results.success.push({
@@ -1390,7 +1409,8 @@ export const syncEmbeddings = async (req: Request, res: Response) => {
     }
 
     // Start sync in background
-    embeddingSyncService.syncAll()
+    embeddingSyncService
+      .syncAll()
       .then((stats) => {
         logger.info('Embedding sync completed:', stats);
       })
@@ -1405,7 +1425,7 @@ export const syncEmbeddings = async (req: Request, res: Response) => {
       'System',
       undefined,
       { action: 'start_embedding_sync' },
-      req
+      req,
     );
 
     res.json({
@@ -1427,7 +1447,7 @@ export const syncEmbeddings = async (req: Request, res: Response) => {
 export const getEmbeddingSyncStatus = async (req: Request, res: Response) => {
   try {
     const status = embeddingSyncService.getStatus();
-    
+
     res.json({
       message: 'Embedding sync status retrieved successfully',
       status: status.isRunning ? 'running' : 'idle',
@@ -1440,4 +1460,3 @@ export const getEmbeddingSyncStatus = async (req: Request, res: Response) => {
     });
   }
 };
-

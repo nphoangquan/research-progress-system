@@ -19,10 +19,7 @@ export const uploadFile = async (file: Express.Multer.File): Promise<CloudinaryR
       use_filename: true,
       unique_filename: true,
       overwrite: false,
-      transformation: [
-        { quality: 'auto' },
-        { fetch_format: 'auto' }
-      ]
+      transformation: [{ quality: 'auto' }, { fetch_format: 'auto' }],
     });
 
     return {
@@ -34,11 +31,11 @@ export const uploadFile = async (file: Express.Multer.File): Promise<CloudinaryR
       bytes: result.bytes,
       width: result.width,
       height: result.height,
-      created_at: result.created_at
+      created_at: result.created_at,
     };
   } catch (error) {
     console.error('Cloudinary upload error:', error);
-    throw new Error('File upload failed');
+    throw new Error('File upload failed', { cause: error });
   }
 };
 
@@ -50,7 +47,7 @@ export const deleteFile = async (publicId: string, resourceType = 'image'): Prom
     await cloudinary.uploader.destroy(publicId, { resource_type: resourceType });
   } catch (error) {
     console.error('Cloudinary delete error:', error);
-    throw new Error('File deletion failed');
+    throw new Error('File deletion failed', { cause: error });
   }
 };
 
@@ -63,7 +60,7 @@ export const getFileInfo = async (publicId: string) => {
     return result;
   } catch (error) {
     console.error('Cloudinary get info error:', error);
-    throw new Error('Failed to get file info');
+    throw new Error('Failed to get file info', { cause: error });
   }
 };
 

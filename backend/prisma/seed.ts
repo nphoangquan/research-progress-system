@@ -6,7 +6,7 @@ import {
   Prisma,
   DocumentStatus,
   DocumentCategory,
-  AccessLevel
+  AccessLevel,
 } from '@prisma/client';
 import bcrypt from 'bcrypt';
 
@@ -15,20 +15,20 @@ const prisma = new PrismaClient();
 const DEFAULT_PREFERENCES = {
   theme: 'light',
   language: 'vi',
-  timezone: 'Asia/Ho_Chi_Minh'
+  timezone: 'Asia/Ho_Chi_Minh',
 };
 
 type SeededUsers = {
-  admin: Prisma.UserGetPayload<{}>;
-  lecturers: Prisma.UserGetPayload<{}>[];
-  students: Prisma.UserGetPayload<{}>[];
+  admin: Prisma.UserGetPayload<object>;
+  lecturers: Prisma.UserGetPayload<object>[];
+  students: Prisma.UserGetPayload<object>[];
 };
 
 type SeededProjects = {
-  systemProject: Prisma.ProjectGetPayload<{}>;
-  project1: Prisma.ProjectGetPayload<{}>;
-  project2: Prisma.ProjectGetPayload<{}>;
-  project3: Prisma.ProjectGetPayload<{}>;
+  systemProject: Prisma.ProjectGetPayload<object>;
+  project1: Prisma.ProjectGetPayload<object>;
+  project2: Prisma.ProjectGetPayload<object>;
+  project3: Prisma.ProjectGetPayload<object>;
 };
 
 async function cleanupDatabase(shouldReset: boolean) {
@@ -76,8 +76,8 @@ async function ensureUser(info: {
         role,
         studentId: studentId ?? null,
         emailVerified: true,
-        preferences: DEFAULT_PREFERENCES
-      }
+        preferences: DEFAULT_PREFERENCES,
+      },
     });
   }
 
@@ -89,8 +89,8 @@ async function ensureUser(info: {
       role,
       studentId: studentId ?? null,
       emailVerified: true,
-      preferences: DEFAULT_PREFERENCES
-    }
+      preferences: DEFAULT_PREFERENCES,
+    },
   });
 }
 
@@ -101,21 +101,21 @@ async function seedUsers(): Promise<SeededUsers> {
     email: 'admin@gmail.com',
     password: 'admin123',
     fullName: 'System Administrator',
-    role: 'ADMIN'
+    role: 'ADMIN',
   });
 
   const lecturer1 = await ensureUser({
     email: 'lecturer1@gmail.com',
     password: 'lecturer123',
     fullName: 'Dr. Nguyễn Văn A',
-    role: 'LECTURER'
+    role: 'LECTURER',
   });
 
   const lecturer2 = await ensureUser({
     email: 'lecturer2@gmail.com',
     password: 'lecturer123',
     fullName: 'Dr. Trần Thị B',
-    role: 'LECTURER'
+    role: 'LECTURER',
   });
 
   const students = await Promise.all([
@@ -124,36 +124,36 @@ async function seedUsers(): Promise<SeededUsers> {
       password: 'student123',
       fullName: 'Lê Văn C',
       role: 'STUDENT',
-      studentId: 'SV001'
+      studentId: 'SV001',
     }),
     ensureUser({
       email: 'student2@gmail.com',
       password: 'student123',
       fullName: 'Phạm Thị D',
       role: 'STUDENT',
-      studentId: 'SV002'
+      studentId: 'SV002',
     }),
     ensureUser({
       email: 'student3@gmail.com',
       password: 'student123',
       fullName: 'Hoàng Văn E',
       role: 'STUDENT',
-      studentId: 'SV003'
+      studentId: 'SV003',
     }),
     ensureUser({
       email: 'student4@gmail.com',
       password: 'student123',
       fullName: 'Vũ Thị F',
       role: 'STUDENT',
-      studentId: 'SV004'
+      studentId: 'SV004',
     }),
     ensureUser({
       email: 'student5@gmail.com',
       password: 'student123',
       fullName: 'Đặng Văn G',
       role: 'STUDENT',
-      studentId: 'SV005'
-    })
+      studentId: 'SV005',
+    }),
   ]);
 
   console.log('Users ready');
@@ -161,7 +161,7 @@ async function seedUsers(): Promise<SeededUsers> {
   return {
     admin,
     lecturers: [lecturer1, lecturer2],
-    students
+    students,
   };
 }
 
@@ -170,18 +170,18 @@ async function ensureProject(data: Prisma.ProjectCreateInput) {
     return prisma.project.upsert({
       where: { id: data.id },
       update: data,
-      create: data
+      create: data,
     });
   }
 
   const existing = await prisma.project.findFirst({
-    where: { title: data.title }
+    where: { title: data.title },
   });
 
   if (existing) {
     return prisma.project.update({
       where: { id: existing.id },
-      data
+      data,
     });
   }
 
@@ -204,7 +204,7 @@ async function seedProjects(users: SeededUsers): Promise<SeededProjects> {
     startDate: new Date('2025-01-01'),
     endDate: null,
     progress: 100,
-    isSystemProject: true
+    isSystemProject: true,
   });
 
   const project1 = await ensureProject({
@@ -215,7 +215,7 @@ async function seedProjects(users: SeededUsers): Promise<SeededProjects> {
     startDate: new Date('2025-01-15'),
     endDate: new Date('2025-12-31'),
     status: 'IN_PROGRESS',
-    progress: 45
+    progress: 45,
   });
 
   const project2 = await ensureProject({
@@ -226,7 +226,7 @@ async function seedProjects(users: SeededUsers): Promise<SeededProjects> {
     startDate: new Date('2025-02-01'),
     endDate: new Date('2025-11-30'),
     status: 'IN_PROGRESS',
-    progress: 30
+    progress: 30,
   });
 
   const project3 = await ensureProject({
@@ -237,7 +237,7 @@ async function seedProjects(users: SeededUsers): Promise<SeededProjects> {
     startDate: new Date('2025-01-10'),
     endDate: new Date('2025-10-31'),
     status: 'IN_PROGRESS',
-    progress: 60
+    progress: 60,
   });
 
   const assignments = [
@@ -246,7 +246,7 @@ async function seedProjects(users: SeededUsers): Promise<SeededProjects> {
     { projectId: project1.id, studentId: student4.id, role: 'MEMBER' },
     { projectId: project2.id, studentId: student2.id, role: 'LEAD' },
     { projectId: project2.id, studentId: student5.id, role: 'MEMBER' },
-    { projectId: project3.id, studentId: student3.id, role: 'LEAD' }
+    { projectId: project3.id, studentId: student3.id, role: 'LEAD' },
   ];
 
   for (const assignment of assignments) {
@@ -254,11 +254,11 @@ async function seedProjects(users: SeededUsers): Promise<SeededProjects> {
       where: {
         projectId_studentId: {
           projectId: assignment.projectId,
-          studentId: assignment.studentId
-        }
+          studentId: assignment.studentId,
+        },
       },
       update: { role: assignment.role },
-      create: assignment
+      create: assignment,
     });
   }
 
@@ -282,8 +282,8 @@ async function ensureTask(input: SeedTaskInput) {
   const existing = await prisma.task.findFirst({
     where: {
       projectId: input.projectId,
-      title: input.title
-    }
+      title: input.title,
+    },
   });
 
   const updateData: Prisma.TaskUpdateInput = {
@@ -293,13 +293,13 @@ async function ensureTask(input: SeedTaskInput) {
     priority: input.priority,
     dueDate: input.dueDate ?? null,
     completedAt: input.completedAt ?? null,
-    assignee: { connect: { id: input.assigneeId } }
+    assignee: { connect: { id: input.assigneeId } },
   };
 
   if (existing) {
     return prisma.task.update({
       where: { id: existing.id },
-      data: updateData
+      data: updateData,
     });
   }
 
@@ -312,8 +312,8 @@ async function ensureTask(input: SeedTaskInput) {
       dueDate: input.dueDate ?? null,
       completedAt: input.completedAt ?? null,
       assignee: { connect: { id: input.assigneeId } },
-      project: { connect: { id: input.projectId } }
-    }
+      project: { connect: { id: input.projectId } },
+    },
   });
 }
 
@@ -329,7 +329,7 @@ async function seedTasks(projects: SeededProjects, users: SeededUsers) {
       assigneeId: student1.id,
       status: TaskStatus.COMPLETED,
       priority: Priority.HIGH,
-      completedAt: new Date('2025-02-15')
+      completedAt: new Date('2025-02-15'),
     }),
     ensureTask({
       projectId: projects.project1.id,
@@ -338,7 +338,7 @@ async function seedTasks(projects: SeededProjects, users: SeededUsers) {
       assigneeId: student1.id,
       status: TaskStatus.COMPLETED,
       priority: Priority.HIGH,
-      completedAt: new Date('2025-03-20')
+      completedAt: new Date('2025-03-20'),
     }),
     ensureTask({
       projectId: projects.project1.id,
@@ -347,7 +347,7 @@ async function seedTasks(projects: SeededProjects, users: SeededUsers) {
       assigneeId: student1.id,
       status: TaskStatus.IN_PROGRESS,
       priority: Priority.MEDIUM,
-      dueDate: new Date('2025-06-30')
+      dueDate: new Date('2025-06-30'),
     }),
     ensureTask({
       projectId: projects.project1.id,
@@ -356,7 +356,7 @@ async function seedTasks(projects: SeededProjects, users: SeededUsers) {
       assigneeId: student1.id,
       status: TaskStatus.TODO,
       priority: Priority.MEDIUM,
-      dueDate: new Date('2025-09-30')
+      dueDate: new Date('2025-09-30'),
     }),
     ensureTask({
       projectId: projects.project1.id,
@@ -365,7 +365,7 @@ async function seedTasks(projects: SeededProjects, users: SeededUsers) {
       assigneeId: student1.id,
       status: TaskStatus.TODO,
       priority: Priority.HIGH,
-      dueDate: new Date('2025-12-15')
+      dueDate: new Date('2025-12-15'),
     }),
     ensureTask({
       projectId: projects.project2.id,
@@ -374,7 +374,7 @@ async function seedTasks(projects: SeededProjects, users: SeededUsers) {
       assigneeId: student2.id,
       status: TaskStatus.COMPLETED,
       priority: Priority.HIGH,
-      completedAt: new Date('2025-03-10')
+      completedAt: new Date('2025-03-10'),
     }),
     ensureTask({
       projectId: projects.project2.id,
@@ -383,7 +383,7 @@ async function seedTasks(projects: SeededProjects, users: SeededUsers) {
       assigneeId: student2.id,
       status: TaskStatus.IN_PROGRESS,
       priority: Priority.HIGH,
-      dueDate: new Date('2025-05-31')
+      dueDate: new Date('2025-05-31'),
     }),
     ensureTask({
       projectId: projects.project2.id,
@@ -392,7 +392,7 @@ async function seedTasks(projects: SeededProjects, users: SeededUsers) {
       assigneeId: student5.id,
       status: TaskStatus.TODO,
       priority: Priority.MEDIUM,
-      dueDate: new Date('2025-08-30')
+      dueDate: new Date('2025-08-30'),
     }),
     ensureTask({
       projectId: projects.project2.id,
@@ -401,7 +401,7 @@ async function seedTasks(projects: SeededProjects, users: SeededUsers) {
       assigneeId: student5.id,
       status: TaskStatus.TODO,
       priority: Priority.HIGH,
-      dueDate: new Date('2025-10-15')
+      dueDate: new Date('2025-10-15'),
     }),
     ensureTask({
       projectId: projects.project3.id,
@@ -410,7 +410,7 @@ async function seedTasks(projects: SeededProjects, users: SeededUsers) {
       assigneeId: student3.id,
       status: TaskStatus.COMPLETED,
       priority: Priority.HIGH,
-      completedAt: new Date('2025-02-28')
+      completedAt: new Date('2025-02-28'),
     }),
     ensureTask({
       projectId: projects.project3.id,
@@ -419,7 +419,7 @@ async function seedTasks(projects: SeededProjects, users: SeededUsers) {
       assigneeId: student3.id,
       status: TaskStatus.IN_PROGRESS,
       priority: Priority.HIGH,
-      dueDate: new Date('2025-05-15')
+      dueDate: new Date('2025-05-15'),
     }),
     ensureTask({
       projectId: projects.project3.id,
@@ -428,7 +428,7 @@ async function seedTasks(projects: SeededProjects, users: SeededUsers) {
       assigneeId: student3.id,
       status: TaskStatus.TODO,
       priority: Priority.HIGH,
-      dueDate: new Date('2025-07-30')
+      dueDate: new Date('2025-07-30'),
     }),
     ensureTask({
       projectId: projects.project3.id,
@@ -437,8 +437,8 @@ async function seedTasks(projects: SeededProjects, users: SeededUsers) {
       assigneeId: student3.id,
       status: TaskStatus.TODO,
       priority: Priority.MEDIUM,
-      dueDate: new Date('2025-09-15')
-    })
+      dueDate: new Date('2025-09-15'),
+    }),
   ]);
 
   console.log('Tasks ready');
@@ -452,7 +452,7 @@ async function seedLabels(projects: SeededProjects, users: SeededUsers) {
     { id: 'label-global-urgent', name: 'Urgent', color: '#EF4444' },
     { id: 'label-global-important', name: 'Important', color: '#F59E0B' },
     { id: 'label-global-research', name: 'Research', color: '#8B5CF6' },
-    { id: 'label-global-docs', name: 'Documentation', color: '#10B981' }
+    { id: 'label-global-docs', name: 'Documentation', color: '#10B981' },
   ];
 
   for (const label of globalLabels) {
@@ -460,26 +460,51 @@ async function seedLabels(projects: SeededProjects, users: SeededUsers) {
       where: { id: label.id },
       update: {
         color: label.color,
-        createdBy: users.admin.id
+        createdBy: users.admin.id,
       },
       create: {
         id: label.id,
         name: label.name,
         color: label.color,
         projectId: null,
-        createdBy: users.admin.id
-      }
+        createdBy: users.admin.id,
+      },
     });
   }
 
   const projectLabels = [
     { projectId: projects.project1.id, createdBy: lecturer1.id, name: 'AI/ML', color: '#3B82F6' },
-    { projectId: projects.project1.id, createdBy: lecturer1.id, name: 'Frontend', color: '#EC4899' },
+    {
+      projectId: projects.project1.id,
+      createdBy: lecturer1.id,
+      name: 'Frontend',
+      color: '#EC4899',
+    },
     { projectId: projects.project1.id, createdBy: lecturer1.id, name: 'Backend', color: '#06B6D4' },
-    { projectId: projects.project2.id, createdBy: lecturer1.id, name: 'Hardware', color: '#F97316' },
-    { projectId: projects.project2.id, createdBy: lecturer1.id, name: 'Mobile App', color: '#6366F1' },
-    { projectId: projects.project3.id, createdBy: lecturer2.id, name: 'Data Processing', color: '#84CC16' },
-    { projectId: projects.project3.id, createdBy: lecturer2.id, name: 'Model Training', color: '#14B8A6' }
+    {
+      projectId: projects.project2.id,
+      createdBy: lecturer1.id,
+      name: 'Hardware',
+      color: '#F97316',
+    },
+    {
+      projectId: projects.project2.id,
+      createdBy: lecturer1.id,
+      name: 'Mobile App',
+      color: '#6366F1',
+    },
+    {
+      projectId: projects.project3.id,
+      createdBy: lecturer2.id,
+      name: 'Data Processing',
+      color: '#84CC16',
+    },
+    {
+      projectId: projects.project3.id,
+      createdBy: lecturer2.id,
+      name: 'Model Training',
+      color: '#14B8A6',
+    },
   ];
 
   for (const label of projectLabels) {
@@ -487,14 +512,14 @@ async function seedLabels(projects: SeededProjects, users: SeededUsers) {
       where: {
         projectId_name: {
           projectId: label.projectId,
-          name: label.name
-        }
+          name: label.name,
+        },
       },
       update: {
         color: label.color,
-        createdBy: label.createdBy
+        createdBy: label.createdBy,
       },
-      create: label
+      create: label,
     });
   }
 
@@ -510,9 +535,9 @@ async function ensureTaskLabels(projectId: string, taskTitle: string, labelNames
       where: {
         OR: [
           { name: labelName, projectId: null },
-          { name: labelName, projectId }
-        ]
-      }
+          { name: labelName, projectId },
+        ],
+      },
     });
 
     if (!label) continue;
@@ -521,14 +546,14 @@ async function ensureTaskLabels(projectId: string, taskTitle: string, labelNames
       where: {
         taskId_labelId: {
           taskId: task.id,
-          labelId: label.id
-        }
+          labelId: label.id,
+        },
       },
       update: {},
       create: {
         taskId: task.id,
-        labelId: label.id
-      }
+        labelId: label.id,
+      },
     });
   }
 }
@@ -537,19 +562,50 @@ async function seedTaskLabels(projects: SeededProjects) {
   console.log('Assigning labels to tasks...');
 
   await Promise.all([
-    ensureTaskLabels(projects.project1.id, 'Nghiên cứu tài liệu tham khảo', ['Research', 'Important', 'AI/ML']),
+    ensureTaskLabels(projects.project1.id, 'Nghiên cứu tài liệu tham khảo', [
+      'Research',
+      'Important',
+      'AI/ML',
+    ]),
     ensureTaskLabels(projects.project1.id, 'Thiết kế hệ thống', ['Important', 'AI/ML', 'Backend']),
-    ensureTaskLabels(projects.project1.id, 'Xây dựng prototype', ['Urgent', 'AI/ML', 'Frontend', 'Backend']),
+    ensureTaskLabels(projects.project1.id, 'Xây dựng prototype', [
+      'Urgent',
+      'AI/ML',
+      'Frontend',
+      'Backend',
+    ]),
     ensureTaskLabels(projects.project1.id, 'Testing và đánh giá', ['Frontend', 'Backend']),
-    ensureTaskLabels(projects.project1.id, 'Hoàn thiện báo cáo', ['Urgent', 'Important', 'Documentation']),
-    ensureTaskLabels(projects.project2.id, 'Khảo sát yêu cầu người dùng', ['Research', 'Important']),
-    ensureTaskLabels(projects.project2.id, 'Thiết kế phần cứng', ['Urgent', 'Important', 'Hardware']),
+    ensureTaskLabels(projects.project1.id, 'Hoàn thiện báo cáo', [
+      'Urgent',
+      'Important',
+      'Documentation',
+    ]),
+    ensureTaskLabels(projects.project2.id, 'Khảo sát yêu cầu người dùng', [
+      'Research',
+      'Important',
+    ]),
+    ensureTaskLabels(projects.project2.id, 'Thiết kế phần cứng', [
+      'Urgent',
+      'Important',
+      'Hardware',
+    ]),
     ensureTaskLabels(projects.project2.id, 'Phát triển ứng dụng mobile', ['Mobile App']),
-    ensureTaskLabels(projects.project2.id, 'Tích hợp hệ thống', ['Urgent', 'Hardware', 'Mobile App']),
+    ensureTaskLabels(projects.project2.id, 'Tích hợp hệ thống', [
+      'Urgent',
+      'Hardware',
+      'Mobile App',
+    ]),
     ensureTaskLabels(projects.project3.id, 'Thu thập dữ liệu', ['Research', 'Important']),
     ensureTaskLabels(projects.project3.id, 'Tiền xử lý dữ liệu', ['Urgent', 'Data Processing']),
-    ensureTaskLabels(projects.project3.id, 'Xây dựng model ML', ['Urgent', 'Important', 'Model Training']),
-    ensureTaskLabels(projects.project3.id, 'Đánh giá và tối ưu', ['Model Training', 'Documentation'])
+    ensureTaskLabels(projects.project3.id, 'Xây dựng model ML', [
+      'Urgent',
+      'Important',
+      'Model Training',
+    ]),
+    ensureTaskLabels(projects.project3.id, 'Đánh giá và tối ưu', [
+      'Model Training',
+      'Documentation',
+    ]),
   ]);
 
   console.log('Task labels ready');
@@ -573,8 +629,8 @@ async function ensureDocument(input: SeedDocumentInput) {
   const existing = await prisma.document.findFirst({
     where: {
       projectId: input.projectId,
-      fileName: input.fileName
-    }
+      fileName: input.fileName,
+    },
   });
 
   const updateData: Prisma.DocumentUpdateInput = {
@@ -586,13 +642,13 @@ async function ensureDocument(input: SeedDocumentInput) {
     category: input.category ?? DocumentCategory.PROJECT,
     accessLevel: input.accessLevel ?? AccessLevel.RESTRICTED,
     isPublic: input.isPublic ?? false,
-    uploader: { connect: { id: input.uploadedBy } }
+    uploader: { connect: { id: input.uploadedBy } },
   };
 
   if (existing) {
     return prisma.document.update({
       where: { id: existing.id },
-      data: updateData
+      data: updateData,
     });
   }
 
@@ -608,14 +664,14 @@ async function ensureDocument(input: SeedDocumentInput) {
       accessLevel: input.accessLevel ?? AccessLevel.RESTRICTED,
       isPublic: input.isPublic ?? false,
       project: { connect: { id: input.projectId } },
-      uploader: { connect: { id: input.uploadedBy } }
-    }
+      uploader: { connect: { id: input.uploadedBy } },
+    },
   });
 }
 
 async function seedDocuments(projects: SeededProjects, users: SeededUsers) {
   console.log('Seeding documents...');
-  const [student1, student2, , , student5] = users.students;
+  const [student1, student2] = users.students;
   const [lecturer1] = users.lecturers;
 
   await Promise.all([
@@ -627,7 +683,7 @@ async function seedDocuments(projects: SeededProjects, users: SeededUsers) {
       mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
       uploadedBy: student1.id,
       description: 'CVVVVVVVVVV',
-      status: DocumentStatus.PENDING
+      status: DocumentStatus.PENDING,
     }),
     ensureDocument({
       projectId: projects.project1.id,
@@ -637,7 +693,7 @@ async function seedDocuments(projects: SeededProjects, users: SeededUsers) {
       mimeType: 'application/pdf',
       uploadedBy: student1.id,
       description: 'AAA',
-      status: DocumentStatus.APPROVED
+      status: DocumentStatus.APPROVED,
     }),
     ensureDocument({
       projectId: projects.project1.id,
@@ -647,7 +703,7 @@ async function seedDocuments(projects: SeededProjects, users: SeededUsers) {
       mimeType: 'text/plain',
       uploadedBy: lecturer1.id,
       description: 'Workflow AI',
-      status: DocumentStatus.PENDING
+      status: DocumentStatus.PENDING,
     }),
     ensureDocument({
       projectId: projects.project2.id,
@@ -657,7 +713,7 @@ async function seedDocuments(projects: SeededProjects, users: SeededUsers) {
       mimeType: 'application/pdf',
       uploadedBy: student2.id,
       description: 'IoT System Design Document',
-      status: DocumentStatus.REJECTED
+      status: DocumentStatus.REJECTED,
     }),
     ensureDocument({
       projectId: projects.systemProject.id,
@@ -670,7 +726,7 @@ async function seedDocuments(projects: SeededProjects, users: SeededUsers) {
       status: DocumentStatus.APPROVED,
       category: DocumentCategory.TEMPLATE,
       accessLevel: AccessLevel.STUDENT,
-      isPublic: true
+      isPublic: true,
     }),
     ensureDocument({
       projectId: projects.systemProject.id,
@@ -683,7 +739,7 @@ async function seedDocuments(projects: SeededProjects, users: SeededUsers) {
       status: DocumentStatus.APPROVED,
       category: DocumentCategory.GUIDELINE,
       accessLevel: AccessLevel.STUDENT,
-      isPublic: true
+      isPublic: true,
     }),
     ensureDocument({
       projectId: projects.systemProject.id,
@@ -696,18 +752,11 @@ async function seedDocuments(projects: SeededProjects, users: SeededUsers) {
       status: DocumentStatus.APPROVED,
       category: DocumentCategory.REFERENCE,
       accessLevel: AccessLevel.STUDENT,
-      isPublic: true
-    })
+      isPublic: true,
+    }),
   ]);
 
   console.log('Documents ready');
-}
-
-async function ensureNotification(data: Prisma.NotificationCreateManyInput) {
-  await prisma.notification.createMany({
-    data,
-    skipDuplicates: true
-  });
 }
 
 async function seedNotifications(projects: SeededProjects, users: SeededUsers) {
@@ -722,7 +771,7 @@ async function seedNotifications(projects: SeededProjects, users: SeededUsers) {
       type: 'DEADLINE_APPROACHING',
       title: 'Deadline sắp đến',
       message: 'Task "Xây dựng prototype" sẽ đến hạn vào ngày 30/06/2025',
-      isRead: false
+      isRead: false,
     },
     {
       userId: student2.id,
@@ -730,7 +779,7 @@ async function seedNotifications(projects: SeededProjects, users: SeededUsers) {
       type: 'COMMENT_ADDED',
       title: 'Giảng viên đã nhận xét',
       message: 'Dr. Nguyễn Văn A đã thêm nhận xét về báo cáo tiến độ của team',
-      isRead: false
+      isRead: false,
     },
     {
       userId: lecturer1.id,
@@ -738,7 +787,7 @@ async function seedNotifications(projects: SeededProjects, users: SeededUsers) {
       type: 'TASK_COMPLETED',
       title: 'Sinh viên hoàn thành task',
       message: 'Lê Văn C đã hoàn thành task "Thiết kế hệ thống"',
-      isRead: true
+      isRead: true,
     },
     {
       userId: student2.id,
@@ -746,7 +795,7 @@ async function seedNotifications(projects: SeededProjects, users: SeededUsers) {
       type: 'DEADLINE_APPROACHING',
       title: 'Deadline sắp đến',
       message: 'Task "Thiết kế phần cứng" sẽ đến hạn vào ngày 31/05/2025',
-      isRead: false
+      isRead: false,
     },
     {
       userId: student5.id,
@@ -754,7 +803,7 @@ async function seedNotifications(projects: SeededProjects, users: SeededUsers) {
       type: 'TASK_ASSIGNED',
       title: 'Task mới được giao',
       message: 'Bạn đã được giao task "Phát triển ứng dụng mobile"',
-      isRead: false
+      isRead: false,
     },
     {
       userId: student3.id,
@@ -762,7 +811,7 @@ async function seedNotifications(projects: SeededProjects, users: SeededUsers) {
       type: 'TASK_COMPLETED',
       title: 'Hoàn thành task',
       message: 'Bạn đã hoàn thành task "Thu thập dữ liệu"',
-      isRead: true
+      isRead: true,
     },
     {
       userId: lecturer2.id,
@@ -770,8 +819,8 @@ async function seedNotifications(projects: SeededProjects, users: SeededUsers) {
       type: 'PROJECT_STATUS_CHANGED',
       title: 'Cập nhật tiến độ',
       message: 'Hoàng Văn E đã cập nhật tiến độ project lên 60%',
-      isRead: false
-    }
+      isRead: false,
+    },
   ];
 
   await prisma.notification.createMany({ data: notificationData, skipDuplicates: true });
@@ -799,7 +848,9 @@ async function main() {
   console.log('Lecturer:  lecturer1@gmail.com / lecturer123');
   console.log('Lecturer:  lecturer2@gmail.com / lecturer123');
   console.log('Student:   student1@gmail.com / student123 (Lead of Project 1)');
-  console.log('Student:   student2@gmail.com / student123 (Member of Project 1, Lead of Project 2)');
+  console.log(
+    'Student:   student2@gmail.com / student123 (Member of Project 1, Lead of Project 2)',
+  );
   console.log('Student:   student3@gmail.com / student123 (Lead of Project 3)');
   console.log('Student:   student4@gmail.com / student123 (Member of Project 1)');
   console.log('Student:   student5@gmail.com / student123 (Member of Project 2)');
@@ -813,4 +864,3 @@ main()
   .finally(async () => {
     await prisma.$disconnect();
   });
-

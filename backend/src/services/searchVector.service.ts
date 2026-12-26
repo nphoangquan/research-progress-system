@@ -30,7 +30,7 @@ export async function rankProjectIdsByEmbedding(
   queryEmbedding: number[],
   userId: string,
   userRole: string,
-  options: { status?: string; dateFilter?: { gte: Date }; limit?: number }
+  options: { status?: string; dateFilter?: { gte: Date }; limit?: number },
 ): Promise<RankedId[]> {
   const vec = embeddingToPgVectorLiteral(queryEmbedding);
   const limit = options.limit ?? DEFAULT_LIMIT;
@@ -93,7 +93,7 @@ export async function rankTaskIdsByEmbedding(
     priority?: string;
     dateFilter?: { gte: Date };
     limit?: number;
-  }
+  },
 ): Promise<RankedId[]> {
   const vec = embeddingToPgVectorLiteral(queryEmbedding);
   const limit = options.limit ?? DEFAULT_LIMIT;
@@ -159,7 +159,7 @@ export async function rankDocumentIdsByEmbedding(
   queryEmbedding: number[],
   userId: string,
   userRole: string,
-  options: { status?: string; dateFilter?: { gte: Date }; limit?: number }
+  options: { status?: string; dateFilter?: { gte: Date }; limit?: number },
 ): Promise<RankedId[]> {
   const vec = embeddingToPgVectorLiteral(queryEmbedding);
   const limit = options.limit ?? DEFAULT_LIMIT;

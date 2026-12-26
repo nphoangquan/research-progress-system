@@ -20,7 +20,7 @@ const Pagination = ({
   onPageChange,
   showInfo = true,
   showJumpToPage = false,
-  className = ''
+  className = '',
 }: PaginationProps) => {
   const [jumpToPage, setJumpToPage] = useState('');
   const [showJumpInput, setShowJumpInput] = useState(false);
@@ -68,7 +68,10 @@ const Pagination = ({
 
   // Calculate display info with useMemo
   const startItem = useMemo(() => (currentPage - 1) * limit + 1, [currentPage, limit]);
-  const endItem = useMemo(() => Math.min(currentPage * limit, totalCount), [currentPage, limit, totalCount]);
+  const endItem = useMemo(
+    () => Math.min(currentPage * limit, totalCount),
+    [currentPage, limit, totalCount],
+  );
 
   // Handlers
   const handlePrev = useCallback(() => {
@@ -83,9 +86,12 @@ const Pagination = ({
     }
   }, [hasNext, currentPage, onPageChange]);
 
-  const handlePageClick = useCallback((page: number) => {
-    onPageChange(page);
-  }, [onPageChange]);
+  const handlePageClick = useCallback(
+    (page: number) => {
+      onPageChange(page);
+    },
+    [onPageChange],
+  );
 
   const handleJumpToPage = useCallback(() => {
     const page = parseInt(jumpToPage, 10);
@@ -172,10 +178,7 @@ const Pagination = ({
           {pageNumbers.map((page, index) => {
             if (page === '...') {
               return (
-                <span
-                  key={`dots-${index}`}
-                  className="px-3 py-2 text-sm text-gray-500"
-                >
+                <span key={`dots-${index}`} className="px-3 py-2 text-sm text-gray-500">
                   ...
                 </span>
               );

@@ -44,10 +44,18 @@ export default function TaskReviewActions({ disabled, onReview }: TaskReviewActi
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="font-medium text-gray-900">Nhiệm vụ đang chờ duyệt</p>
             <div className="flex gap-3">
-              <button onClick={() => setIsReturning(true)} disabled={disabled} className="btn-secondary">
+              <button
+                onClick={() => setIsReturning(true)}
+                disabled={disabled}
+                className="btn-secondary"
+              >
                 Yêu cầu sửa
               </button>
-              <button onClick={() => onReview({ status: 'COMPLETED' })} disabled={disabled} className="btn-primary">
+              <button
+                onClick={() => onReview({ status: 'COMPLETED' })}
+                disabled={disabled}
+                className="btn-primary"
+              >
                 Duyệt
               </button>
             </div>
