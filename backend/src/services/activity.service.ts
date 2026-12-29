@@ -170,34 +170,16 @@ export class ActivityService {
       distinct: ['projectId'],
     });
 
-    // Get activity by day for chart
-    const activitiesByDay = await prisma.activity.groupBy({
-      by: ['createdAt'],
-      where: {
-        userId,
-        ...(startDate || endDate
-          ? {
-              createdAt: {
-                ...(startDate ? { gte: startDate } : {}),
-                ...(endDate ? { lte: endDate } : {}),
-              },
-            }
-          : {}),
-      },
-      _count: {
-        id: true,
-      },
-      orderBy: {
-        createdAt: 'desc',
-      },
-      take: 30,
-    });
-
-    // Format the data for chart
-    const formattedActivitiesByDay = activitiesByDay.map((item) => ({
-      date: item.createdAt.toISOString().split('T')[0],
-      count: item._count.id,
-    }));
+    // Local days, oldest first
+    const byDay = new Map<string, number>();
+    for (const { createdAt } of await prisma.activity.findMany({
+      where,
+      select: { createdAt: true },
+      orderBy: { createdAt: 'asc' },
+    })) {
+      const date = createdAt.toLocaleDateString('en-CA'); // YYYY-MM-DD
+      byDay.set(date, (byDay.get(date) ?? 0) + 1);
+    }
 
     return {
       totalActivities,
@@ -209,7 +191,7 @@ export class ActivityService {
         {} as Record<ActivityType, number>,
       ),
       projectsInvolved: projectsInvolved.length,
-      activitiesByDay: formattedActivitiesByDay,
+      activitiesByDay: [...byDay].map(([date, count]) => ({ date, count })),
     };
   }
 

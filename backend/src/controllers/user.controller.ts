@@ -1,7 +1,9 @@
 import { Request, Response } from 'express';
+import { Prisma } from '@prisma/client';
 import { prisma } from '../utils/prisma';
 import { isAvatarType, removeAvatar, storeAvatar } from '../utils/storage';
 import bcrypt from 'bcrypt';
+import { taskQueueWhere } from '../utils/taskQueue';
 import { validatePassword } from '../utils/passwordValidator';
 import { deleteUserSessions } from '../services/session.service';
 import logger from '../utils/logger';
@@ -171,6 +173,51 @@ export const getUserById = async (req: Request, res: Response) => {
     res.status(500).json({
       error: 'Failed to retrieve user',
     });
+  }
+};
+
+/**
+ * Who this is and how much work they have, for the card that opens over a name.
+ * Counts only what the viewer may open anyway.
+ */
+export const getUserSummary = async (req: Request, res: Response) => {
+  try {
+    const { id } = req.params;
+    const { userId, role } = req.user!;
+    const visible: Prisma.ProjectWhereInput =
+      role === 'ADMIN'
+        ? {}
+        : role === 'LECTURER'
+          ? { lecturerId: userId }
+          : { students: { some: { studentId: userId } } };
+    const project: Prisma.ProjectWhereInput = { AND: [visible, { isSystemProject: false }] };
+    const work: Prisma.TaskWhereInput = { assigneeId: id, project };
+
+    const [user, projects, total, done, waiting, late, sentBack] = await Promise.all([
+      prisma.user.findUnique({
+        where: { id },
+        select: { fullName: true, email: true, role: true, studentId: true, avatarUrl: true },
+      }),
+      prisma.project.count({
+        where: {
+          AND: [project, { OR: [{ lecturerId: id }, { students: { some: { studentId: id } } }] }],
+        },
+      }),
+      prisma.task.count({ where: work }),
+      prisma.task.count({ where: { ...work, status: 'COMPLETED' } }),
+      prisma.task.count({ where: { ...work, status: 'REVIEW' } }),
+      prisma.task.count({ where: { AND: [work, taskQueueWhere('overdue')] } }),
+      prisma.task.count({ where: { AND: [work, taskQueueWhere('sent_back')] } }),
+    ]);
+
+    // A student only gets to know people they share a project with
+    if (!user || (role === 'STUDENT' && id !== userId && projects === 0)) {
+      return res.status(404).json({ error: 'User not found' });
+    }
+    res.json({ user: { ...user, projects, tasks: { total, done, waiting, late, sentBack } } });
+  } catch (error) {
+    console.error('Get user summary error:', error);
+    res.status(500).json({ error: 'Failed to retrieve user' });
   }
 };
 
