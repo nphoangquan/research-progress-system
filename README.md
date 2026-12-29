@@ -5,7 +5,7 @@ Hệ thống quản lý tiến độ nghiên cứu khoa học (dự án, nhiệm
 ## Tính năng
 
 - **Dự án & nhiệm vụ:** Kanban, trạng thái, deadline, chấm điểm nhiệm vụ, nhãn (labels), file đính kèm, bình luận
-- **Tài liệu:** upload, quản lý file (tùy chọn Cloudinary)
+- **Tài liệu:** upload, quản lý file; tệp nằm trên server và chỉ tải được khi có quyền
 - **Tìm kiếm:** theo từ (không dấu, gõ sai, cả nội dung tệp) + **semantic** (pgvector + embedding, Gemini, bật qua `GEMINI_API_KEY`)
 - **Người dùng:** đăng ký/đăng nhập, JWT, vai trò (admin / giảng viên / sinh viên)
 - **Admin:** quản lý user, import/export, cài đặt hệ thống (email, storage, bảo trì), nhật ký/audit
@@ -33,7 +33,15 @@ Web: `http://localhost` (nginx), API qua proxy; Postgres host: `localhost:5432`.
 **Production:** dùng riêng `docker-compose.prod.yml` (không merge với file dev):
 
 ```bash
-docker compose -f docker-compose.prod.yml --env-file .env.production up --build
+yarn docker:prod        # hoặc: docker compose -f docker-compose.prod.yml up -d --build
+```
+
+Backend và database đọc cấu hình từ `.env.docker` (chép từ `.env.docker.example`, đổi mật khẩu, `JWT_SECRET` và `FRONTEND_URL`).
+
+**Quản trị viên đầu tiên:** bản cài mới chưa có tài khoản nào. Đăng ký một tài khoản trên web, rồi cấp quyền cho email đó:
+
+```bash
+docker compose -f docker-compose.prod.yml exec backend node dist/src/scripts/make-admin.js email@cua-ban
 ```
 
 Chi tiết image tag xem comment đầu `docker-compose.prod.yml`.
@@ -68,19 +76,21 @@ Nếu dùng `yarn db:up`, user/mật khẩu/tên database trong `DATABASE_URL` p
 
 ## Các lệnh
 
-| Lệnh                                           | Việc                                                                          |
-| ---------------------------------------------- | ----------------------------------------------------------------------------- |
-| `yarn dev`                                     | Chạy backend và frontend cùng lúc (chạy riêng: `dev:backend`, `dev:frontend`) |
-| `yarn build`                                   | Build cả hai (build riêng: `build:backend`, `build:frontend`)                 |
-| `yarn check`                                   | Kiểm tra định dạng, lint và kiểu dữ liệu, giống CI                            |
-| `yarn lint:fix`, `yarn format`                 | Tự sửa lỗi lint, định dạng code                                               |
-| `yarn test`                                    | Test API; cần backend đang chạy với dữ liệu mẫu                               |
-| `yarn clean`                                   | Xóa thư mục build                                                             |
-| `yarn db:migrate`                              | Áp dụng migration và tạo lại Prisma Client                                    |
-| `yarn db:migration <tên>`                      | Tạo migration mới sau khi sửa `schema.prisma`                                 |
-| `yarn db:seed`, `yarn db:studio`               | Nạp dữ liệu mẫu, mở Prisma Studio                                             |
-| `yarn docker:up`, `docker:down`, `docker:logs` | Bật, tắt, xem log toàn bộ hệ thống bằng Docker                                |
-| `yarn docker:prod`                             | Build và chạy bằng `docker-compose.prod.yml`                                  |
+| Lệnh                                           | Việc                                                                                            |
+| ---------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `yarn dev`                                     | Chạy backend và frontend cùng lúc (chạy riêng: `dev:backend`, `dev:frontend`)                   |
+| `yarn build`                                   | Build cả hai (build riêng: `build:backend`, `build:frontend`)                                   |
+| `yarn check`                                   | Kiểm tra định dạng, lint và kiểu dữ liệu, giống CI                                              |
+| `yarn lint:fix`, `yarn format`                 | Tự sửa lỗi lint, định dạng code                                                                 |
+| `yarn test`                                    | Test API; cần backend đang chạy với dữ liệu mẫu                                                 |
+| `yarn clean`                                   | Xóa thư mục build                                                                               |
+| `yarn db:migrate`                              | Áp dụng migration và tạo lại Prisma Client                                                      |
+| `yarn db:migration <tên>`                      | Tạo migration mới sau khi sửa `schema.prisma`                                                   |
+| `yarn db:seed`, `yarn db:studio`               | Nạp dữ liệu mẫu vào database trống (`RESET_DATA=true` để xóa hết rồi nạp lại), mở Prisma Studio |
+| `yarn docker:up`, `docker:down`, `docker:logs` | Bật, tắt, xem log toàn bộ hệ thống bằng Docker                                                  |
+| `yarn docker:prod`                             | Build và chạy bằng `docker-compose.prod.yml`                                                    |
+
+**Tệp tải lên** nằm trong thư mục `UPLOAD_DIR` (mặc định `backend/uploads`; khi chạy Docker là volume `backend_uploads`). Hãy sao lưu thư mục này cùng lúc với database: thiếu một trong hai là mất tệp.
 
 Thêm gói: `yarn workspace backend add <gói>` hoặc `yarn workspace frontend add <gói>`.
 

@@ -10,6 +10,7 @@
     "test": "node --test --test-concurrency=1 tests/*.test.mjs",
     "db:migrate": "prisma migrate deploy && prisma generate",
     "sync-embeddings": "ts-node src/scripts/sync-embeddings.ts",
+    "make-admin": "ts-node src/scripts/make-admin.ts",
     "seed-bulk": "ts-node src/scripts/seed-bulk.ts",
     "measure-search": "ts-node src/scripts/measure-search.ts",
     "eval-search": "ts-node src/scripts/evaluate-semantic-search.ts",

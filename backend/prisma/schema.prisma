@@ -16,6 +16,7 @@ model User {
   fullName      String   @map("full_name")
   role          Role     @default(STUDENT)
   studentId     String?  @unique @map("student_id")
+  /// Path under the API, see src/utils/storage.ts
   avatarUrl     String?  @map("avatar_url")
   preferences   Json?    @default("{}") @map("preferences")
   isActive      Boolean  @default(true) @map("is_active")
@@ -46,6 +47,8 @@ model User {
   createdHelpArticles     HelpArticle[]            @relation("CreatedHelpArticles")
   updatedHelpArticles     HelpArticle[]            @relation("UpdatedHelpArticles")
   taskGrades              TaskGrade[]              @relation("TaskGrades")
+  extensionRequests       ExtensionRequest[]       @relation("ExtensionRequester")
+  decidedExtensions       ExtensionRequest[]       @relation("ExtensionDecider")
 
   @@map("users")
 }
@@ -134,15 +137,16 @@ model Task {
   updatedAt         DateTime   @updatedAt @map("updated_at")
 
   // Relations
-  project         Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  assignee        User             @relation(fields: [assigneeId], references: [id], onDelete: Cascade)
-  submittedByUser User?            @relation("TaskSubmissions", fields: [submittedBy], references: [id], onDelete: SetNull)
-  comments        Comment[]
-  attachments     TaskAttachment[]
-  activities      Activity[]
-  labels          TaskLabel[]
-  grade           TaskGrade?
-  submissions     TaskSubmission[]
+  project           Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assignee          User               @relation(fields: [assigneeId], references: [id], onDelete: Cascade)
+  submittedByUser   User?              @relation("TaskSubmissions", fields: [submittedBy], references: [id], onDelete: SetNull)
+  comments          Comment[]
+  attachments       TaskAttachment[]
+  activities        Activity[]
+  labels            TaskLabel[]
+  grade             TaskGrade?
+  submissions       TaskSubmission[]
+  extensionRequests ExtensionRequest[]
 
   @@index([projectId])
   @@index([assigneeId])
@@ -168,6 +172,27 @@ model TaskSubmission {
 
   @@index([taskId, submittedAt])
   @@map("task_submissions")
+}
+
+/// A student asking for a later due date; approving it moves tasks.due_date
+model ExtensionRequest {
+  id            String    @id @default(uuid())
+  taskId        String    @map("task_id")
+  requestedBy   String    @map("requested_by")
+  requestedDate DateTime  @map("requested_date")
+  reason        String    @db.Text
+  approved      Boolean? // null = waiting for the lecturer
+  response      String?   @db.Text
+  decidedAt     DateTime? @map("decided_at")
+  decidedBy     String?   @map("decided_by")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  task      Task  @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  requester User  @relation("ExtensionRequester", fields: [requestedBy], references: [id], onDelete: Cascade)
+  decider   User? @relation("ExtensionDecider", fields: [decidedBy], references: [id], onDelete: SetNull)
+
+  @@index([taskId, createdAt])
+  @@map("extension_requests")
 }
 
 model TaskGrade {
@@ -246,6 +271,7 @@ model Document {
   id          String         @id @default(uuid())
   projectId   String         @map("project_id")
   fileName    String         @map("file_name")
+  /// Name in the upload folder, see src/utils/storage.ts. Opened only through GET /documents/:id/file
   fileUrl     String         @map("file_url")
   fileSize    Int            @map("file_size")
   mimeType    String         @map("mime_type")
@@ -427,6 +453,7 @@ model TaskAttachment {
   id           String   @id @default(uuid())
   taskId       String   @map("task_id")
   fileName     String   @map("file_name")
+  /// Name in the upload folder. Opened only through GET /task-attachments/:id/file
   fileUrl      String   @map("file_url")
   fileSize     Int      @map("file_size")
   mimeType     String   @map("mime_type")

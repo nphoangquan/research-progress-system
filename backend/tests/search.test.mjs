@@ -96,10 +96,10 @@ test('an edited or deleted task is found by its new text only', async () => {
 });
 
 test('everyone finds library documents, as everyone may open them', async () => {
-  const names = (await search(outsider, 'research paper template')).body.results.map(
+  const names = (await search(outsider, 'mau de cuong nghien cuu')).body.results.map(
     ({ title }) => title,
   );
-  assert.ok(names.includes('Research_Paper_Template.docx'), names.join());
+  assert.ok(names.includes('Mau_de_cuong_nghien_cuu.docx'), names.join());
 });
 
 test('type, status and priority filters apply together', async () => {
