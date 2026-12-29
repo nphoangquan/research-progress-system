@@ -1,57 +1,52 @@
-import { Download, History } from 'lucide-react';
+import { Download } from 'lucide-react';
 import type { TaskSubmission } from '../../types/task';
-import { formatDateTime, formatFileSize } from '../../utils/taskUtils';
+import { formatDateTime, formatFileSize, translateTaskStatus } from '../../utils/taskUtils';
 import { sanitizeHTML } from '../../utils/sanitize';
 
 interface TaskSubmissionHistoryProps {
   submissions: TaskSubmission[]; // Newest first
+  openLatest: boolean;
   onDownload: (attachmentId: string, fileName: string) => void;
 }
 
 const getResult = (approved: boolean | null, isLatest: boolean) => {
-  if (approved) return { label: 'Đã duyệt', badge: 'badge-success' };
-  if (approved === false) return { label: 'Yêu cầu sửa', badge: 'badge-error' };
+  if (approved) return { label: translateTaskStatus('COMPLETED'), badge: 'done' };
+  if (approved === false) return { label: 'Cần sửa lại', badge: 'late' };
   return isLatest
-    ? { label: 'Chờ duyệt', badge: 'badge-warning' }
-    : { label: 'Đã có bản mới hơn', badge: 'badge-gray' };
+    ? { label: translateTaskStatus('REVIEW'), badge: 'wait' }
+    : { label: 'Đã có bản mới hơn', badge: 'old' };
 };
 
 export default function TaskSubmissionHistory({
   submissions,
+  openLatest,
   onDownload,
 }: TaskSubmissionHistoryProps) {
   return (
-    <div className="card">
-      <div className="card-header">
-        <h2 className="text-xl font-semibold text-gray-900 flex items-center">
-          <History className="w-5 h-5 mr-2" />
-          Lịch sử nộp bài ({submissions.length})
-        </h2>
-      </div>
-      <div className="card-body space-y-3">
+    <section className="card">
+      <h2 className="mb-2.5 text-[17px] font-semibold">Bài đã nộp ({submissions.length})</h2>
+      <div className="space-y-2">
         {submissions.map((submission, index) => {
           const { label, badge } = getResult(submission.approved, index === 0);
           return (
             <details
               key={submission.id}
-              open={index === 0}
-              className="border border-gray-200 rounded-lg"
+              open={index === 0 && openLatest}
+              className="rounded-lg bg-gray-50 px-4"
             >
-              <summary className="cursor-pointer p-4 text-sm text-gray-600">
-                <span className="font-medium text-gray-900">Lần {submissions.length - index}</span>
-                {' • '}
-                {submission.submitter?.fullName || 'Không xác định'}
-                {' • '}
+              <summary className="cursor-pointer py-3 text-gray-600">
+                <span className="font-medium text-gray-900">Lần {submissions.length - index}</span>,{' '}
+                {submission.submitter?.fullName || 'không rõ người nộp'},{' '}
                 {formatDateTime(submission.submittedAt)}
-                <span className={`${badge} ml-2`}>{label}</span>
+                <span className={`st ${badge} ml-2`}>{label}</span>
               </summary>
-              <div className="px-4 pb-4 space-y-3">
+              <div className="space-y-3 pb-4">
                 {submission.feedback && (
-                  <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 text-sm">
-                    <p className="font-medium text-yellow-900">
+                  <div>
+                    <p className="font-medium">
                       Nhận xét của {submission.reviewer?.fullName || 'giảng viên'}
                     </p>
-                    <p className="mt-1 text-yellow-800 whitespace-pre-line break-words">
+                    <p className="mt-0.5 whitespace-pre-line break-words text-gray-700">
                       {submission.feedback}
                     </p>
                   </div>
@@ -69,10 +64,10 @@ export default function TaskSubmissionHistory({
                     key={file.id}
                     type="button"
                     onClick={() => onDownload(file.id, file.fileName)}
-                    className="flex items-center gap-2 text-left text-sm text-primary-600 hover:underline"
+                    className="flex items-center gap-2 text-left text-sm"
                   >
                     <Download className="w-4 h-4 shrink-0" />
-                    <span className="break-all">
+                    <span className="hv break-all">
                       {file.fileName} ({formatFileSize(file.fileSize)})
                     </span>
                   </button>
@@ -82,6 +77,6 @@ export default function TaskSubmissionHistory({
           );
         })}
       </div>
-    </div>
+    </section>
   );
 }
