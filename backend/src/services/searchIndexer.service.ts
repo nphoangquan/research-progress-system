@@ -2,7 +2,9 @@ import { Prisma } from '@prisma/client';
 import { prisma } from '../utils/prisma';
 import { embedDocuments, isEmbeddingAvailable } from './embedding.service';
 import logger from '../utils/logger';
-import { extractText, splitText } from '../utils/extractText';
+import { splitText } from '../utils/extractText';
+import { readFileText } from '../utils/readFileText';
+import { storedFilePath } from '../utils/storage';
 import { getStorageSettings } from '../utils/systemSettings';
 
 const RUN_EVERY_MS = 15_000;
@@ -11,8 +13,6 @@ const EMBEDDING_RETRY_MS = 60_000;
 /** A document still PROCESSING after this was cut off by a restart. */
 const STUCK_AFTER_MS = 15 * 60_000;
 const EMBEDDING_BATCH = 50;
-const DOWNLOAD_TIMEOUT_MS = 30_000;
-const FILE_HOST = 'https://res.cloudinary.com/';
 
 let running: Promise<IndexStats> | null = null;
 let embeddingPausedUntil = 0;
@@ -33,11 +33,8 @@ const waiting = (): Prisma.DocumentWhereInput => ({
   ],
 });
 
-/**
- * Reads a document into the search index.
- * @param file its bytes when at hand, otherwise they are downloaded
- */
-export async function indexDocument(id: string, file?: Buffer): Promise<boolean> {
+/** Reads a document into the search index. */
+export async function indexDocument(id: string): Promise<boolean> {
   // Claimed in one step, so two servers never read the same document
   const { count } = await prisma.document.updateMany({
     where: { id, ...waiting() },
@@ -47,7 +44,7 @@ export async function indexDocument(id: string, file?: Buffer): Promise<boolean>
 
   try {
     const document = await prisma.document.findUniqueOrThrow({ where: { id } });
-    const text = await extractText(file ?? (await download(document.fileUrl)), document.mimeType);
+    const text = await readFileText(await storedFilePath(document.fileUrl), document.mimeType);
     const parts = text ? splitText(text) : [];
     await prisma.$transaction([
       prisma.$executeRaw`DELETE FROM search_entries WHERE type = 'document' AND entity_id = ${id} AND position > 0`,
@@ -80,13 +77,6 @@ export async function indexDocument(id: string, file?: Buffer): Promise<boolean>
     });
     return false;
   }
-}
-
-async function download(url: string): Promise<Buffer> {
-  if (!url.startsWith(FILE_HOST)) throw new Error('Địa chỉ tệp không hợp lệ');
-  const response = await fetch(url, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
-  if (!response.ok) throw new Error(`Không tải được tệp (${response.status})`);
-  return Buffer.from(await response.arrayBuffer());
 }
 
 async function indexPendingDocuments(stats: IndexStats): Promise<void> {

@@ -48,7 +48,6 @@ export const authSchemas = {
       .min(2, 'Họ tên phải có ít nhất 2 ký tự')
       .max(100, 'Họ tên quá dài')
       .optional(),
-    avatarUrl: z.string().url('URL avatar không hợp lệ').optional().or(z.literal('')),
     studentId: z.string().optional().or(z.literal('')),
   }),
 

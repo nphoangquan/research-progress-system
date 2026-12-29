@@ -3,6 +3,7 @@ import { prisma } from '../utils/prisma';
 import { wsService } from '../index';
 import { createNotificationsForUsers } from '../services/notification.service';
 import { PROJECT_STATUS_LABELS } from '../utils/projectStatus';
+import { findStoredFiles, removeFiles } from '../utils/storage';
 
 const notifyAddedToProject = (userIds: string[], project: { id: string; title: string }) =>
   createNotificationsForUsers(userIds, {
@@ -775,9 +776,14 @@ export const deleteProject = async (req: Request, res: Response) => {
       });
     }
 
+    const files = await findStoredFiles({
+      documents: { projectId: id },
+      attachments: { task: { projectId: id } },
+    });
     await prisma.project.delete({
       where: { id },
     });
+    await removeFiles(files);
 
     res.json({
       message: 'Project deleted successfully',

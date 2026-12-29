@@ -345,13 +345,12 @@ export const getProfile = async (req: Request, res: Response) => {
  */
 export const updateProfile = async (req: Request, res: Response) => {
   const userId = req.user!.userId;
-  const { fullName, avatarUrl } = req.body;
+  const { fullName } = req.body;
 
   const updatedUser = await prisma.user.update({
     where: { id: userId },
     data: {
       fullName,
-      avatarUrl: avatarUrl || null,
     },
     select: {
       id: true,

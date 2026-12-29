@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../hooks/useAuth';
 import api from '../../lib/axios';
+import { publicFileUrl } from '../../lib/files';
 import toast from 'react-hot-toast';
 import {
   Plus,
@@ -400,7 +401,7 @@ export default function UserManagement() {
                           <div className="flex items-center">
                             {userItem.avatarUrl ? (
                               <img
-                                src={userItem.avatarUrl}
+                                src={publicFileUrl(userItem.avatarUrl)}
                                 alt={userItem.fullName}
                                 className="w-10 h-10 rounded-full mr-3"
                               />

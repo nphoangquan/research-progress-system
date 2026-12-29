@@ -1,3 +1,4 @@
+import { readFile } from 'fs/promises';
 import { strFromU8, unzipSync } from 'fflate';
 
 const MAX_CHARACTERS = 1_000_000;
@@ -115,4 +116,16 @@ export function splitText(text: string, size = 1200, overlap = 150): string[] {
     start = next > 0 && next < end ? next : end;
   }
   return parts;
+}
+
+// Started by readFileText.ts
+if (process.argv[2] === '--child') {
+  const [path, mimeType] = process.argv.slice(3);
+  readFile(path)
+    .then((file) => extractText(file, mimeType))
+    .then(
+      (text) => ({ text }),
+      (error) => ({ error: error instanceof Error ? error.message : String(error) }),
+    )
+    .then((answer) => process.send!(answer, () => process.exit()));
 }

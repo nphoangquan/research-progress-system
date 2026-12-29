@@ -19,6 +19,7 @@ import {
   isOverdue,
 } from '../../utils/taskUtils';
 import api from '../../lib/axios';
+import { downloadFile } from '../../lib/files';
 import type { Label } from '../../types/label';
 import type { TaskGrade, TaskSubmission } from '../../types/task';
 import toast from 'react-hot-toast';
@@ -255,26 +256,8 @@ export default function ProjectTaskDetail() {
     }
   };
 
-  const handleDownloadFile = async (fileUrl: string, fileName: string) => {
-    try {
-      const response = await fetch(fileUrl);
-      const blob = await response.blob();
-
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = fileName;
-      document.body.appendChild(link);
-      link.click();
-
-      // Cleanup
-      document.body.removeChild(link);
-      window.URL.revokeObjectURL(url);
-    } catch (error) {
-      console.error('Download failed:', error);
-      toast.error('Failed to download file');
-    }
-  };
+  const handleDownloadFile = (attachmentId: string, fileName: string) =>
+    downloadFile(`/task-attachments/${attachmentId}/file`, fileName);
 
   if (isLoading) {
     return (

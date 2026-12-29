@@ -1,26 +1,13 @@
 import multer from 'multer';
-import path from 'path';
+import { randomUUID } from 'crypto';
 import fs from 'fs';
 import { getStorageSettings } from '../utils/systemSettings';
-
-// Ensure uploads directory exists (UPLOAD_DIR: relative to process.cwd(), mountable in Docker)
-const uploadsDir = path.resolve(process.cwd(), process.env.UPLOAD_DIR || 'uploads');
-if (!fs.existsSync(uploadsDir)) {
-  fs.mkdirSync(uploadsDir, { recursive: true });
-}
+import { UPLOAD_DIR } from '../utils/storage';
 
 // Configure multer storage
 const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, uploadsDir);
-  },
-  filename: (req, file, cb) => {
-    // Generate unique filename
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
-    const ext = path.extname(file.originalname);
-    const name = path.basename(file.originalname, ext);
-    cb(null, `${name}-${uniqueSuffix}${ext}`);
-  },
+  destination: UPLOAD_DIR,
+  filename: (req, file, cb) => cb(null, randomUUID()),
 });
 
 /**
@@ -335,16 +322,15 @@ export const handleUploadError = async (error: any, req: any, res: any, next: an
   next(error);
 };
 
-// Remove multer's temp files once the response is done, whichever way the request ended
+// Remove uploads that were not kept once the response is done, whichever way the request ended
 export const cleanupFilesAfterResponse = (req: any, res: any, next: any) => {
   res.on('close', () =>
-    req.files?.forEach((file: Express.Multer.File) => cleanupLocalFile(file.path)),
+    [req.file, ...(req.files ?? [])].forEach((file) => file && cleanupLocalFile(file.path)),
   );
   next();
 };
 
-// Cleanup function to delete local file after upload
-export const cleanupLocalFile = (filePath: string) => {
+const cleanupLocalFile = (filePath: string) => {
   try {
     if (fs.existsSync(filePath)) {
       fs.unlinkSync(filePath);

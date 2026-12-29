@@ -10,7 +10,11 @@ import {
   updateUserPreferences,
 } from '../controllers/user.controller';
 import { verifyToken, requireUser } from '../middleware/auth.middleware';
-import { uploadAvatar, handleUploadError } from '../middleware/upload.middleware';
+import {
+  uploadAvatar,
+  handleUploadError,
+  cleanupFilesAfterResponse,
+} from '../middleware/upload.middleware';
 import { validate, userSchemas } from '../middleware/validation.middleware';
 
 const router = Router();
@@ -73,6 +77,7 @@ router.post(
   requireUser,
   uploadAvatar.single('avatar'),
   handleUploadError,
+  cleanupFilesAfterResponse,
   uploadAvatarController,
 );
 

@@ -7,6 +7,7 @@ import SelectDropdown from '../../components/ui/SelectDropdown';
 import ProjectUserFilterSelector from '../../components/ProjectUserFilterSelector';
 import Pagination from '../../components/ui/Pagination';
 import api from '../../lib/axios';
+import { downloadFile } from '../../lib/files';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/errorUtils';
 import {
@@ -210,22 +211,7 @@ export default function ProjectDocumentList() {
     });
   };
 
-  const handleDownload = async (doc: Document) => {
-    try {
-      const response = await fetch(doc.fileUrl);
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = doc.fileName;
-      document.body.appendChild(a);
-      a.click();
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
-    } catch (error) {
-      toast.error('Không thể tải xuống tệp');
-    }
-  };
+  const handleDownload = (doc: Document) => downloadFile(`/documents/${doc.id}/file`, doc.fileName);
 
   const handleView = (doc: Document) => {
     navigate(`/documents/${doc.id}`);

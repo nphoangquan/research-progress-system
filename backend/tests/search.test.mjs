@@ -119,40 +119,36 @@ test('odd queries are safe', async () => {
   assert.equal((await search(member, 'a', '&types=nope')).status, 400);
 });
 
-test(
-  'an uploaded file is found by its content, by members only, until it is deleted',
-  { skip: process.env.TEST_UPLOADS !== '1' && 'set TEST_UPLOADS=1' },
-  async () => {
-    const form = new FormData();
-    form.append('projectId', project.id);
-    const content = `${'Mở đầu. '.repeat(400)}Thuật toán bầy ong xếp thời khóa biểu.`;
-    form.append('file', new Blob([content], { type: 'text/plain' }), 'BaoCaoThucTap.txt');
-    const upload = await fetch(`${API}/documents/upload`, {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${member.token}` },
-      body: form,
-    });
-    const { document } = await upload.json();
-    assert.equal(upload.status, 201);
+test('an uploaded file is found by its content, by members only, until it is deleted', async () => {
+  const form = new FormData();
+  form.append('projectId', project.id);
+  const content = `${'Mở đầu. '.repeat(400)}Thuật toán bầy ong xếp thời khóa biểu.`;
+  form.append('file', new Blob([content], { type: 'text/plain' }), 'BaoCaoThucTap.txt');
+  const upload = await fetch(`${API}/documents/upload`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${member.token}` },
+    body: form,
+  });
+  const { document } = await upload.json();
+  assert.equal(upload.status, 201);
 
-    let result;
-    for (let i = 0; i < 20 && !result; i++) {
-      await new Promise((resolve) => setTimeout(resolve, 250));
-      const { body } = await search(member, 'thuat toan bay ong');
-      result = body.results.find(({ id }) => id === document.id);
-    }
-    assert.equal(result?.inContent, true);
-    assert.match(result.snippet, /bầy ong/);
-    assert.equal(await finds(member, 'bao cao thuc tap', document.id), true);
-    const read = async () =>
-      (await call('GET', `/documents/${document.id}`, lecturer.token)).body.document;
-    assert.equal((await read()).indexStatus, 'INDEXED');
-    assert.equal((await read()).updatedAt, document.updatedAt, 'indexing is not an edit');
-    await call('PUT', `/documents/${document.id}`, lecturer.token, { description: 'Bản nộp cuối' });
-    assert.ok((await read()).updatedAt > document.updatedAt, 'an edit is');
-    assert.equal(await finds(outsider, 'thuat toan bay ong', document.id), false);
+  let result;
+  for (let i = 0; i < 20 && !result; i++) {
+    await new Promise((resolve) => setTimeout(resolve, 250));
+    const { body } = await search(member, 'thuat toan bay ong');
+    result = body.results.find(({ id }) => id === document.id);
+  }
+  assert.equal(result?.inContent, true);
+  assert.match(result.snippet, /bầy ong/);
+  assert.equal(await finds(member, 'bao cao thuc tap', document.id), true);
+  const read = async () =>
+    (await call('GET', `/documents/${document.id}`, lecturer.token)).body.document;
+  assert.equal((await read()).indexStatus, 'INDEXED');
+  assert.equal((await read()).updatedAt, document.updatedAt, 'indexing is not an edit');
+  await call('PUT', `/documents/${document.id}`, lecturer.token, { description: 'Bản nộp cuối' });
+  assert.ok((await read()).updatedAt > document.updatedAt, 'an edit is');
+  assert.equal(await finds(outsider, 'thuat toan bay ong', document.id), false);
 
-    await call('DELETE', `/documents/${document.id}`, lecturer.token);
-    assert.equal(await finds(member, 'thuat toan bay ong', document.id), false);
-  },
-);
+  await call('DELETE', `/documents/${document.id}`, lecturer.token);
+  assert.equal(await finds(member, 'thuat toan bay ong', document.id), false);
+});

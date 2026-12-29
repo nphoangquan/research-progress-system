@@ -3,7 +3,7 @@ import { prisma } from '../utils/prisma';
 import { wsService } from '../index';
 import ActivityService from '../services/activity.service';
 import { createNotification, createNotificationsForUsers } from '../services/notification.service';
-import { uploadFile, deleteFile } from '../utils/cloudinary';
+import { findStoredFiles, removeFiles, storeFile } from '../utils/storage';
 import { isProjectClosed, PROJECT_CLOSED_ERROR } from '../utils/projectStatus';
 
 const recalculateProjectProgress = async (projectId: string) => {
@@ -1082,9 +1082,11 @@ export const deleteTask = async (req: Request, res: Response) => {
       return res.status(409).json({ error: PROJECT_CLOSED_ERROR });
     }
 
+    const files = await findStoredFiles({ attachments: { taskId: id } });
     await prisma.task.delete({
       where: { id },
     });
+    await removeFiles(files);
 
     await recalculateProjectProgress(existingTask.projectId);
 
@@ -1185,14 +1187,12 @@ export const submitTask = async (req: Request, res: Response) => {
     }
 
     // Store every file before touching the task: a submission is saved whole or not at all
-    const uploads = await Promise.allSettled(files.map((file) => uploadFile(file)));
+    const uploads = await Promise.allSettled(files.map((file) => storeFile(file.path)));
     const stored = uploads.flatMap((upload) =>
       upload.status === 'fulfilled' ? [upload.value] : [],
     );
-    const removeStoredFiles = () =>
-      Promise.allSettled(stored.map((file) => deleteFile(file.public_id, file.resource_type)));
     if (stored.length < files.length) {
-      await removeStoredFiles();
+      await removeFiles(stored);
       return res.status(502).json({
         error: 'Không thể tải tệp lên. Bài chưa được nộp, vui lòng thử lại',
       });
@@ -1217,7 +1217,7 @@ export const submitTask = async (req: Request, res: Response) => {
                 create: files.map((file, i) => ({
                   taskId,
                   fileName: file.originalname,
-                  fileUrl: stored[i].secure_url,
+                  fileUrl: stored[i],
                   fileSize: file.size,
                   mimeType: file.mimetype,
                   uploadedBy: currentUserId,
@@ -1245,7 +1245,7 @@ export const submitTask = async (req: Request, res: Response) => {
         },
       });
     } catch (dbError) {
-      await removeStoredFiles();
+      await removeFiles(stored);
       throw dbError;
     }
 

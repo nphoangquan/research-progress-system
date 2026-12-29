@@ -24,6 +24,7 @@ import WebSocketService from './services/websocket.service';
 import { checkMaintenanceMode } from './middleware/maintenance.middleware';
 import { setupPeriodicCleanup } from './services/cleanup.service';
 import { startIndexer } from './services/searchIndexer.service';
+import { AVATARS_DIR } from './utils/storage';
 
 // Load environment variables
 dotenv.config();
@@ -62,9 +63,6 @@ logger.info(`   - FRONTEND_URL: ${process.env.FRONTEND_URL || 'http://localhost:
 logger.info(
   `   - Email Service: ${process.env.SMTP_USER && process.env.SMTP_PASS ? 'OK - Đã cấu hình' : 'MISSING - Chưa cấu hình'}`,
 );
-logger.info(
-  `   - Cloudinary: ${process.env.CLOUDINARY_CLOUD_NAME ? 'OK - Đã cấu hình' : 'MISSING - Chưa cấu hình (sử dụng local storage)'}`,
-);
 
 const app = express();
 const server = createServer(app);
@@ -99,6 +97,9 @@ app.use((req, res, next) => {
 
 app.use(express.json({ limit: '10mb' }));
 app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+// File names are random and never reused
+app.use('/api/avatars', express.static(AVATARS_DIR, { maxAge: '1y', immutable: true }));
 
 // Check maintenance mode (before rate limiting)
 app.use(checkMaintenanceMode);

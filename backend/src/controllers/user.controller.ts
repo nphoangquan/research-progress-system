@@ -1,7 +1,6 @@
 import { Request, Response } from 'express';
 import { prisma } from '../utils/prisma';
-import { uploadFile, deleteFile } from '../utils/cloudinary';
-import { cleanupLocalFile } from '../middleware/upload.middleware';
+import { isAvatarType, removeAvatar, storeAvatar } from '../utils/storage';
 import bcrypt from 'bcrypt';
 import { validatePassword } from '../utils/passwordValidator';
 import { deleteUserSessions } from '../services/session.service';
@@ -151,6 +150,7 @@ export const getUserById = async (req: Request, res: Response) => {
         email: true,
         role: true,
         studentId: true,
+        avatarUrl: true,
         createdAt: true,
         updatedAt: true,
       },
@@ -428,7 +428,12 @@ export const uploadAvatar = async (req: Request, res: Response) => {
       });
     }
 
-    // File validation and size check are handled by uploadAvatar middleware
+    // Size and allowed types come from the settings, checked by the uploadAvatar middleware
+    if (!isAvatarType(req.file.mimetype)) {
+      return res.status(400).json({
+        error: 'Ảnh đại diện phải là JPEG, PNG, GIF hoặc WEBP',
+      });
+    }
 
     // Check if user exists
     const existingUser = await prisma.user.findUnique({
@@ -445,14 +450,11 @@ export const uploadAvatar = async (req: Request, res: Response) => {
       });
     }
 
-    // Upload to Cloudinary
-    const cloudinaryResult = await uploadFile(req.file);
-
-    try {
-      // Update user avatar in database
-      const updatedUser = await prisma.user.update({
+    const avatarUrl = await storeAvatar(req.file.path, req.file.mimetype);
+    const updatedUser = await prisma.user
+      .update({
         where: { id },
-        data: { avatarUrl: cloudinaryResult.secure_url },
+        data: { avatarUrl },
         select: {
           id: true,
           fullName: true,
@@ -463,48 +465,19 @@ export const uploadAvatar = async (req: Request, res: Response) => {
           createdAt: true,
           updatedAt: true,
         },
+      })
+      .catch(async (error) => {
+        await removeAvatar(avatarUrl);
+        throw error;
       });
+    await removeAvatar(existingUser.avatarUrl);
 
-      // Clean up local file
-      cleanupLocalFile(req.file.path);
-
-      // Delete old avatar from Cloudinary if it exists
-      if (existingUser.avatarUrl) {
-        try {
-          // Extract public_id from the old URL
-          const oldUrlParts = existingUser.avatarUrl.split('/');
-          const oldPublicId = oldUrlParts[oldUrlParts.length - 1].split('.')[0];
-          await deleteFile(oldPublicId);
-        } catch (deleteError) {
-          console.error('Failed to delete old avatar:', deleteError);
-        }
-      }
-
-      res.json({
-        message: 'Avatar uploaded successfully',
-        user: updatedUser,
-      });
-    } catch (dbError) {
-      // If DB update failed, clean up Cloudinary file
-      console.error('Database update error:', dbError);
-      try {
-        await deleteFile(cloudinaryResult.public_id);
-      } catch (cleanupError) {
-        console.error('Cloudinary cleanup error:', cleanupError);
-      }
-
-      // Clean up local file
-      cleanupLocalFile(req.file.path);
-
-      throw dbError;
-    }
+    res.json({
+      message: 'Avatar uploaded successfully',
+      user: updatedUser,
+    });
   } catch (error) {
     console.error('Upload avatar error:', error);
-
-    // Clean up local file if upload failed
-    if (req.file) {
-      cleanupLocalFile(req.file.path);
-    }
 
     res.status(500).json({
       error: 'Upload failed. Please try again.',
