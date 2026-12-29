@@ -1,9 +1,11 @@
 import { useState, useEffect } from 'react';
 import { useParams, useSearchParams, useNavigate, Link } from 'react-router-dom';
 import api from '../../lib/axios';
-import { GraduationCap, Lock, AlertCircle, CheckCircle, Eye, EyeOff } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/errorUtils';
+import { usePasswordMinLength } from '../../hooks/useGeneralSettings';
+import PasswordField from '../../components/ui/PasswordField';
+import AuthPage from './AuthPage';
 
 export default function ResetPassword() {
   const { token: pathToken } = useParams<{ token: string }>();
@@ -11,6 +13,7 @@ export default function ResetPassword() {
   const queryToken = searchParams.get('token');
   const token = pathToken || queryToken; // Support both path and query params
   const navigate = useNavigate();
+  const minLength = usePasswordMinLength();
   const [formData, setFormData] = useState({
     password: '',
     confirmPassword: '',
@@ -18,8 +21,6 @@ export default function ResetPassword() {
   const [errors, setErrors] = useState<{ password?: string; confirmPassword?: string }>({});
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   useEffect(() => {
     if (!token) {
@@ -28,13 +29,9 @@ export default function ResetPassword() {
     }
   }, [token, navigate]);
 
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const { name, value } = e.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-    // Clear error when user starts typing
-    if (errors[name as keyof typeof errors]) {
-      setErrors((prev) => ({ ...prev, [name]: undefined }));
-    }
+  const change = (field: keyof typeof formData, value: string) => {
+    setFormData((prev) => ({ ...prev, [field]: value }));
+    setErrors((prev) => ({ ...prev, [field]: undefined }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -44,11 +41,11 @@ export default function ResetPassword() {
     const newErrors: { password?: string; confirmPassword?: string } = {};
     if (!formData.password) {
       newErrors.password = 'Mật khẩu là bắt buộc';
-    } else if (formData.password.length < 6) {
-      newErrors.password = 'Mật khẩu phải có ít nhất 6 ký tự';
+    } else if (formData.password.length < minLength) {
+      newErrors.password = `Mật khẩu phải có ít nhất ${minLength} ký tự`;
     }
     if (!formData.confirmPassword) {
-      newErrors.confirmPassword = 'Vui lòng xác nhận mật khẩu';
+      newErrors.confirmPassword = 'Vui lòng nhập lại mật khẩu';
     } else if (formData.password !== formData.confirmPassword) {
       newErrors.confirmPassword = 'Mật khẩu không khớp';
     }
@@ -64,7 +61,6 @@ export default function ResetPassword() {
         password: formData.password,
       });
       setIsSuccess(true);
-      toast.success('Đặt lại mật khẩu thành công!');
 
       // Redirect to login after 3 seconds
       setTimeout(() => {
@@ -85,137 +81,43 @@ export default function ResetPassword() {
 
   if (isSuccess) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-        <div className="max-w-md w-full space-y-8">
-          <div className="text-center">
-            <div className="flex items-center justify-center mx-auto mb-6">
-              <CheckCircle className="w-12 h-12 text-green-600" />
-            </div>
-            <h2 className="text-3xl font-bold text-gray-900">Đặt lại mật khẩu thành công!</h2>
-            <p className="mt-2 text-gray-600">
-              Mật khẩu của bạn đã được đặt lại thành công. Bạn có thể đăng nhập bằng mật khẩu mới.
-            </p>
-            <p className="mt-4 text-sm text-gray-500">Đang chuyển hướng đến trang đăng nhập...</p>
-            <div className="mt-6">
-              <Link
-                to="/login"
-                className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700"
-              >
-                Đi đến Đăng nhập
-              </Link>
-            </div>
-          </div>
-        </div>
-      </div>
+      <AuthPage
+        title="Đã đổi mật khẩu"
+        subtitle="Từ giờ hãy đăng nhập bằng mật khẩu mới. Trang đăng nhập sẽ tự mở sau 3 giây."
+      >
+        <Link to="/login" className="btn-primary btn-lg w-full">
+          Đăng nhập
+        </Link>
+      </AuthPage>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
-      <div className="max-w-md w-full space-y-8">
-        {/* Header */}
-        <div className="text-center">
-          <div className="flex items-center justify-center mx-auto mb-6">
-            <GraduationCap className="w-12 h-12 text-gray-900" />
-          </div>
-          <h2 className="text-3xl font-bold text-gray-900">Đặt lại mật khẩu của bạn</h2>
-          <p className="mt-2 text-gray-600">Nhập mật khẩu mới của bạn bên dưới.</p>
-        </div>
-
-        {/* Form */}
-        <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-          <div className="space-y-4">
-            {/* Password */}
-            <div>
-              <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-2">
-                Mật khẩu mới
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-                <input
-                  id="password"
-                  name="password"
-                  type={showPassword ? 'text' : 'password'}
-                  autoComplete="new-password"
-                  required
-                  className={`input pl-10 pr-10 ${errors.password ? 'input-error' : ''}`}
-                  placeholder="Nhập mật khẩu mới của bạn"
-                  value={formData.password}
-                  onChange={handleInputChange}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                >
-                  {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-                </button>
-              </div>
-              {errors.password && (
-                <p className="mt-1 text-sm text-error-600 flex items-center">
-                  <AlertCircle className="w-4 h-4 mr-1" />
-                  {errors.password}
-                </p>
-              )}
-            </div>
-
-            {/* Confirm Password */}
-            <div>
-              <label
-                htmlFor="confirmPassword"
-                className="block text-sm font-medium text-gray-700 mb-2"
-              >
-                Xác nhận mật khẩu mới
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-                <input
-                  id="confirmPassword"
-                  name="confirmPassword"
-                  type={showConfirmPassword ? 'text' : 'password'}
-                  autoComplete="new-password"
-                  required
-                  className={`input pl-10 pr-10 ${errors.confirmPassword ? 'input-error' : ''}`}
-                  placeholder="Xác nhận mật khẩu mới của bạn"
-                  value={formData.confirmPassword}
-                  onChange={handleInputChange}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                  className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 hover:text-gray-600"
-                >
-                  {showConfirmPassword ? (
-                    <EyeOff className="w-5 h-5" />
-                  ) : (
-                    <Eye className="w-5 h-5" />
-                  )}
-                </button>
-              </div>
-              {errors.confirmPassword && (
-                <p className="mt-1 text-sm text-error-600 flex items-center">
-                  <AlertCircle className="w-4 h-4 mr-1" />
-                  {errors.confirmPassword}
-                </p>
-              )}
-            </div>
-          </div>
-
-          {/* Submit Button */}
-          <div>
-            <button type="submit" disabled={isLoading} className="w-full btn btn-primary">
-              {isLoading ? 'Đang đặt lại...' : 'Đặt lại mật khẩu'}
-            </button>
-          </div>
-
-          {/* Back to Login */}
-          <div className="text-center">
-            <Link to="/login" className="font-medium text-primary-600 hover:text-primary-500">
-              Quay lại Đăng nhập
-            </Link>
-          </div>
-        </form>
-      </div>
-    </div>
+    <AuthPage title="Đặt mật khẩu mới" subtitle={`Mật khẩu cần ít nhất ${minLength} ký tự.`}>
+      <form onSubmit={handleSubmit} noValidate className="space-y-5">
+        <PasswordField
+          label="Mật khẩu mới"
+          autoComplete="new-password"
+          error={errors.password}
+          value={formData.password}
+          onChange={(value) => change('password', value)}
+        />
+        <PasswordField
+          label="Nhập lại mật khẩu"
+          autoComplete="new-password"
+          error={errors.confirmPassword}
+          value={formData.confirmPassword}
+          onChange={(value) => change('confirmPassword', value)}
+        />
+        <button type="submit" disabled={isLoading} className="btn-primary btn-lg w-full">
+          {isLoading ? 'Đang lưu...' : 'Đổi mật khẩu'}
+        </button>
+      </form>
+      <p className="mt-6">
+        <Link to="/login" className="hv text-gray-600">
+          Quay lại đăng nhập
+        </Link>
+      </p>
+    </AuthPage>
   );
 }

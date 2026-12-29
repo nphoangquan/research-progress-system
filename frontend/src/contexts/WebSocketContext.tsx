@@ -15,7 +15,6 @@ interface WebSocketContextType {
   isConnected: boolean;
   connectedUsers: string[];
   joinProject: (projectId: string) => void;
-  leaveProject: (projectId: string) => void;
 }
 
 const subscribeToToken = (onChange: () => void) => {
@@ -59,7 +58,6 @@ export const WebSocketProvider: React.FC<WebSocketProviderProps> = ({ children }
       },
       autoConnect: true,
       reconnection: true,
-      reconnectionAttempts: 5,
       reconnectionDelay: 1000,
     });
 
@@ -118,25 +116,14 @@ export const WebSocketProvider: React.FC<WebSocketProviderProps> = ({ children }
     [socket, isConnected],
   );
 
-  const leaveProject = useCallback(
-    (projectId: string) => {
-      if (socket && isConnected) {
-        socket.emit('leave-project', projectId);
-        console.log(`Left project room: ${projectId}`);
-      }
-    },
-    [socket, isConnected],
-  );
-
   const value: WebSocketContextType = useMemo(
     () => ({
       socket,
       isConnected,
       connectedUsers,
       joinProject,
-      leaveProject,
     }),
-    [socket, isConnected, connectedUsers, joinProject, leaveProject],
+    [socket, isConnected, connectedUsers, joinProject],
   );
 
   return <WebSocketContext.Provider value={value}>{children}</WebSocketContext.Provider>;
