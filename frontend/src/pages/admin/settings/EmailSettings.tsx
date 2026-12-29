@@ -2,8 +2,9 @@ import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../../lib/axios';
 import toast from 'react-hot-toast';
-import { Save, Loader2, Mail, Send } from 'lucide-react';
 import { getErrorMessage } from '../../../utils/errorUtils';
+import { Field } from '../../../components/ui/Field';
+import SettingsForm from './SettingsForm';
 
 interface EmailSettingsData {
   fromEmail: string;
@@ -24,7 +25,7 @@ export default function EmailSettings() {
   });
   const [testEmail, setTestEmail] = useState('');
 
-  const { data, isLoading, isError, error, refetch } = useQuery<EmailSettingsData>({
+  const query = useQuery<EmailSettingsData>({
     queryKey: ['admin-settings-email'],
     queryFn: async () => {
       const response = await api.get('/admin/settings/email');
@@ -32,6 +33,7 @@ export default function EmailSettings() {
     },
   });
 
+  const { data } = query;
   useEffect(() => {
     if (data) setFormData(data);
   }, [data]);
@@ -82,132 +84,63 @@ export default function EmailSettings() {
     testEmailMutation.mutate(testEmail);
   };
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <Loader2 className="w-6 h-6 animate-spin text-gray-400" />
-      </div>
-    );
-  }
-
-  if (isError) {
-    return (
-      <div className="flex flex-col items-center justify-center py-12">
-        <p className="text-red-600 mb-4">
-          {error instanceof Error ? error.message : 'Không thể tải cài đặt email'}
-        </p>
-        <button
-          onClick={() => refetch()}
-          className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500"
-        >
-          Thử lại
-        </button>
-      </div>
-    );
-  }
-
   return (
-    <div className="space-y-6">
-      {/* SMTP Credentials Info */}
-      <div className="bg-blue-50 border border-blue-200 rounded-lg p-4">
-        <h3 className="text-sm font-medium text-blue-900 mb-2">Thông tin SMTP Credentials</h3>
-        <p className="text-sm text-blue-700">
-          SMTP credentials (host, port, username, password) được cấu hình trong file{' '}
-          <code className="bg-blue-100 px-1 rounded">.env</code> của server. Vui lòng liên hệ quản
-          trị viên hệ thống để thay đổi các thông tin này.
+    <div className="space-y-12">
+      <SettingsForm
+        what="cài đặt email"
+        query={query}
+        isSaving={updateMutation.isPending}
+        onSubmit={handleSubmit}
+      >
+        <p className="text-gray-600">
+          Máy chủ gửi thư (host, port, tài khoản, mật khẩu) nằm trong tệp <code>.env</code> của
+          server, không đổi được ở đây.
         </p>
-      </div>
-
-      <form onSubmit={handleSubmit} className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {/* From Email */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Email người gửi</label>
-            <input
-              type="email"
-              value={formData.fromEmail}
-              onChange={(e) => handleChange('fromEmail', e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-              placeholder="noreply@example.com"
-            />
-            <p className="mt-1 text-xs text-gray-500">
-              Email này sẽ được hiển thị trong phần "From" của email. Nếu để trống, sẽ sử dụng
-              SMTP_USER từ .env
-            </p>
-          </div>
-
-          {/* From Name */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Tên người gửi</label>
-            <input
-              type="text"
-              value={formData.fromName}
-              onChange={(e) => handleChange('fromName', e.target.value)}
-              className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-              placeholder="Research Progress Management System"
-            />
-            <p className="mt-1 text-xs text-gray-500">
-              Tên này sẽ được hiển thị trong phần "From" của email
-            </p>
-          </div>
-        </div>
-
-        {/* Submit Button */}
-        <div className="flex justify-end pt-4 border-t border-gray-200">
-          <button
-            type="submit"
-            disabled={updateMutation.isPending}
-            className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-          >
-            {updateMutation.isPending ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Đang lưu...
-              </>
-            ) : (
-              <>
-                <Save className="w-4 h-4" />
-                Lưu thay đổi
-              </>
-            )}
-          </button>
-        </div>
-      </form>
-
-      {/* Test Email Section */}
-      <div className="border-t border-gray-200 pt-6">
-        <div className="flex items-center gap-2 mb-4">
-          <Mail className="w-5 h-5 text-gray-600" />
-          <h3 className="text-lg font-medium text-gray-900">Test Email</h3>
-        </div>
-        <div className="flex gap-3">
+        <Field label="Email người gửi" hint="Để trống thì dùng tài khoản SMTP trong tệp .env">
           <input
             type="email"
-            value={testEmail}
-            onChange={(e) => setTestEmail(e.target.value)}
-            placeholder="Nhập địa chỉ email để test"
-            className="flex-1 px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+            value={formData.fromEmail}
+            onChange={(e) => handleChange('fromEmail', e.target.value)}
+            className="input"
+            placeholder="noreply@example.com"
           />
+        </Field>
+        <Field label="Tên người gửi" hint="Người nhận thấy tên này trong hộp thư">
+          <input
+            type="text"
+            value={formData.fromName}
+            onChange={(e) => handleChange('fromName', e.target.value)}
+            className="input"
+            placeholder="Research Progress Management System"
+          />
+        </Field>
+      </SettingsForm>
+
+      <section className="card max-w-[720px]">
+        <div className="card-header">
+          <h2>Gửi thử</h2>
+        </div>
+        <div className="flex flex-wrap items-end gap-2">
+          <div className="min-w-0 flex-1 basis-60">
+            <Field label="Gửi một email thử tới">
+              <input
+                type="email"
+                value={testEmail}
+                onChange={(e) => setTestEmail(e.target.value)}
+                className="input"
+              />
+            </Field>
+          </div>
           <button
             type="button"
             onClick={handleTestEmail}
             disabled={testEmailMutation.isPending || !testEmail}
-            className="flex items-center gap-2 px-4 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+            className="btn-secondary h-[42px]"
           >
-            {testEmailMutation.isPending ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Đang gửi...
-              </>
-            ) : (
-              <>
-                <Send className="w-4 h-4" />
-                Gửi test
-              </>
-            )}
+            {testEmailMutation.isPending ? 'Đang gửi...' : 'Gửi thử'}
           </button>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

@@ -305,32 +305,12 @@ export const getDocuments = async (req: Request, res: Response) => {
       }
 
       // Upload date filter
-      if (uploadDate) {
-        const now = new Date();
-        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-        const tomorrow = new Date(today);
-        tomorrow.setDate(tomorrow.getDate() + 1);
-        const nextWeek = new Date(today);
-        nextWeek.setDate(nextWeek.getDate() + 7);
-        const nextMonth = new Date(today);
-        nextMonth.setMonth(nextMonth.getMonth() + 1);
-        const lastMonth = new Date(today);
-        lastMonth.setMonth(lastMonth.getMonth() - 1);
-
-        switch (uploadDate) {
-          case 'today':
-            filters.createdAt = { gte: today, lt: tomorrow };
-            break;
-          case 'this_week':
-            filters.createdAt = { gte: today, lt: nextWeek };
-            break;
-          case 'this_month':
-            filters.createdAt = { gte: today, lt: nextMonth };
-            break;
-          case 'last_month':
-            filters.createdAt = { gte: lastMonth, lt: today };
-            break;
-        }
+      const daysBack = { today: 0, week: 6, month: 29, year: 364 }[String(uploadDate)];
+      if (daysBack !== undefined) {
+        const from = new Date();
+        from.setHours(0, 0, 0, 0);
+        from.setDate(from.getDate() - daysBack);
+        filters.createdAt = { gte: from };
       }
 
       // Search filter
