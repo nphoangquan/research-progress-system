@@ -1,10 +1,8 @@
 import jwt from 'jsonwebtoken';
 import { Request, Response, NextFunction } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../utils/prisma';
 import logger from '../utils/logger';
 import { verifySession } from '../services/session.service';
-
-const prisma = new PrismaClient();
 
 // Extend Express Request interface to include user
 declare global {

@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../utils/prisma';
 import bcrypt from 'bcrypt';
 import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
@@ -15,8 +15,6 @@ import {
   recordFailedAttempt,
   recordSuccessfulAttempt,
 } from '../services/loginAttempt.service';
-
-const prisma = new PrismaClient();
 
 /**
  * Issue a token together with the session that verifyToken requires for it

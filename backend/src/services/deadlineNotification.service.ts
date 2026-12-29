@@ -1,9 +1,7 @@
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../utils/prisma';
 import { createNotification } from './notification.service';
 import { CLOSED_PROJECT_STATUSES } from '../utils/projectStatus';
 import logger from '../utils/logger';
-
-const prisma = new PrismaClient();
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

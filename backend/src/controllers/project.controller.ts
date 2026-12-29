@@ -1,10 +1,8 @@
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../utils/prisma';
 import { wsService } from '../index';
 import { createNotificationsForUsers } from '../services/notification.service';
 import { PROJECT_STATUS_LABELS } from '../utils/projectStatus';
-
-const prisma = new PrismaClient();
 
 const notifyAddedToProject = (userIds: string[], project: { id: string; title: string }) =>
   createNotificationsForUsers(userIds, {

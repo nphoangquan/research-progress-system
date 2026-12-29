@@ -1,10 +1,8 @@
 import { Server as SocketIOServer, Socket } from 'socket.io';
 import { Server as HTTPServer } from 'http';
 import jwt from 'jsonwebtoken';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../utils/prisma';
 import { findLiveSessions } from './session.service';
-
-const prisma = new PrismaClient();
 
 const SESSION_CHECK_MS = 15 * 1000;
 

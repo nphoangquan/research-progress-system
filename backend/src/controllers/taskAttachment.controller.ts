@@ -1,10 +1,8 @@
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../utils/prisma';
 import { uploadFile, deleteFile } from '../utils/cloudinary';
 import { cleanupLocalFile } from '../middleware/upload.middleware';
 import { isProjectClosed, PROJECT_CLOSED_ERROR } from '../utils/projectStatus';
-
-const prisma = new PrismaClient();
 
 /**
  * Upload multiple attachments to a task

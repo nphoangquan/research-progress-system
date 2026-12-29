@@ -1,13 +1,11 @@
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../utils/prisma';
 import { uploadFile, deleteFile } from '../utils/cloudinary';
 import { cleanupLocalFile } from '../middleware/upload.middleware';
 import bcrypt from 'bcrypt';
 import { validatePassword } from '../utils/passwordValidator';
 import { deleteUserSessions } from '../services/session.service';
 import logger from '../utils/logger';
-
-const prisma = new PrismaClient();
 
 /**
  * Get all users (for dropdowns and user management)

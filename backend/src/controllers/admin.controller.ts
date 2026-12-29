@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../utils/prisma';
 import bcrypt from 'bcrypt';
 import crypto from 'crypto';
 import emailService from '../services/email.service';
@@ -8,8 +8,6 @@ import { getSecuritySettings } from '../utils/systemSettings';
 import { validatePassword } from '../utils/passwordValidator';
 import { deleteUserSessions } from '../services/session.service';
 import { isIndexerRunning, retryIndexer } from '../services/searchIndexer.service';
-
-const prisma = new PrismaClient();
 
 /**
  * Helper function to log admin actions

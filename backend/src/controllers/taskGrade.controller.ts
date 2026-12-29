@@ -1,10 +1,9 @@
 import { Request, Response } from 'express';
-import { PrismaClient, ActivityType, NotificationType } from '@prisma/client';
+import { ActivityType, NotificationType } from '@prisma/client';
+import { prisma } from '../utils/prisma';
 import ActivityService from '../services/activity.service';
 import { createNotification } from '../services/notification.service';
 import logger from '../utils/logger';
-
-const prisma = new PrismaClient();
 
 const gradeInclude = {
   grader: {

@@ -1,9 +1,7 @@
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../utils/prisma';
 import logger from '../utils/logger';
 import { wsService } from '../index';
-
-const prisma = new PrismaClient();
 
 /**
  * Get user's notifications

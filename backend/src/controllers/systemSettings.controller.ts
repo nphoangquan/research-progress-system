@@ -1,12 +1,10 @@
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../utils/prisma';
 import logger from '../utils/logger';
 import { getMaintenanceSettings as readMaintenanceSettings } from '../utils/systemSettings';
 import emailService from '../services/email.service';
 import { invalidateUploadCache } from '../middleware/upload.middleware';
 import { wsService } from '../index';
-
-const prisma = new PrismaClient();
 
 /**
  * Helper function to log admin actions for system settings

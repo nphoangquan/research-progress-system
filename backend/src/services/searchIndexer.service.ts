@@ -1,10 +1,9 @@
-import { Prisma, PrismaClient } from '@prisma/client';
+import { Prisma } from '@prisma/client';
+import { prisma } from '../utils/prisma';
 import { embedDocuments, isEmbeddingAvailable } from './embedding.service';
 import logger from '../utils/logger';
 import { extractText, splitText } from '../utils/extractText';
 import { getStorageSettings } from '../utils/systemSettings';
-
-const prisma = new PrismaClient();
 
 const RUN_EVERY_MS = 15_000;
 /** After the AI service fails, wait this long before asking again (its limits are per minute). */

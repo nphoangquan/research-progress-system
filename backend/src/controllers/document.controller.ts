@@ -1,6 +1,6 @@
 import fs from 'fs/promises';
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../utils/prisma';
 import { uploadFile, deleteFile } from '../utils/cloudinary';
 import { cleanupLocalFile } from '../middleware/upload.middleware';
 import { getStorageSettings } from '../utils/systemSettings';
@@ -8,8 +8,6 @@ import ActivityService from '../services/activity.service';
 import { createNotificationsForUsers } from '../services/notification.service';
 import { indexDocument } from '../services/searchIndexer.service';
 import logger from '../utils/logger';
-
-const prisma = new PrismaClient();
 
 /**
  * Upload document

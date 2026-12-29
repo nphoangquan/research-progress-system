@@ -1,12 +1,10 @@
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../utils/prisma';
 import { wsService } from '../index';
 import ActivityService from '../services/activity.service';
 import { createNotification, createNotificationsForUsers } from '../services/notification.service';
 import { uploadFile, deleteFile } from '../utils/cloudinary';
 import { isProjectClosed, PROJECT_CLOSED_ERROR } from '../utils/projectStatus';
-
-const prisma = new PrismaClient();
 
 const recalculateProjectProgress = async (projectId: string) => {
   const [completedTasks, totalTasks] = await Promise.all([
