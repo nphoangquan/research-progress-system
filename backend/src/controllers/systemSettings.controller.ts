@@ -1,7 +1,10 @@
 import { Request, Response } from 'express';
 import { prisma } from '../utils/prisma';
 import logger from '../utils/logger';
-import { getMaintenanceSettings as readMaintenanceSettings } from '../utils/systemSettings';
+import {
+  getMaintenanceSettings as readMaintenanceSettings,
+  getSecuritySettings as readSecuritySettings,
+} from '../utils/systemSettings';
 import emailService from '../services/email.service';
 import { invalidateUploadCache } from '../middleware/upload.middleware';
 import { wsService } from '../index';
@@ -133,6 +136,9 @@ export const getGeneralSettings = async (req: Request, res: Response) => {
       const key = setting.key.replace('general.', '');
       result[key] = setting.value;
     });
+
+    // The sign-up form says it before anyone is logged in
+    result.passwordMinLength = (await readSecuritySettings()).passwordMinLength;
 
     res.json({ settings: result });
   } catch (error) {

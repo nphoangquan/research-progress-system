@@ -3,7 +3,7 @@ import path from 'path';
 import fs from 'fs';
 
 // Create logs directory if it doesn't exist (LOG_DIR: relative to cwd, mountable in Docker)
-const logsDir = path.join(process.cwd(), process.env.LOG_DIR || 'logs');
+const logsDir = path.resolve(process.env.LOG_DIR || 'logs');
 if (!fs.existsSync(logsDir)) {
   fs.mkdirSync(logsDir, { recursive: true });
 }

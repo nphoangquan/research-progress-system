@@ -29,7 +29,7 @@ export const uploadDocument = async (req: Request, res: Response) => {
     // Determine document category and project
     const documentCategory = category || 'PROJECT';
     let finalProjectId = projectId;
-    let finalAccessLevel = accessLevel || 'RESTRICTED';
+    let finalAccessLevel: AccessLevel = 'RESTRICTED';
     let isPublic = false;
 
     // Handle different document categories
@@ -37,18 +37,12 @@ export const uploadDocument = async (req: Request, res: Response) => {
       case 'REFERENCE':
       case 'TEMPLATE':
       case 'GUIDELINE':
-        // These documents go to system project and are public
+        // These documents go to system project; everyone or only lecturers can open them
         finalProjectId = 'system-library-project';
-        finalAccessLevel = 'STUDENT';
+        finalAccessLevel = accessLevel === 'LECTURER' ? 'LECTURER' : 'STUDENT';
         isPublic = true;
         break;
       case 'SYSTEM':
-        // Only admins can upload system documents
-        if (userRole !== 'ADMIN') {
-          return res.status(403).json({
-            error: 'Only admins can upload system documents',
-          });
-        }
         finalProjectId = 'system-library-project';
         finalAccessLevel = 'PUBLIC';
         isPublic = true;
@@ -89,21 +83,26 @@ export const uploadDocument = async (req: Request, res: Response) => {
 
     // Check permissions (ADMIN has access to all projects)
     if (userRole !== 'ADMIN') {
-      if (!project.isSystemProject) {
-        if (userRole === 'STUDENT') {
-          const isStudentInProject = project.students.some((ps: any) => ps.studentId === userId);
-          if (!isStudentInProject) {
-            return res.status(403).json({
-              error: 'Access denied to this project',
-            });
-          }
-        }
+      // However it was addressed: by category or by project id
+      if (project.isSystemProject) {
+        return res.status(403).json({
+          error: 'Chỉ quản trị viên mới được đăng tài liệu vào thư viện chung',
+        });
+      }
 
-        if (userRole === 'LECTURER' && project.lecturerId !== userId) {
+      if (userRole === 'STUDENT') {
+        const isStudentInProject = project.students.some((ps: any) => ps.studentId === userId);
+        if (!isStudentInProject) {
           return res.status(403).json({
             error: 'Access denied to this project',
           });
         }
+      }
+
+      if (userRole === 'LECTURER' && project.lecturerId !== userId) {
+        return res.status(403).json({
+          error: 'Access denied to this project',
+        });
       }
     }
 

@@ -50,6 +50,7 @@ export const getAnalytics = async (req: Request, res: Response) => {
     const projects = await prisma.project.findMany({
       where: {
         ...baseWhereClause,
+        isSystemProject: false,
         createdAt: { gte: startDate },
       },
       include: {
@@ -382,6 +383,7 @@ export const getDetailedAnalytics = async (req: Request, res: Response) => {
 
     // Build filters
     const filters: any = {
+      isSystemProject: false,
       createdAt: { gte: start, lte: end },
     };
 

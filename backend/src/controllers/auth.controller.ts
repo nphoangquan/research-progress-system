@@ -68,7 +68,7 @@ export const register = async (req: Request, res: Response) => {
   });
 
   if (existingUser) {
-    throw createError.conflict('User with this email already exists');
+    throw createError.conflict('Email này đã có tài khoản');
   }
 
   // Check if studentId is unique (if provided)
@@ -78,7 +78,7 @@ export const register = async (req: Request, res: Response) => {
     });
 
     if (existingStudent) {
-      throw createError.conflict('Student ID already exists');
+      throw createError.conflict('Mã sinh viên này đã có tài khoản');
     }
   }
 
@@ -387,7 +387,7 @@ export const verifyEmail = async (req: Request, res: Response) => {
   });
 
   if (!verificationToken) {
-    throw createError.badRequest('Invalid or expired verification token');
+    throw createError.badRequest('Liên kết xác minh không đúng hoặc đã được dùng');
   }
 
   // Check if token is expired
@@ -396,7 +396,9 @@ export const verifyEmail = async (req: Request, res: Response) => {
     await prisma.emailVerificationToken.delete({
       where: { id: verificationToken.id },
     });
-    throw createError.badRequest('Verification token has expired. Please request a new one.');
+    throw createError.badRequest(
+      'Liên kết xác minh đã hết hạn. Hãy đăng nhập rồi gửi lại email xác minh',
+    );
   }
 
   // Check if email is already verified
@@ -405,7 +407,7 @@ export const verifyEmail = async (req: Request, res: Response) => {
     await prisma.emailVerificationToken.delete({
       where: { id: verificationToken.id },
     });
-    throw createError.badRequest('Email is already verified');
+    throw createError.badRequest('Email này đã được xác minh rồi');
   }
 
   // Verify email
@@ -434,7 +436,7 @@ export const verifyEmail = async (req: Request, res: Response) => {
   }
 
   res.json({
-    message: 'Email verified successfully',
+    message: 'Email đã được xác minh',
   });
 };
 
@@ -455,7 +457,7 @@ export const resendVerificationEmail = async (req: Request, res: Response) => {
 
   // Check if already verified
   if (user.emailVerified) {
-    throw createError.badRequest('Email is already verified');
+    throw createError.badRequest('Email này đã được xác minh rồi');
   }
 
   // Delete old verification tokens for this user
@@ -484,7 +486,7 @@ export const resendVerificationEmail = async (req: Request, res: Response) => {
     );
   } catch (emailError) {
     logger.error('Failed to send verification email:', { error: emailError, userId: user.id });
-    throw createError.internal('Failed to send verification email. Please try again later.');
+    throw createError.internal('Không gửi được email xác minh. Vui lòng thử lại sau');
   }
 
   res.json({
@@ -573,7 +575,7 @@ export const resetPassword = async (req: Request, res: Response) => {
   });
 
   if (!resetToken) {
-    throw createError.badRequest('Invalid or expired reset token');
+    throw createError.badRequest('Liên kết đặt lại mật khẩu không đúng');
   }
 
   // Check if token is expired
@@ -582,14 +584,12 @@ export const resetPassword = async (req: Request, res: Response) => {
     await prisma.passwordResetToken.delete({
       where: { id: resetToken.id },
     });
-    throw createError.badRequest('Reset token has expired. Please request a new one.');
+    throw createError.badRequest('Liên kết đặt lại mật khẩu đã hết hạn. Hãy yêu cầu liên kết mới');
   }
 
   // Check if token has been used
   if (resetToken.used) {
-    throw createError.badRequest(
-      'This reset token has already been used. Please request a new one.',
-    );
+    throw createError.badRequest('Liên kết này đã được dùng. Hãy yêu cầu liên kết mới');
   }
 
   // Validate password against security settings

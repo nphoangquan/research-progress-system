@@ -227,7 +227,10 @@ export const updateUser = async (req: Request, res: Response) => {
       message: 'User updated successfully',
       user: updatedUser,
     });
-  } catch (error) {
+  } catch (error: any) {
+    if (error.code === 'P2002') {
+      return res.status(409).json({ error: 'Email hoặc mã sinh viên này đã có người dùng' });
+    }
     console.error('Update user error:', error);
     res.status(500).json({
       error: 'Failed to update user',
@@ -272,7 +275,7 @@ export const changePassword = async (req: Request, res: Response) => {
 
     if (!isCurrentPasswordValid) {
       return res.status(400).json({
-        error: 'Current password is incorrect',
+        error: 'Mật khẩu hiện tại chưa đúng',
       });
     }
 

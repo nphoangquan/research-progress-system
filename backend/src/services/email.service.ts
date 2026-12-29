@@ -91,7 +91,7 @@ class EmailService {
         to: options.to,
         subject: options.subject,
         html: options.html,
-        text: options.text || options.html.replace(/<[^>]*>/g, ''), // Plain text version
+        text: options.text || options.html.replace(/<style>.*?<\/style>|<[^>]*>/gs, ''), // Plain text version
       };
 
       await transporter.sendMail(mailOptions);

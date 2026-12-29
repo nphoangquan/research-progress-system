@@ -121,12 +121,6 @@ export class WebSocketService {
           console.error('Error joining project room:', error);
         }
       });
-
-      // Handle leaving specific project room
-      socket.on('leave-project', (projectId: string) => {
-        socket.leave(`project:${projectId}`);
-        console.log(`User ${socket.userId} left project room: ${projectId}`);
-      });
     });
   }
 

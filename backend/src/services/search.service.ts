@@ -96,6 +96,11 @@ function visibleEntries(options: SearchOptions): Prisma.Sql {
     // Everyone may open the documents of the public library
     conditions.push(Prisma.sql`(e.project_id IN (${own}) OR (e.type = 'document' AND
       e.project_id IN (SELECT id FROM projects WHERE is_system_project)))`);
+    // Except those for lecturers only
+    if (options.role === 'STUDENT') {
+      conditions.push(Prisma.sql`NOT (e.type = 'document' AND e.entity_id IN (
+        SELECT id FROM documents WHERE access_level = 'LECTURER'))`);
+    }
   }
 
   const { status, priority, from } = options;
