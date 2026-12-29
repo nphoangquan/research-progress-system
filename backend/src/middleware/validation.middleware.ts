@@ -156,11 +156,31 @@ export const taskSchemas = {
       .or(z.literal('')),
     assigneeId: z.string().uuid('ID người được giao không hợp lệ').optional().nullable(),
     feedback: z.string().max(2000, 'Nhận xét không được vượt quá 2000 ký tự').optional(),
+    submissionId: z.string().uuid('ID bài nộp không hợp lệ').optional().nullable(),
+    score: z
+      .number('Điểm phải là số')
+      .min(0, 'Điểm phải từ 0 đến 10')
+      .max(10, 'Điểm phải từ 0 đến 10')
+      .optional(),
   }),
 
   submit: z.object({
     taskId: z.string().uuid('ID nhiệm vụ không hợp lệ'),
     content: z.string().max(10000, 'Nội dung nộp bài không được vượt quá 10000 ký tự').optional(),
+  }),
+
+  requestExtension: z.object({
+    requestedDate: z.iso.date('Hạn mới phải là một ngày hợp lệ'),
+    reason: z
+      .string('Hãy ghi lý do xin gia hạn')
+      .trim()
+      .min(1, 'Hãy ghi lý do xin gia hạn')
+      .max(1000, 'Lý do không được vượt quá 1000 ký tự'),
+  }),
+
+  decideExtension: z.object({
+    approved: z.boolean('Hãy chọn duyệt hoặc từ chối'),
+    response: z.string().trim().max(1000, 'Phản hồi không được vượt quá 1000 ký tự').optional(),
   }),
 
   grade: z.object({

@@ -3,7 +3,7 @@ import { ProjectStatus } from '@prisma/client';
 export const PROJECT_STATUS_LABELS: Record<ProjectStatus, string> = {
   NOT_STARTED: 'Chưa bắt đầu',
   IN_PROGRESS: 'Đang thực hiện',
-  UNDER_REVIEW: 'Đang xem xét',
+  UNDER_REVIEW: 'Đang duyệt',
   COMPLETED: 'Hoàn thành',
   CANCELLED: 'Đã hủy',
   ARCHIVED: 'Đã lưu trữ',

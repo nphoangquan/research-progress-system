@@ -108,14 +108,14 @@ test('only a submission puts work up for review, and it starts the project', asy
 
   assert.equal((await setTask(task.id, { status: 'COMPLETED' })).status, 200);
   for (const who of [s1, s2]) assert.equal(await count(who, 'Bài nộp đã được duyệt'), 1);
-  assert.equal(await count(s2, 'Task đã hoàn thành'), 0);
-  assert.equal(await count(s3, 'Task đã hoàn thành'), 1);
+  assert.equal(await count(s2, 'Nhiệm vụ đã được duyệt'), 0);
+  assert.equal(await count(s3, 'Nhiệm vụ đã được duyệt'), 1);
 });
 
 test('the assignee hears when the lecturer completes a task nobody submitted', async () => {
   const task = await newTask();
   await setTask(task.id, { status: 'COMPLETED' });
-  assert.equal(await count(s1, 'Task đã hoàn thành'), 1);
+  assert.equal(await count(s1, 'Nhiệm vụ đã được duyệt'), 1);
 });
 
 test('late work is refused unless the lecturer sent it back', async () => {

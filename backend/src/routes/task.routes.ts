@@ -7,6 +7,8 @@ import {
   deleteTask,
   submitTask,
 } from '../controllers/task.controller';
+import { getToday } from '../controllers/today.controller';
+import { decideExtension, requestExtension } from '../controllers/extension.controller';
 import {
   createTaskGrade,
   getTaskGrade,
@@ -42,9 +44,16 @@ router.post('/', validate(taskSchemas.create), createTask);
  * @route   GET /api/tasks
  * @desc    Get tasks for a project
  * @access  Private (Project member)
- * @query   { projectId }
+ * @query   { projectId?, queue?: sent_back | due_soon | overdue | to_review, ... }
  */
 router.get('/', getTasks);
+
+/**
+ * @route   GET /api/tasks/today
+ * @desc    Home page: work to hand in (student) or to review (lecturer, admin)
+ * @access  Private
+ */
+router.get('/today', getToday);
 
 /**
  * @route   POST /api/tasks/submit
@@ -60,6 +69,22 @@ router.post(
   validate(taskSchemas.submit),
   submitTask,
 );
+
+/**
+ * @route   POST /api/tasks/:id/extensions
+ * @desc    Ask for a later due date on overdue work
+ * @access  Private (Student in the project)
+ * @body    { requestedDate, reason }
+ */
+router.post('/:id/extensions', validate(taskSchemas.requestExtension), requestExtension);
+
+/**
+ * @route   PUT /api/tasks/:id/extensions/:requestId
+ * @desc    Approve (moves the due date) or reject a request
+ * @access  Private (Lecturer of the project, Admin)
+ * @body    { approved, response? }
+ */
+router.put('/:id/extensions/:requestId', validate(taskSchemas.decideExtension), decideExtension);
 
 /**
  * @route   GET /api/tasks/:taskId/grade
