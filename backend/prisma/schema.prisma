@@ -265,7 +265,8 @@ model Document {
   errorMessage String?     @map("error_message") @db.Text
 
   createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  /// Set by hand when a person edits the document: indexing also writes to this row
+  updatedAt DateTime @default(now()) @map("updated_at")
 
   // Relations
   project    Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)

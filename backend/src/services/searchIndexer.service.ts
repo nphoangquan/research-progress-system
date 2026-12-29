@@ -1,4 +1,4 @@
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import { embedDocuments, isEmbeddingAvailable } from './embedding.service';
 import logger from '../utils/logger';
 import { extractText, splitText } from '../utils/extractText';
@@ -25,6 +25,15 @@ export interface IndexStats {
   missingEmbeddings: number;
 }
 
+/** Not read yet, or cut off while being read. indexedAt holds the start time until reading is done. */
+const waiting = (): Prisma.DocumentWhereInput => ({
+  OR: [
+    { indexStatus: 'PENDING' },
+    { indexStatus: 'PROCESSING', indexedAt: null },
+    { indexStatus: 'PROCESSING', indexedAt: { lt: new Date(Date.now() - STUCK_AFTER_MS) } },
+  ],
+});
+
 /**
  * Reads a document into the search index.
  * @param file its bytes when at hand, otherwise they are downloaded
@@ -32,14 +41,8 @@ export interface IndexStats {
 export async function indexDocument(id: string, file?: Buffer): Promise<boolean> {
   // Claimed in one step, so two servers never read the same document
   const { count } = await prisma.document.updateMany({
-    where: {
-      id,
-      OR: [
-        { indexStatus: 'PENDING' },
-        { indexStatus: 'PROCESSING', updatedAt: { lt: new Date(Date.now() - STUCK_AFTER_MS) } },
-      ],
-    },
-    data: { indexStatus: 'PROCESSING' },
+    where: { id, ...waiting() },
+    data: { indexStatus: 'PROCESSING', indexedAt: new Date() },
   });
   if (count === 0) return true;
 
@@ -72,6 +75,7 @@ export async function indexDocument(id: string, file?: Buffer): Promise<boolean>
       where: { id },
       data: {
         indexStatus: 'FAILED',
+        indexedAt: null,
         errorMessage: error instanceof Error ? error.message.slice(0, 500) : 'Lỗi không rõ',
       },
     });
@@ -90,12 +94,7 @@ async function indexPendingDocuments(stats: IndexStats): Promise<void> {
   const { autoIndexing } = await getStorageSettings();
   if (!autoIndexing) return;
   const documents = await prisma.document.findMany({
-    where: {
-      OR: [
-        { indexStatus: 'PENDING' },
-        { indexStatus: 'PROCESSING', updatedAt: { lt: new Date(Date.now() - STUCK_AFTER_MS) } },
-      ],
-    },
+    where: waiting(),
     select: { id: true },
     orderBy: { createdAt: 'desc' },
   });

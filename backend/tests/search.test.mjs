@@ -144,6 +144,12 @@ test(
     assert.equal(result?.inContent, true);
     assert.match(result.snippet, /bầy ong/);
     assert.equal(await finds(member, 'bao cao thuc tap', document.id), true);
+    const read = async () =>
+      (await call('GET', `/documents/${document.id}`, lecturer.token)).body.document;
+    assert.equal((await read()).indexStatus, 'INDEXED');
+    assert.equal((await read()).updatedAt, document.updatedAt, 'indexing is not an edit');
+    await call('PUT', `/documents/${document.id}`, lecturer.token, { description: 'Bản nộp cuối' });
+    assert.ok((await read()).updatedAt > document.updatedAt, 'an edit is');
     assert.equal(await finds(outsider, 'thuat toan bay ong', document.id), false);
 
     await call('DELETE', `/documents/${document.id}`, lecturer.token);

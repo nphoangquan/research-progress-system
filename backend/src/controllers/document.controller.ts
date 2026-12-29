@@ -664,7 +664,7 @@ export const updateDocument = async (req: Request, res: Response) => {
     }
 
     // Prepare update data
-    const updateData: any = {};
+    const updateData: any = { updatedAt: new Date() };
     if (description !== undefined) {
       updateData.description = description || null;
     }
@@ -810,7 +810,7 @@ export const updateIndexStatus = async (req: Request, res: Response) => {
         indexStatus,
         chunkCount,
         errorMessage,
-        indexedAt: indexStatus === 'INDEXED' ? new Date() : null,
+        indexedAt: ['PROCESSING', 'INDEXED'].includes(indexStatus) ? new Date() : null,
       },
     });
 

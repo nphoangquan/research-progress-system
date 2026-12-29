@@ -374,7 +374,7 @@ export default function DocumentDetail() {
                     {translateStatus(document.indexStatus)}
                   </span>
                 </div>
-                {document.indexedAt && (
+                {document.indexStatus === 'INDEXED' && document.indexedAt && (
                   <div className="text-sm text-gray-500">
                     Đã lập chỉ mục: {formatDate(document.indexedAt)}
                   </div>
