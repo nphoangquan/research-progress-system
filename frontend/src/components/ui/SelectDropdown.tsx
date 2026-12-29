@@ -1,17 +1,47 @@
-import { useState } from 'react';
-import type { ReactNode } from 'react';
-import { ChevronDown, AlertCircle } from 'lucide-react';
+import { useId, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
+import { useDropdown } from '../../hooks/useDropdown';
+import { MAX_SHOWN, getMatcher } from '../../utils/match';
+import { formatNumber } from '../../utils/taskUtils';
+
+export interface Option {
+  id: string;
+  fullName: string;
+  studentId?: string;
+  email?: string;
+}
 
 interface SelectDropdownProps {
   label: string;
-  options: Array<{ id: string; fullName: string; studentId?: string; email?: string }>;
+  options: Option[];
   value: string;
   onChange: (value: string) => void;
   error?: string;
   placeholder?: string;
   required?: boolean;
-  icon?: ReactNode;
+  hideLabel?: boolean; // In a row of filters; still read out
 }
+
+const MANY = 8; // Longer lists get a search field
+
+/** What a cut-off list leaves out */
+export const MoreOptions = ({ hidden }: { hidden: number }) =>
+  hidden > 0 && (
+    <p className="px-2.5 py-2 text-sm text-gray-600">
+      Còn {formatNumber(hidden)} lựa chọn nữa, gõ để thu hẹp.
+    </p>
+  );
+
+export const OptionText = ({ option }: { option: Option }) => (
+  <>
+    <span className="min-w-0 break-words">{option.fullName}</span>
+    {(option.studentId || option.email) && (
+      <span className="min-w-0 truncate text-sm text-gray-500">
+        {option.studentId || option.email}
+      </span>
+    )}
+  </>
+);
 
 export default function SelectDropdown({
   label,
@@ -19,68 +49,93 @@ export default function SelectDropdown({
   value,
   onChange,
   error,
-  placeholder = 'Chọn một tùy chọn...',
+  placeholder = 'Chưa chọn',
   required = false,
-  icon,
+  hideLabel,
 }: SelectDropdownProps) {
-  const [isOpen, setIsOpen] = useState(false);
-
-  const selectedOption = options.find((option) => option.id === value);
+  const id = useId();
+  const [search, setSearch] = useState('');
+  const { isOpen, setIsOpen, close, rootProps } = useDropdown({ onClose: () => setSearch('') });
+  const selected = options.find((option) => option.id === value);
+  const matches = getMatcher(search);
+  const found = isOpen
+    ? options.filter((option) => matches(option.fullName, option.studentId, option.email))
+    : [];
+  // The current choice first, or it could be among the ones that are not drawn
+  if (selected && found.indexOf(selected) >= MAX_SHOWN) {
+    found.splice(found.indexOf(selected), 1);
+    found.unshift(selected);
+  }
 
   return (
-    <div className="relative">
-      <label className="block text-sm font-medium text-gray-700 mb-2">
-        {label} {required && <span className="text-error-500">*</span>}
-      </label>
+    <div {...rootProps}>
+      <span
+        id={`${id}-label`}
+        className={hideLabel ? 'sr-only' : 'mb-1.5 block text-sm font-medium text-gray-700'}
+      >
+        {label}
+        {required && ' *'}
+      </span>
 
       <div className="relative">
-        {icon && (
-          <div className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5 z-10">
-            {icon}
-          </div>
-        )}
-
-        <div
-          className={`border border-gray-300 rounded-lg ${icon ? 'pl-10' : 'pl-3'} pr-10 py-2 min-h-[42px] cursor-pointer transition-colors ${
-            error ? 'border-error-300' : 'hover:border-gray-400'
-          } ${isOpen ? 'border-primary-300 ring-1 ring-primary-200' : ''}`}
+        <button
+          type="button"
+          id={id}
+          aria-haspopup="listbox"
+          aria-expanded={isOpen}
+          aria-labelledby={`${id}-label ${id}`}
+          className={`pick ${error ? 'bad' : ''}`}
           onClick={() => setIsOpen(!isOpen)}
         >
-          <div className="flex items-center justify-between">
-            <span className={`text-sm ${selectedOption ? 'text-gray-900' : 'text-gray-500'}`}>
-              {selectedOption
-                ? `${selectedOption.fullName}${selectedOption.studentId || selectedOption.email ? ` (${selectedOption.studentId || selectedOption.email})` : ''}`
-                : placeholder}
-            </span>
-          </div>
-        </div>
-
-        <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+          {selected ? (
+            <OptionText option={selected} />
+          ) : (
+            <span className="text-gray-500">{placeholder}</span>
+          )}
+          <ChevronDown aria-hidden />
+        </button>
 
         {isOpen && (
-          <div className="absolute z-20 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
-            {options.map((option) => (
-              <div
-                key={option.id}
-                className={`px-3 py-2 hover:bg-gray-50 cursor-pointer text-sm ${
-                  value === option.id ? 'bg-primary-50 text-primary-900' : ''
-                }`}
-                onClick={() => {
-                  onChange(option.id);
-                  setIsOpen(false);
+          <div className="pop raised">
+            {options.length > MANY && (
+              <input
+                type="text"
+                aria-label={`Tìm trong: ${label}`}
+                placeholder="Tìm, không cần dấu"
+                className="input pop-search"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter') event.preventDefault(); // or it sends the form around it
                 }}
-              >
-                {option.fullName}
-                {option.studentId || option.email ? ` (${option.studentId || option.email})` : ''}
-              </div>
-            ))}
+              />
+            )}
+            <div role="listbox" aria-labelledby={`${id}-label`}>
+              {found.slice(0, MAX_SHOWN).map((option) => (
+                <button
+                  type="button"
+                  role="option"
+                  tabIndex={-1}
+                  aria-selected={value === option.id}
+                  key={option.id}
+                  className="opt"
+                  onClick={() => {
+                    onChange(option.id);
+                    close();
+                  }}
+                >
+                  <OptionText option={option} />
+                </button>
+              ))}
+            </div>
+            {found.length === 0 && <p className="px-2.5 py-2 text-gray-600">Không tìm thấy</p>}
+            <MoreOptions hidden={found.length - MAX_SHOWN} />
           </div>
         )}
       </div>
 
       {error && (
-        <p className="mt-1 text-sm text-error-600 flex items-center">
-          <AlertCircle className="w-4 h-4 mr-1" />
+        <p role="alert" className="mt-1.5 text-sm text-error-600">
           {error}
         </p>
       )}

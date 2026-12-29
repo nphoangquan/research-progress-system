@@ -13,6 +13,8 @@ api.interceptors.request.use(
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
+    // Giving up on a slow upload does not undo it: the server may still save it
+    if (config.data instanceof FormData) config.timeout = 0;
     return config;
   },
   (error) => {

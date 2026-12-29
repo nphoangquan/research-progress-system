@@ -1,4 +1,179 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap');
+
+/* --white is the page itself: in dark mode it is graphite, and text-white on a solid button follows */
+:root {
+  color-scheme: light;
+  --white: #ffffff;
+  --ink: #1c1d1f;
+  --ink2: #505358;
+  --ink3: #686b71;
+  --line: #e2e3e5;
+  --line2: #bcbec3;
+  --soft: #f4f4f5;
+  --pri: #1c1d1f;
+  --pri-d: #3a3c40;
+  --onp: #ffffff;
+  --tint: #e6e7e9;
+  --tint2: #d2d4d7;
+  --pale: #d9dadd;
+  --wait: #f2b01e;
+  --wait-t: #fff0c9;
+  --wait-ink: #6b4700;
+  --late: #c8361c;
+  --late-t: #fce5df;
+  --late-ink: #9b240f;
+  --gray-50: #f4f4f5;
+  --gray-100: #edeeef;
+  --gray-200: #e2e3e5;
+  --gray-300: #bcbec3;
+  --gray-400: #707379;
+  --gray-500: #686b71;
+  --gray-600: #505358;
+  --gray-700: #3a3c40;
+  --gray-800: #2a2b2e;
+  --gray-900: #1c1d1f;
+  --pri-50: #f4f4f5;
+  --pri-100: #e6e7e9;
+  --pri-200: #d2d4d7;
+  --pri-300: #bcbec3;
+  --pri-400: #686b71;
+  --pri-500: #1c1d1f;
+  --pri-600: #1c1d1f;
+  --pri-700: #3a3c40;
+  --pri-800: #3a3c40;
+  --pri-900: #1c1d1f;
+  --ok-50: #edeeef;
+  --ok-100: #d9dadd;
+  --ok-200: #c9cbcf;
+  --ok-300: #bcbec3;
+  --ok-400: #686b71;
+  --ok-500: #3a3c40;
+  --ok-600: #1c1d1f;
+  --ok-700: #3a3c40;
+  --ok-800: #1c1d1f;
+  --ok-900: #1c1d1f;
+  --warn-50: #fff8e5;
+  --warn-100: #fff0c9;
+  --warn-200: #f7dc9a;
+  --warn-300: #f5c95a;
+  --warn-400: #f2b01e;
+  --warn-500: #f2b01e;
+  --warn-600: #8a5a00;
+  --warn-700: #7a4f00;
+  --warn-800: #6b4700;
+  --warn-900: #4f3400;
+  --err-50: #fdf1ed;
+  --err-100: #fce5df;
+  --err-200: #f5c6ba;
+  --err-300: #e99582;
+  --err-400: #dc5f47;
+  --err-500: #c8361c;
+  --err-600: #c8361c;
+  --err-700: #9b240f;
+  --err-800: #9b240f;
+  --err-900: #741a0a;
+  --out: cubic-bezier(0.16, 1, 0.3, 1);
+  --io: cubic-bezier(0.65, 0, 0.35, 1);
+  /* What floats is told apart by its shadow, not by an outline: near things first, dialogs last */
+  --shadow-pop:
+    0 1px 3px rgb(20 22 26 / 0.12), 0 10px 24px -6px rgb(20 22 26 / 0.18),
+    0 24px 56px -16px rgb(20 22 26 / 0.22);
+  --shadow-modal:
+    0 2px 6px rgb(20 22 26 / 0.12), 0 20px 48px -8px rgb(20 22 26 / 0.26),
+    0 56px 120px -20px rgb(20 22 26 / 0.36);
+  --shadow-card: 0 1px 2px rgb(20 22 26 / 0.08), 0 4px 12px -4px rgb(20 22 26 / 0.12);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --white: #1c1d1f;
+  --ink: #f2f3f5;
+  --ink2: #c4c7cc;
+  --ink3: #a0a4ab;
+  --line: #36383c;
+  --line2: #5a5d63;
+  --soft: #27292c;
+  --pri: #f2f3f5;
+  --pri-d: #d4d6da;
+  --onp: #1c1d1f;
+  --tint: #323438;
+  --tint2: #45484d;
+  --pale: #4a4d52;
+  --wait-t: #463500;
+  --wait-ink: #ffd466;
+  --late: #cf4027;
+  --late-t: #4a2019;
+  --late-ink: #ff9f8b;
+  --gray-50: #27292c;
+  --gray-100: #2d2f33;
+  --gray-200: #36383c;
+  --gray-300: #5a5d63;
+  --gray-400: #9a9ea5;
+  --gray-500: #a0a4ab;
+  --gray-600: #c4c7cc;
+  --gray-700: #d4d6da;
+  --gray-800: #e4e6e9;
+  --gray-900: #f2f3f5;
+  --pri-50: #27292c;
+  --pri-100: #323438;
+  --pri-200: #45484d;
+  --pri-300: #5a5d63;
+  --pri-400: #a0a4ab;
+  --pri-500: #f2f3f5;
+  --pri-600: #f2f3f5;
+  --pri-700: #d4d6da;
+  --pri-800: #d4d6da;
+  --pri-900: #f2f3f5;
+  --ok-50: #2d2f33;
+  --ok-100: #45484d;
+  --ok-200: #5a5d63;
+  --ok-300: #6b6f76;
+  --ok-400: #a0a4ab;
+  --ok-500: #d4d6da;
+  --ok-600: #f2f3f5;
+  --ok-700: #d4d6da;
+  --ok-800: #f2f3f5;
+  --ok-900: #f2f3f5;
+  --warn-50: #332802;
+  --warn-100: #463500;
+  --warn-200: #5c4700;
+  --warn-300: #8a6b0c;
+  --warn-400: #f2b01e;
+  --warn-500: #f2b01e;
+  --warn-600: #ffc94d;
+  --warn-700: #ffd466;
+  --warn-800: #ffd466;
+  --warn-900: #ffe3a0;
+  --err-50: #3a1b15;
+  --err-100: #4a2019;
+  --err-200: #6b2e22;
+  --err-300: #a04836;
+  --err-400: #e0654d;
+  --err-500: #ff8f78;
+  --err-600: #ff8f78;
+  --err-700: #ff9f8b;
+  --err-800: #ffb3a2;
+  --err-900: #ffd0c5;
+  --shadow-pop: 0 1px 3px rgb(0 0 0 / 0.4), 0 12px 28px -6px rgb(0 0 0 / 0.55);
+  --shadow-modal: 0 2px 6px rgb(0 0 0 / 0.4), 0 28px 72px -8px rgb(0 0 0 / 0.75);
+  --shadow-card: 0 1px 2px rgb(0 0 0 / 0.35), 0 4px 12px -4px rgb(0 0 0 / 0.4);
+}
+
+/* A shadow hardly shows on graphite, so what floats is also a step lighter, and so is all inside it */
+:root[data-theme='dark'] .raised {
+  --white: #2a2c30;
+  --soft: #34363b;
+  --line: #404349;
+  --line2: #6a6d74;
+  --tint: #3e4147;
+  --tint2: #50545a;
+  --ink3: #a9adb4;
+  --gray-50: #34363b;
+  --gray-100: #3a3c42;
+  --gray-200: #404349;
+  --gray-300: #6a6d74;
+  --gray-500: #a9adb4;
+}
 
 @tailwind base;
 @tailwind components;
@@ -6,225 +181,218 @@
 
 @layer base {
   html {
-    font-family: 'Inter', system-ui, sans-serif;
+    @apply font-sans;
+    scrollbar-gutter: stable;
+  }
+
+  /* The bar is a slim pill that gets thicker under the pointer; the border around it is the page */
+  ::-webkit-scrollbar {
+    width: 14px;
+    height: 14px;
+  }
+
+  ::-webkit-scrollbar-track,
+  ::-webkit-scrollbar-corner {
+    background: var(--bar-bg, var(--white));
+  }
+
+  ::-webkit-scrollbar-thumb {
+    min-height: 48px;
+    border: 5px solid var(--bar-bg, var(--white));
+    border-radius: 7px;
+    background: var(--line2);
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    border-width: 3px;
+    background: var(--ink3);
+  }
+
+  ::-webkit-scrollbar-thumb:active {
+    border-width: 3px;
+    background: var(--ink);
+  }
+
+  /* Firefox has no such parts; Chrome would drop the ones above if it saw these */
+  @supports not selector(::-webkit-scrollbar) {
+    * {
+      scrollbar-width: thin;
+      scrollbar-color: var(--line2) var(--bar-bg, var(--white));
+    }
   }
 
   body {
-    @apply bg-gray-50 text-gray-900 antialiased;
+    @apply bg-white text-gray-900 antialiased;
+    font-size: 15px;
+    line-height: 1.55;
+    font-variant-numeric: tabular-nums;
+    caret-color: var(--pri);
+  }
+
+  ::selection {
+    background: var(--pri);
+    color: var(--onp);
+  }
+
+  input::placeholder,
+  textarea::placeholder {
+    color: var(--ink3);
+    opacity: 1;
+  }
+
+  a:focus-visible,
+  button:focus-visible,
+  summary:focus-visible {
+    outline: 2px solid var(--pri);
+    outline-offset: 2px;
   }
 
   * {
     @apply border-gray-200;
   }
 
-  /* Hide scrollbar for Chrome, Safari and Opera */
-  ::-webkit-scrollbar {
-    display: none;
-  }
-
-  /* Hide scrollbar for IE, Edge and Firefox */
-  * {
-    -ms-overflow-style: none; /* IE and Edge */
-    scrollbar-width: none; /* Firefox */
+  /* Pop-up lists scroll: an outline drawn outside the row would be cut off */
+  [role='option']:focus-visible,
+  [data-day]:focus-visible {
+    @apply outline outline-2 -outline-offset-2 outline-primary-600;
   }
 }
 
 @layer components {
   /* Button Components */
   .btn {
-    @apply inline-flex items-center justify-center px-4 py-2 text-sm font-medium rounded-lg transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed;
+    @apply inline-flex items-center justify-center min-h-[40px] px-4 py-2 text-sm font-medium whitespace-nowrap rounded-lg border border-transparent transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-white disabled:cursor-not-allowed disabled:border-gray-200 disabled:bg-gray-50 disabled:text-gray-500;
   }
 
   .btn-primary {
-    @apply btn bg-primary-600 text-white hover:bg-primary-700 focus:ring-primary-500 shadow-sm;
+    @apply btn bg-primary-600 text-white hover:bg-primary-700 focus-visible:ring-primary-500;
   }
 
   .btn-secondary {
-    @apply btn bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 focus:ring-primary-500 shadow-sm;
+    @apply btn bg-white text-gray-700 border-gray-300 hover:border-gray-900 hover:bg-gray-50 active:bg-gray-100 focus-visible:ring-primary-500;
   }
 
   .btn-ghost {
-    @apply btn text-gray-600 hover:text-gray-900 hover:bg-gray-100 focus:ring-gray-500;
+    @apply btn text-gray-600 hover:text-gray-900 hover:bg-gray-100 focus-visible:ring-primary-500;
   }
 
   .btn-danger {
-    @apply btn bg-error-600 text-white hover:bg-error-700 focus:ring-error-500 shadow-sm;
+    @apply btn bg-error-600 text-white hover:bg-error-700 focus-visible:ring-error-500;
   }
 
-  .btn-success {
-    @apply btn bg-success-600 text-white hover:bg-success-700 focus:ring-success-500 shadow-sm;
-  }
-
-  /* Card Components */
+  /* A section of a page: a line above it, no box around it */
   .card {
-    @apply bg-white rounded-xl shadow-soft border border-gray-100;
+    @apply border-t border-gray-200 pt-5;
   }
 
   .card-header {
-    @apply px-6 py-4 border-b border-gray-100;
+    @apply mb-3.5;
+  }
+
+  .card-header :is(h2, h3),
+  .card > summary {
+    @apply text-[17px] font-semibold text-gray-900;
   }
 
   .card-body {
-    @apply px-6 py-4;
-  }
-
-  .card-footer {
-    @apply px-6 py-4 border-t border-gray-100 bg-gray-50 rounded-b-xl;
+    @apply pb-2;
   }
 
   /* Input Components */
   .input {
-    @apply block w-full px-3 py-2 border border-gray-300 rounded-lg shadow-sm placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500 transition-colors duration-200;
+    @apply block w-full px-3 py-2 border border-gray-300 rounded-lg bg-white focus:outline-none focus:ring-1 focus:ring-primary-500 focus:border-primary-500 transition-colors duration-200;
   }
 
   .input-error {
     @apply input border-error-300 focus:ring-error-500 focus:border-error-500;
   }
 
-  /* Badge Components */
-  .badge {
-    @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium;
-  }
-
-  .badge-primary {
-    @apply badge bg-primary-100 text-primary-800;
-  }
-
-  .badge-success {
-    @apply badge bg-success-100 text-success-800;
-  }
-
-  .badge-warning {
-    @apply badge bg-warning-100 text-warning-800;
-  }
-
-  .badge-error {
-    @apply badge bg-error-100 text-error-800;
-  }
-
-  .badge-gray {
-    @apply badge bg-gray-100 text-gray-800;
-  }
-
-  /* Navigation */
-  .nav-link {
-    @apply px-3 py-2 text-sm font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors duration-200;
-  }
-
-  .nav-link-active {
-    @apply nav-link text-primary-600 bg-primary-50;
-  }
-
-  .nav-link-mobile {
-    @apply flex items-center px-3 py-2 text-base font-medium text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors duration-200;
-  }
-
-  .nav-link-mobile-active {
-    @apply nav-link-mobile text-primary-600 bg-primary-50;
-  }
-
-  /* Progress Bar */
-  .progress-bar {
-    @apply w-full bg-gray-200 rounded-full h-2;
-  }
-
-  .progress-fill {
-    @apply h-2 bg-primary-600 rounded-full transition-all duration-300;
-  }
-
-  /* Layout */
-  .container {
-    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
-  }
-
-  .page-header {
-    @apply mb-8;
-  }
-
   .page-title {
-    @apply text-3xl font-bold text-gray-900;
+    @apply text-[23px] font-semibold leading-tight text-gray-900 sm:text-[28px];
+    letter-spacing: -0.02em;
+    overflow-wrap: anywhere;
   }
 
   .page-subtitle {
-    @apply mt-2 text-lg text-gray-600;
+    @apply mt-1 text-[15px] text-gray-600;
   }
+}
 
-  /* TipTap Editor Styles */
-  .ProseMirror {
-    @apply outline-none min-h-[200px] p-4 text-gray-800 leading-relaxed;
-  }
+/* TipTap writes this class itself, so inside a layer Tailwind would drop it as unused */
+.ProseMirror {
+  @apply outline-none min-h-[200px] p-4 text-gray-800 leading-relaxed;
+}
 
-  .ProseMirror p.is-editor-empty:first-child::before {
-    @apply text-gray-400 float-left h-0 pointer-events-none;
-    content: attr(data-placeholder);
-  }
+.ProseMirror p.is-editor-empty:first-child::before {
+  @apply text-gray-400 float-left h-0 pointer-events-none;
+  content: attr(data-placeholder);
+}
 
-  .ProseMirror h1 {
-    @apply text-2xl font-bold text-gray-900 mb-4 mt-6;
-  }
+.ProseMirror h1 {
+  @apply text-2xl font-bold text-gray-900 mb-4 mt-6;
+}
 
-  .ProseMirror h2 {
-    @apply text-xl font-bold text-gray-900 mb-3 mt-5;
-  }
+.ProseMirror h2 {
+  @apply text-xl font-bold text-gray-900 mb-3 mt-5;
+}
 
-  .ProseMirror h3 {
-    @apply text-lg font-bold text-gray-900 mb-2 mt-4;
-  }
+.ProseMirror h3 {
+  @apply text-lg font-bold text-gray-900 mb-2 mt-4;
+}
 
-  .ProseMirror p {
-    @apply mb-3 text-gray-800 leading-relaxed;
-  }
+.ProseMirror p {
+  @apply mb-3 text-gray-800 leading-relaxed;
+}
 
-  .ProseMirror ul,
-  .ProseMirror ol {
-    @apply mb-3 pl-6;
-  }
+.ProseMirror ul,
+.ProseMirror ol {
+  @apply mb-3 pl-6;
+}
 
-  .ProseMirror ul {
-    @apply list-disc;
-  }
+.ProseMirror ul {
+  @apply list-disc;
+}
 
-  .ProseMirror ol {
-    @apply list-decimal;
-  }
+.ProseMirror ol {
+  @apply list-decimal;
+}
 
-  .ProseMirror li {
-    @apply mb-1;
-  }
+.ProseMirror li {
+  @apply mb-1;
+}
 
-  .ProseMirror blockquote {
-    @apply border-l-4 border-primary-300 pl-4 italic text-gray-600 my-4 bg-gray-50 py-2 rounded-r-md;
-  }
+.ProseMirror blockquote {
+  @apply my-4 rounded-lg bg-gray-50 px-4 py-2 italic text-gray-600;
+}
 
-  .ProseMirror strong {
-    @apply font-semibold text-gray-900;
-  }
+.ProseMirror strong {
+  @apply font-semibold text-gray-900;
+}
 
-  .ProseMirror em {
-    @apply italic text-gray-700;
-  }
+.ProseMirror em {
+  @apply italic text-gray-700;
+}
 
-  .ProseMirror u {
-    @apply underline decoration-primary-500 decoration-2;
-  }
+.ProseMirror u {
+  @apply underline decoration-primary-500 decoration-2;
+}
 
-  .ProseMirror s {
-    @apply line-through text-gray-500;
-  }
+.ProseMirror s {
+  @apply line-through text-gray-500;
+}
 
-  .ProseMirror a {
-    @apply text-primary-600 hover:text-primary-700 underline decoration-primary-300 hover:decoration-primary-500 transition-colors duration-150;
-  }
+.ProseMirror a {
+  @apply text-primary-600 hover:text-primary-700 underline decoration-primary-300 hover:decoration-primary-500 transition-colors duration-150;
+}
 
-  .ProseMirror code {
-    @apply bg-gray-100 text-gray-800 px-1.5 py-0.5 rounded text-sm font-mono;
-  }
+.ProseMirror code {
+  @apply bg-gray-100 text-gray-800 px-1.5 py-0.5 rounded text-sm font-mono;
+}
 
-  .ProseMirror pre {
-    @apply bg-gray-100 text-gray-800 p-4 rounded-lg overflow-x-auto my-4;
-  }
+.ProseMirror pre {
+  @apply bg-gray-100 text-gray-800 p-4 rounded-lg overflow-x-auto my-4;
+}
 
-  .ProseMirror pre code {
-    @apply bg-transparent p-0;
-  }
+.ProseMirror pre code {
+  @apply bg-transparent p-0;
 }

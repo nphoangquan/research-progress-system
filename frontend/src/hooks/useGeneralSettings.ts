@@ -6,6 +6,7 @@ export interface GeneralSettings {
   systemDescription: string;
   logoUrl: string | null;
   faviconUrl: string | null;
+  passwordMinLength: number;
 }
 
 /**
@@ -23,3 +24,5 @@ export const useGeneralSettings = () => {
     gcTime: 10 * 60 * 1000, // 10 minutes (React Query v5)
   });
 };
+
+export const usePasswordMinLength = () => useGeneralSettings().data?.passwordMinLength ?? 8;
