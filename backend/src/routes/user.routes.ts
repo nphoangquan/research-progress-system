@@ -3,6 +3,7 @@ import {
   getUsers,
   getProjectMembers,
   getUserById,
+  getUserSummary,
   updateUser,
   changePassword,
   uploadAvatar as uploadAvatarController,
@@ -42,6 +43,13 @@ router.get('/project/:projectId', getProjectMembers);
  * @access  Private (User can see own profile, Admin/Lecturer can see all)
  */
 router.get('/:id', getUserById);
+
+/**
+ * @route   GET /api/users/:id/summary
+ * @desc    A person and their workload, as far as the viewer may see it
+ * @access  Private (students: people in their projects)
+ */
+router.get('/:id/summary', getUserSummary);
 
 /**
  * @route   PUT /api/users/:id

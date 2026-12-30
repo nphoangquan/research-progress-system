@@ -1,10 +1,34 @@
 import { Request, Response } from 'express';
+import { Prisma } from '@prisma/client';
+import { idsContaining } from '../utils/idsContaining';
 import { prisma } from '../utils/prisma';
 import { wsService } from '../index';
 import ActivityService from '../services/activity.service';
 import { createNotification, createNotificationsForUsers } from '../services/notification.service';
 import { findStoredFiles, removeFiles, storeFile } from '../utils/storage';
 import { isProjectClosed, PROJECT_CLOSED_ERROR } from '../utils/projectStatus';
+import {
+  isTaskQueue,
+  ownWork,
+  startOfToday,
+  taskQueueOrder,
+  taskQueueWhere,
+} from '../utils/taskQueue';
+import { taskTrackRelations } from '../utils/taskTrack';
+
+const taskListRelations = {
+  ...taskTrackRelations,
+  labels: {
+    include: {
+      label: {
+        include: {
+          creator: { select: { id: true, fullName: true } },
+          project: { select: { id: true, title: true } },
+        },
+      },
+    },
+  },
+} satisfies Prisma.TaskInclude;
 
 const recalculateProjectProgress = async (projectId: string) => {
   const [completedTasks, totalTasks] = await Promise.all([
@@ -221,6 +245,7 @@ export const getTasks = async (req: Request, res: Response) => {
       search,
       labelIds,
       gradeStatus,
+      queue,
       page = '1',
       limit = '20',
     } = req.query;
@@ -231,6 +256,13 @@ export const getTasks = async (req: Request, res: Response) => {
     const pageNum = parseInt(page as string, 10);
     const limitNum = parseInt(limit as string, 10);
     const skip = (pageNum - 1) * limitNum;
+
+    const orderBy: Prisma.TaskOrderByWithRelationInput[] = isTaskQueue(queue)
+      ? taskQueueOrder(queue)
+      : // The id settles ties, or a task could be on two pages and another on none
+        [{ status: 'asc' }, { priority: 'desc' }, { createdAt: 'desc' }, { id: 'asc' }];
+
+    const foundIds = search ? await idsContaining('task', String(search)) : [];
 
     // Build filter conditions
     const buildFilters = (baseWhere: any) => {
@@ -316,16 +348,18 @@ export const getTasks = async (req: Request, res: Response) => {
 
       // Search filter
       if (search) {
-        filters.OR = [
-          { title: { contains: search as string, mode: 'insensitive' } },
-          { description: { contains: search as string, mode: 'insensitive' } },
-        ];
+        filters.id = { in: foundIds };
       }
 
       if (gradeStatus === 'graded') {
         filters.grade = { isNot: null };
       } else if (gradeStatus === 'ungraded') {
         filters.grade = { is: null };
+      }
+
+      if (isTaskQueue(queue)) {
+        const isStudent = currentUserRole === 'STUDENT';
+        filters.AND = [taskQueueWhere(queue), isStudent ? ownWork(currentUserId) : {}];
       }
 
       return filters;
@@ -375,52 +409,17 @@ export const getTasks = async (req: Request, res: Response) => {
         prisma.task.findMany({
           where: whereClause,
           include: {
+            ...taskListRelations,
             project: {
               select: {
                 id: true,
                 title: true,
-              },
-            },
-            assignee: {
-              select: {
-                id: true,
-                fullName: true,
-                email: true,
-              },
-            },
-            grade: {
-              include: {
-                grader: {
-                  select: {
-                    id: true,
-                    fullName: true,
-                    email: true,
-                  },
-                },
-              },
-            },
-            labels: {
-              include: {
-                label: {
-                  include: {
-                    creator: {
-                      select: {
-                        id: true,
-                        fullName: true,
-                      },
-                    },
-                    project: {
-                      select: {
-                        id: true,
-                        title: true,
-                      },
-                    },
-                  },
-                },
+                status: true,
+                lecturer: { select: { fullName: true } },
               },
             },
           },
-          orderBy: [{ status: 'asc' }, { priority: 'desc' }, { createdAt: 'desc' }],
+          orderBy,
           skip,
           take: limitNum,
         }),
@@ -507,47 +506,8 @@ export const getTasks = async (req: Request, res: Response) => {
     const [tasks, totalCount] = await Promise.all([
       prisma.task.findMany({
         where: whereClause,
-        include: {
-          assignee: {
-            select: {
-              id: true,
-              fullName: true,
-              email: true,
-            },
-          },
-          grade: {
-            include: {
-              grader: {
-                select: {
-                  id: true,
-                  fullName: true,
-                  email: true,
-                },
-              },
-            },
-          },
-          labels: {
-            include: {
-              label: {
-                include: {
-                  creator: {
-                    select: {
-                      id: true,
-                      fullName: true,
-                    },
-                  },
-                  project: {
-                    select: {
-                      id: true,
-                      title: true,
-                    },
-                  },
-                },
-              },
-            },
-          },
-        },
-        orderBy: [{ status: 'asc' }, { priority: 'desc' }, { createdAt: 'desc' }],
+        include: taskListRelations,
+        orderBy,
         skip,
         take: limitNum,
       }),
@@ -642,6 +602,14 @@ export const getTaskById = async (req: Request, res: Response) => {
             },
           },
         },
+        extensionRequests: {
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+          include: {
+            requester: { select: { id: true, fullName: true } },
+            decider: { select: { id: true, fullName: true } },
+          },
+        },
         labels: {
           include: {
             label: {
@@ -712,7 +680,8 @@ export const getTaskById = async (req: Request, res: Response) => {
 export const updateTask = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const { title, description, status, priority, dueDate, assigneeId } = req.body;
+    const { title, description, status, priority, dueDate, assigneeId, score, submissionId } =
+      req.body;
     const feedback = req.body.feedback?.trim() || null;
     const currentUserId = req.user!.userId;
     const currentUserRole = req.user!.role;
@@ -735,6 +704,8 @@ export const updateTask = async (req: Request, res: Response) => {
       where: { id },
       include: {
         submissions: { orderBy: { submittedAt: 'desc' }, take: 1, select: { id: true } },
+        grade: { select: { id: true } },
+        extensionRequests: { where: { approved: null }, take: 1, select: { requestedBy: true } },
         project: {
           select: {
             id: true,
@@ -783,7 +754,7 @@ export const updateTask = async (req: Request, res: Response) => {
           }
           if (status === 'REVIEW') {
             return res.status(403).json({
-              error: 'Hãy nộp bài để chuyển nhiệm vụ sang chờ duyệt',
+              error: 'Hãy nộp bài để chuyển nhiệm vụ sang chờ chấm',
             });
           }
         }
@@ -798,6 +769,19 @@ export const updateTask = async (req: Request, res: Response) => {
 
     if (isProjectClosed(existingTask.project.status)) {
       return res.status(409).json({ error: PROJECT_CLOSED_ERROR });
+    }
+
+    const isApproval = status === 'COMPLETED' && existingTask.status !== 'COMPLETED';
+    if (score !== undefined && !isApproval) {
+      return res.status(400).json({ error: 'Chỉ gửi điểm kèm khi duyệt nhiệm vụ' });
+    }
+
+    // The hand-in the reviewer was reading: a newer one must not be approved unread
+    const [submission] = existingTask.submissions;
+    if (submissionId !== undefined && submissionId !== (submission?.id ?? null)) {
+      return res.status(409).json({
+        error: 'Sinh viên vừa nộp bản mới. Hãy xem bản mới rồi chấm lại.',
+      });
     }
 
     // Validate assignee if provided
@@ -833,15 +817,30 @@ export const updateTask = async (req: Request, res: Response) => {
     if (dueDate !== undefined) updateData.dueDate = dueDate ? new Date(dueDate) : null;
     if (assigneeId) updateData.assigneeId = assigneeId;
 
+    // Moving the due date by hand answers an open extension request too
+    const [extension] = existingTask.extensionRequests;
+    const isExtended = Boolean(
+      extension &&
+      updateData.dueDate !== undefined &&
+      (!updateData.dueDate || updateData.dueDate >= startOfToday()),
+    );
+    if (isExtended) {
+      updateData.extensionRequests = {
+        updateMany: {
+          where: { approved: null },
+          data: { approved: true, decidedAt: new Date(), decidedBy: currentUserId },
+        },
+      };
+    }
+
     // Set completedAt if status is COMPLETED
-    if (status === 'COMPLETED' && existingTask.status !== 'COMPLETED') {
+    if (isApproval) {
       updateData.completedAt = new Date();
     } else if (status && status !== 'COMPLETED' && existingTask.status === 'COMPLETED') {
       updateData.completedAt = null;
     }
 
     // Record the review on the latest submission
-    const [submission] = existingTask.submissions;
     if (
       submission &&
       status &&
@@ -856,9 +855,20 @@ export const updateTask = async (req: Request, res: Response) => {
             approved,
             reviewedAt: approved === null ? null : new Date(),
             reviewedBy: approved === null ? null : currentUserId,
-            ...(approved === false && { feedback }),
+            ...((approved === false || feedback) && { feedback }),
           },
         },
+      };
+    }
+
+    if (score !== undefined) {
+      const grade = {
+        score,
+        gradedBy: currentUserId,
+        feedback: submission ? null : feedback, // already kept with the submission
+      };
+      updateData.grade = {
+        upsert: { create: grade, update: { ...grade, gradedAt: new Date() } },
       };
     }
 
@@ -882,6 +892,16 @@ export const updateTask = async (req: Request, res: Response) => {
       },
     });
 
+    if (isExtended) {
+      await createNotification({
+        userId: extension.requestedBy,
+        projectId: existingTask.projectId,
+        type: 'PROJECT_STATUS_CHANGED',
+        title: 'Đã được gia hạn',
+        message: `Giảng viên đã dời hạn của task "${existingTask.title}"`,
+      });
+    }
+
     // Recalculate project progress if task status changed
     if (status && status !== existingTask.status) {
       await recalculateProjectProgress(existingTask.projectId);
@@ -892,7 +912,7 @@ export const updateTask = async (req: Request, res: Response) => {
       ].filter((userId): userId is string => !!userId && userId !== currentUserId);
 
       // Create notification when task is completed
-      if (status === 'COMPLETED' && existingTask.status !== 'COMPLETED') {
+      if (isApproval) {
         const project = await prisma.project.findUnique({
           where: { id: existingTask.projectId },
           include: {
@@ -928,12 +948,16 @@ export const updateTask = async (req: Request, res: Response) => {
             await createNotificationsForUsers(userIdsToNotify, {
               projectId: existingTask.projectId,
               type: 'TASK_COMPLETED',
-              title: 'Task đã hoàn thành',
-              message: `${assignee?.fullName || 'Ai đó'} đã hoàn thành task "${existingTask.title}"`,
+              title: 'Nhiệm vụ đã được duyệt',
+              message: `Nhiệm vụ "${existingTask.title}" của ${assignee?.fullName || 'ai đó'} đã được duyệt`,
             });
           }
         }
       }
+
+      const shortFeedback = feedback
+        ? `: ${feedback.length > 200 ? feedback.slice(0, 200) + '...' : feedback}`
+        : '';
 
       // Only lecturers and admins move tasks into COMPLETED or out of REVIEW and COMPLETED
       const approved = status === 'COMPLETED';
@@ -944,17 +968,17 @@ export const updateTask = async (req: Request, res: Response) => {
           title: approved
             ? existingTask.submittedAt
               ? 'Bài nộp đã được duyệt'
-              : 'Task đã hoàn thành'
+              : 'Nhiệm vụ đã được duyệt'
             : existingTask.submittedAt
               ? 'Bài nộp cần chỉnh sửa'
               : 'Task được mở lại',
           message: approved
-            ? `Task "${existingTask.title}" đã được duyệt`
+            ? `Task "${existingTask.title}" đã được duyệt` +
+              (score === undefined ? '' : `, điểm ${score}/10`) +
+              shortFeedback
             : existingTask.submittedAt
               ? `Giảng viên yêu cầu chỉnh sửa bài nộp của task "${existingTask.title}"` +
-                (feedback
-                  ? `: ${feedback.length > 200 ? feedback.slice(0, 200) + '...' : feedback}`
-                  : '')
+                shortFeedback
               : `Giảng viên đã mở lại task "${existingTask.title}"`,
         });
       }
@@ -1011,6 +1035,16 @@ export const updateTask = async (req: Request, res: Response) => {
         newStatus: updatedTask.status,
       },
     });
+
+    if (score !== undefined) {
+      await ActivityService.logActivity({
+        userId: currentUserId,
+        type: existingTask.grade ? 'TASK_GRADE_UPDATED' : 'TASK_GRADED',
+        description: `Chấm điểm nhiệm vụ "${existingTask.title}" (${score}/10)`,
+        projectId: existingTask.projectId,
+        taskId: existingTask.id,
+      });
+    }
 
     res.json({
       message: 'Task updated successfully',
@@ -1257,7 +1291,7 @@ export const submitTask = async (req: Request, res: Response) => {
       userId: task.project.lecturerId,
       projectId: task.projectId,
       type: 'PROJECT_STATUS_CHANGED',
-      title: 'Bài nộp chờ duyệt',
+      title: 'Bài nộp chờ chấm',
       message: `${submitter?.fullName || 'Ai đó'} đã nộp bài cho task "${task.title}"`,
     });
 

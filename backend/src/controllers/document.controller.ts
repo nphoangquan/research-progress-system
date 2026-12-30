@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { AccessLevel, Prisma } from '@prisma/client';
+import { idsContaining } from '../utils/idsContaining';
 import { prisma } from '../utils/prisma';
 import { removeFiles, sendStoredFile, storeFile } from '../utils/storage';
 import { getStorageSettings } from '../utils/systemSettings';
@@ -242,6 +243,8 @@ export const getDocuments = async (req: Request, res: Response) => {
     const limitNum = parseInt(limit as string, 10);
     const skip = (pageNum - 1) * limitNum;
 
+    const foundIds = search ? await idsContaining('document', String(search)) : [];
+
     // Build filter conditions
     const buildFilters = (baseWhere: any) => {
       const filters = { ...baseWhere, ...visibleTo(userRole) };
@@ -332,10 +335,7 @@ export const getDocuments = async (req: Request, res: Response) => {
 
       // Search filter
       if (search) {
-        filters.OR = [
-          { fileName: { contains: search as string, mode: 'insensitive' } },
-          { description: { contains: search as string, mode: 'insensitive' } },
-        ];
+        filters.id = { in: foundIds };
       }
 
       return filters;

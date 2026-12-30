@@ -101,7 +101,7 @@ test('the student is told the review result, the lecturer about the submission',
       .map((n) => n.title);
   const got = await titles(student);
   assert.ok(got.includes('Bài nộp cần chỉnh sửa') && got.includes('Bài nộp đã được duyệt'));
-  assert.ok((await titles(lecturer)).includes('Bài nộp chờ duyệt'));
+  assert.ok((await titles(lecturer)).includes('Bài nộp chờ chấm'));
 });
 
 test('every hand-in is kept, with the feedback it was sent back with', async () => {
@@ -179,4 +179,24 @@ test('submitted files are stored, with or without text', async () => {
   const { attachments } = (await call('GET', `/task-attachments/${task.id}`, lecturer.token)).body;
   assert.deepEqual(attachments.map((a) => a.fileName).sort(), ['b.pdf', 'báo cáo.pdf']);
   assert.equal((await getTask(task.id)).status, 'REVIEW');
+});
+
+test('a review of an older hand-in is refused once a newer one came in', async () => {
+  const task = await newTask();
+  const review = async (submissionId, extra) =>
+    (await call('PUT', `/tasks/${task.id}`, lecturer.token, { submissionId, ...extra })).status;
+  const latest = async () => (await getTask(task.id)).submissions[0].id;
+
+  await submit(task.id, 'bản một');
+  const first = await latest();
+  await submit(task.id, 'bản hai');
+  assert.equal(await review(first, { status: 'COMPLETED', score: 9 }), 409);
+  assert.equal(await review(null, { status: 'COMPLETED' }), 409);
+  assert.equal(await review(first, { status: 'IN_PROGRESS', feedback: 'x' }), 409);
+  const untouched = await getTask(task.id);
+  assert.equal(untouched.status, 'REVIEW');
+  assert.equal(untouched.grade, null);
+
+  assert.equal(await review(await latest(), { status: 'COMPLETED', score: 9 }), 200);
+  assert.equal((await getTask(task.id)).status, 'COMPLETED');
 });

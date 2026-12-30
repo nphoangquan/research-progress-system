@@ -1,5 +1,7 @@
 import { Request, Response } from 'express';
+import { idsContaining } from '../utils/idsContaining';
 import { prisma } from '../utils/prisma';
+import { taskTrackOrder, taskTrackRelations, taskTrackSelect } from '../utils/taskTrack';
 import { wsService } from '../index';
 import { createNotificationsForUsers } from '../services/notification.service';
 import { PROJECT_STATUS_LABELS } from '../utils/projectStatus';
@@ -227,6 +229,8 @@ export const getProjects = async (req: Request, res: Response) => {
       endDate,
       search,
       includeArchived = false,
+      view, // 'names' leaves out the pages and everything a selector does not show
+      withTasks, // 'true' adds each task's state and due date, for the progress track
       page = 1,
       limit = 10,
     } = req.query;
@@ -319,10 +323,23 @@ export const getProjects = async (req: Request, res: Response) => {
 
     // Search filter
     if (search && typeof search === 'string') {
-      whereClause.OR = [
-        { title: { contains: search, mode: 'insensitive' } },
-        { description: { contains: search, mode: 'insensitive' } },
-      ];
+      whereClause.id = { in: await idsContaining('project', search) };
+    }
+
+    // Selectors: every project the user may choose, so none is missing past the first page
+    if (view === 'names') {
+      const projects = await prisma.project.findMany({
+        where: whereClause,
+        select: {
+          id: true,
+          title: true,
+          status: true,
+          progress: true,
+          lecturer: { select: { fullName: true } },
+        },
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+      });
+      return res.json({ projects });
     }
 
     const skip = (Number(page) - 1) * Number(limit);
@@ -350,6 +367,9 @@ export const getProjects = async (req: Request, res: Response) => {
               },
             },
           },
+          ...(withTasks === 'true' && {
+            tasks: { orderBy: taskTrackOrder, select: taskTrackSelect },
+          }),
           _count: {
             select: {
               tasks: true,
@@ -357,7 +377,7 @@ export const getProjects = async (req: Request, res: Response) => {
             },
           },
         },
-        orderBy: { createdAt: 'desc' },
+        orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
         skip,
         take: Number(limit),
       }),
@@ -415,15 +435,7 @@ export const getProjectById = async (req: Request, res: Response) => {
         },
         tasks: {
           orderBy: { createdAt: 'desc' },
-          include: {
-            assignee: {
-              select: {
-                id: true,
-                fullName: true,
-                email: true,
-              },
-            },
-          },
+          include: taskTrackRelations,
         },
         documents: {
           orderBy: { createdAt: 'desc' },
@@ -433,6 +445,7 @@ export const getProjectById = async (req: Request, res: Response) => {
             fileSize: true,
             mimeType: true,
             description: true,
+            status: true,
             indexStatus: true,
             chunkCount: true,
             createdAt: true,
@@ -579,7 +592,7 @@ export const updateProject = async (req: Request, res: Response) => {
       });
       if (openTask) {
         return res.status(409).json({
-          error: `${openTask.assignee.fullName} còn nhiệm vụ chưa hoàn thành ("${openTask.title}"). Hãy giao lại trước khi gỡ khỏi dự án`,
+          error: `${openTask.assignee.fullName} còn nhiệm vụ chưa duyệt ("${openTask.title}"). Hãy giao lại trước khi gỡ khỏi dự án`,
         });
       }
     }
@@ -591,7 +604,7 @@ export const updateProject = async (req: Request, res: Response) => {
       });
       if (openTasks > 0) {
         return res.status(409).json({
-          error: `Dự án còn ${openTasks} nhiệm vụ chưa hoàn thành. Hãy duyệt hoặc xóa chúng trước khi đóng dự án`,
+          error: `Dự án còn ${openTasks} nhiệm vụ chưa duyệt. Hãy duyệt hoặc xóa chúng trước khi đóng dự án`,
         });
       }
     }
@@ -814,11 +827,18 @@ export const getArchivedProjects = async (req: Request, res: Response) => {
   try {
     const currentUserId = req.user!.userId;
     const currentUserRole = req.user!.role;
-    const { page = 1, limit = 10 } = req.query;
+    const { page = 1, limit = 10, search } = req.query;
 
     const whereClause: any = {
+      isSystemProject: false,
       status: 'ARCHIVED',
     };
+    if (search && typeof search === 'string') {
+      whereClause.OR = [
+        { title: { contains: search, mode: 'insensitive' } },
+        { description: { contains: search, mode: 'insensitive' } },
+      ];
+    }
 
     // Filter by user role
     if (currentUserRole === 'STUDENT') {

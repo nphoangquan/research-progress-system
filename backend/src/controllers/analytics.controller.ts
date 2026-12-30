@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../utils/prisma';
+import { isLate } from '../utils/taskQueue';
 import ActivityService from '../services/activity.service';
 
 /**
@@ -140,11 +141,7 @@ export const getAnalytics = async (req: Request, res: Response) => {
       return acc;
     }, {});
 
-    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()); // a task is on time all through its due day
-    const overdueTasks = tasks.filter((task) => {
-      if (!task.dueDate) return false;
-      return new Date(task.dueDate) < startOfToday && task.status !== 'COMPLETED';
-    }).length;
+    const overdueTasks = tasks.filter(isLate).length;
 
     const completedTasks = tasks.filter((task) => task.status === 'COMPLETED').length;
 
@@ -240,8 +237,7 @@ export const getAnalytics = async (req: Request, res: Response) => {
         const date = new Date(item[dateField]);
         if (isNaN(date.getTime())) return;
 
-        // Format date as YYYY-MM-DD
-        const dateKey = date.toISOString().split('T')[0];
+        const dateKey = date.toLocaleDateString('en-CA'); // YYYY-MM-DD, local day
         trendMap.set(dateKey, (trendMap.get(dateKey) || 0) + (countField ? item[countField] : 1));
       });
 
@@ -431,12 +427,7 @@ export const getDetailedAnalytics = async (req: Request, res: Response) => {
       studentCount: project.students.length,
       taskCount: project.tasks.length,
       completedTasks: project.tasks.filter((t) => t.status === 'COMPLETED').length,
-      overdueTasks: project.tasks.filter(
-        (t) =>
-          t.dueDate &&
-          new Date(t.dueDate) < new Date(new Date().setHours(0, 0, 0, 0)) &&
-          t.status !== 'COMPLETED',
-      ).length,
+      overdueTasks: project.tasks.filter(isLate).length,
       documentCount: project.documents.length,
       totalDocumentSize: project.documents.reduce((sum, doc) => sum + doc.fileSize, 0),
       completionRate:
@@ -573,9 +564,6 @@ export const getUserActivity = async (req: Request, res: Response) => {
     // Get top active users
     const topActiveUsers = await ActivityService.getTopActiveUsers(10, 30, visibleActivities);
 
-    // Get activity by day data
-    const activityByDay = await ActivityService.getUserActivityStats(currentUserId, startDate, now);
-
     res.json({
       message: 'User activity data retrieved successfully',
       recentActivities: recentActivities.map((activity: any) => ({
@@ -596,7 +584,12 @@ export const getUserActivity = async (req: Request, res: Response) => {
         commentsAdded: userStats.activityCounts.COMMENT_ADDED || 0,
         projectsInvolved: userStats.projectsInvolved,
       },
-      activityByDay: activityByDay.activitiesByDay,
+      activityByDay: userStats.activitiesByDay,
+      timeRange: {
+        start: startDate.toISOString(),
+        end: now.toISOString(),
+        period: timeRange,
+      },
       topActiveUsers: topActiveUsers.map((user: any) => ({
         userId: user.userId,
         userName: user.userName,

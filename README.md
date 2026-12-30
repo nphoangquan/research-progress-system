@@ -4,7 +4,7 @@ Hệ thống quản lý tiến độ nghiên cứu khoa học (dự án, nhiệm
 
 ## Tính năng
 
-- **Dự án & nhiệm vụ:** Kanban, trạng thái, deadline, chấm điểm nhiệm vụ, nhãn (labels), file đính kèm, bình luận
+- **Dự án & nhiệm vụ:** Kanban, trạng thái, deadline, xin gia hạn, chấm điểm nhiệm vụ, nhãn (labels), file đính kèm, bình luận
 - **Tài liệu:** upload, quản lý file; tệp nằm trên server và chỉ tải được khi có quyền
 - **Tìm kiếm:** theo từ (không dấu, gõ sai, cả nội dung tệp) + **semantic** (pgvector + embedding, Gemini, bật qua `GEMINI_API_KEY`)
 - **Người dùng:** đăng ký/đăng nhập, JWT, vai trò (admin / giảng viên / sinh viên)
