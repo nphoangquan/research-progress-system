@@ -6,65 +6,68 @@ import { TextStyle } from '@tiptap/extension-text-style';
 import { Color } from '@tiptap/extension-color';
 import Underline from '@tiptap/extension-underline';
 import Strike from '@tiptap/extension-strike';
-import { useCallback, useState, useRef, useEffect } from 'react';
-import type { ReactNode } from 'react';
-import { 
-  Bold, 
-  Italic, 
-  List, 
-  ListOrdered, 
-  Undo, 
-  Redo,
-  AlignLeft,
+import {
   AlignCenter,
-  AlignRight,
   AlignJustify,
+  AlignLeft,
+  AlignRight,
+  Bold,
+  Italic,
+  List,
+  ListOrdered,
+  Palette,
+  Redo,
   Strikethrough,
   Underline as UnderlineIcon,
-  Palette
+  Undo,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
+import { useDropdown } from '../../hooks/useDropdown';
 
 interface RichTextEditorProps {
   content: string;
   onChange: (content: string) => void;
   placeholder?: string;
-  className?: string;
 }
 
-interface ToolbarButtonProps {
+/** Readable on the white page and on the dark one */
+const COLORS = [
+  ['#D0402B', 'Đỏ'],
+  ['#B8650A', 'Cam'],
+  ['#2F8A3E', 'Xanh lá'],
+  ['#2F7DD1', 'Xanh dương'],
+  ['#9B5DD6', 'Tím'],
+  ['#7A7D84', 'Xám'],
+];
+
+interface ToolProps {
+  label: string;
+  icon: LucideIcon;
   onClick: () => void;
   isActive?: boolean;
-  children: ReactNode;
-  title: string;
   disabled?: boolean;
 }
 
-// ToolbarButton component - moved outside to avoid recreation
-const ToolbarButton = ({ 
-  onClick, 
-  isActive = false, 
-  children, 
-  title,
-  disabled = false
-}: ToolbarButtonProps) => (
+const Tool = ({ label, icon: Icon, onClick, isActive, disabled }: ToolProps) => (
   <button
     type="button"
     onClick={onClick}
     disabled={disabled}
-    className={`p-2 rounded-md hover:bg-gray-200 transition-colors duration-150 ${
-      isActive ? 'bg-primary-100 text-primary-700 border border-primary-200' : 'text-gray-600 hover:text-gray-900'
-    } ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`}
-    title={title}
+    aria-pressed={isActive}
+    aria-label={label}
+    title={label}
+    className="iconbtn aria-pressed:bg-gray-900 aria-pressed:text-white"
   >
-    {children}
+    <Icon aria-hidden className="h-4 w-4" />
   </button>
 );
 
-export default function RichTextEditor({ 
-  content, 
-  onChange, 
-  placeholder = "Bắt đầu viết...",
-  className = ""
+const Gap = () => <span aria-hidden className="mx-1 h-5 w-px bg-gray-300" />;
+
+export default function RichTextEditor({
+  content,
+  onChange,
+  placeholder = 'Bắt đầu viết...',
 }: RichTextEditorProps) {
   const editor = useEditor({
     extensions: [
@@ -75,295 +78,176 @@ export default function RichTextEditor({
       Color,
       Underline,
       Strike,
-      TextAlign.configure({
-        types: ['heading', 'paragraph'],
-      }),
-      Placeholder.configure({
-        placeholder,
-      }),
+      TextAlign.configure({ types: ['heading', 'paragraph'] }),
+      Placeholder.configure({ placeholder }),
     ],
     content,
-    onUpdate: ({ editor }) => {
-      onChange(editor.getHTML());
-    },
+    onUpdate: ({ editor }) => onChange(editor.getHTML()),
+    shouldRerenderOnTransaction: true, // the buttons show what the cursor stands in
   });
+  const colors = useDropdown();
 
-  const [showColorPicker, setShowColorPicker] = useState(false);
-  const colorPickerRef = useRef<HTMLDivElement>(null);
+  if (!editor) return null;
 
-  // Close color picker when clicking outside
-  useEffect(() => {
-    if (!showColorPicker) return;
-
-    const handleClickOutside = (event: MouseEvent) => {
-      if (colorPickerRef.current && !colorPickerRef.current.contains(event.target as Node)) {
-        setShowColorPicker(false);
-      }
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [showColorPicker]);
-
-  if (!editor) {
-    return null;
-  }
-
-  // Handlers with useCallback
-  const handleFontSizeChange = useCallback((size: string) => {
-    if (size === '14') {
-      editor.chain().focus().setParagraph().run();
-    } else if (size === '18') {
-      editor.chain().focus().toggleHeading({ level: 3 }).run();
-    } else if (size === '24') {
-      editor.chain().focus().toggleHeading({ level: 2 }).run();
-    } else if (size === '32') {
-      editor.chain().focus().toggleHeading({ level: 1 }).run();
-    }
-  }, [editor]);
-
-  const handleColorChange = useCallback((color: string) => {
-    editor.chain().focus().setColor(color).run();
-    setShowColorPicker(false);
-  }, [editor]);
-
-  const handleToggleBold = useCallback(() => {
-    editor.chain().focus().toggleBold().run();
-  }, [editor]);
-
-  const handleToggleItalic = useCallback(() => {
-    editor.chain().focus().toggleItalic().run();
-  }, [editor]);
-
-  const handleToggleUnderline = useCallback(() => {
-    editor.chain().focus().toggleUnderline().run();
-  }, [editor]);
-
-  const handleToggleStrike = useCallback(() => {
-    editor.chain().focus().toggleStrike().run();
-  }, [editor]);
-
-  const handleAlignLeft = useCallback(() => {
-    editor.chain().focus().setTextAlign('left').run();
-  }, [editor]);
-
-  const handleAlignCenter = useCallback(() => {
-    editor.chain().focus().setTextAlign('center').run();
-  }, [editor]);
-
-  const handleAlignRight = useCallback(() => {
-    editor.chain().focus().setTextAlign('right').run();
-  }, [editor]);
-
-  const handleAlignJustify = useCallback(() => {
-    editor.chain().focus().setTextAlign('justify').run();
-  }, [editor]);
-
-  const handleToggleBulletList = useCallback(() => {
-    editor.chain().focus().toggleBulletList().run();
-  }, [editor]);
-
-  const handleToggleOrderedList = useCallback(() => {
-    editor.chain().focus().toggleOrderedList().run();
-  }, [editor]);
-
-  const handleUndo = useCallback(() => {
-    editor.chain().focus().undo().run();
-  }, [editor]);
-
-  const handleRedo = useCallback(() => {
-    editor.chain().focus().redo().run();
-  }, [editor]);
-
-  // Common colors
-  const commonColors = [
-    '#000000', '#333333', '#666666', '#999999', '#CCCCCC',
-    '#FF0000', '#FF6600', '#FFCC00', '#33CC00', '#0066FF',
-    '#6600FF', '#FF00FF', '#FF0066'
-  ];
+  const run = () => editor.chain().focus();
+  const level = ([1, 2, 3] as const).find((level) => editor.isActive('heading', { level }));
+  const setColor = (color: string) => {
+    run().setColor(color).run();
+    colors.setIsOpen(false);
+  };
 
   return (
-    <div className={`border border-gray-300 rounded-lg bg-white shadow-sm focus-within:ring-2 focus-within:ring-primary-500 focus-within:border-primary-500 transition-all duration-200 ${className}`}>
-      {/* Toolbar */}
-      <div className="flex items-center gap-1 p-3 border-b border-gray-200 bg-gray-50 rounded-t-lg">
-        {/* Font Size Dropdown */}
-        <div className="flex items-center space-x-2 mr-4">
-          <select 
-            className="text-sm border-none bg-transparent focus:outline-none text-gray-700 font-medium"
-            onChange={(e) => handleFontSizeChange(e.target.value)}
-          >
-            <option value="14">14</option>
-            <option value="18">18</option>
-            <option value="24">24</option>
-            <option value="32">32</option>
-          </select>
-        </div>
+    <div className="rounded-lg border border-gray-300 bg-white transition-colors focus-within:border-gray-900">
+      <div
+        role="toolbar"
+        aria-label="Định dạng chữ"
+        className="flex flex-wrap items-center gap-0.5 border-b border-gray-200 p-1.5"
+      >
+        <select
+          aria-label="Cỡ chữ"
+          className="h-[38px] rounded-lg bg-white px-2 font-medium text-gray-700 hover:bg-gray-50"
+          value={level ?? 0}
+          onChange={(e) => {
+            const next = Number(e.target.value) as 0 | 1 | 2 | 3;
+            if (next === 0) run().setParagraph().run();
+            else run().setHeading({ level: next }).run();
+          }}
+        >
+          <option value={0}>Chữ thường</option>
+          <option value={1}>Tiêu đề lớn</option>
+          <option value={2}>Tiêu đề vừa</option>
+          <option value={3}>Tiêu đề nhỏ</option>
+        </select>
 
-        {/* Text Color */}
-        <div className="relative" ref={colorPickerRef}>
-          <ToolbarButton
-            onClick={() => setShowColorPicker(!showColorPicker)}
-            isActive={editor.isActive('textStyle') && editor.getAttributes('textStyle').color}
+        <div className="relative" {...colors.rootProps}>
+          <button
+            type="button"
+            aria-haspopup="listbox"
+            aria-expanded={colors.isOpen}
+            aria-label="Màu chữ"
             title="Màu chữ"
+            onClick={() => colors.setIsOpen(!colors.isOpen)}
+            className="iconbtn"
           >
-            <Palette className="w-4 h-4" />
-          </ToolbarButton>
-          {showColorPicker && (
-            <div className="absolute top-full left-0 mt-1 bg-white border border-gray-200 rounded-lg shadow-lg z-50 p-3 min-w-[200px]">
-              <div className="mb-2">
-                <label className="block text-xs font-medium text-gray-700 mb-1">Màu tùy chỉnh</label>
+            <Palette aria-hidden className="h-4 w-4" />
+          </button>
+          {colors.isOpen && (
+            <div className="pop raised !max-h-none !w-52">
+              <div role="listbox" aria-label="Màu chữ">
+                <button
+                  type="button"
+                  role="option"
+                  tabIndex={-1}
+                  aria-selected={!editor.getAttributes('textStyle').color}
+                  onClick={() => {
+                    run().unsetColor().run();
+                    colors.setIsOpen(false);
+                  }}
+                  className="opt"
+                >
+                  Mặc định
+                </button>
+                {COLORS.map(([color, name]) => (
+                  <button
+                    key={color}
+                    type="button"
+                    role="option"
+                    tabIndex={-1}
+                    aria-selected={editor.isActive('textStyle', { color })}
+                    onClick={() => setColor(color)}
+                    className="opt !items-center"
+                  >
+                    <span className="h-4 w-4 rounded" style={{ background: color }} />
+                    {name}
+                  </button>
+                ))}
+              </div>
+              <label className="flex items-center gap-2.5 px-2.5 py-1.5">
                 <input
                   type="color"
-                  defaultValue="#000000"
-                  onChange={(e) => handleColorChange(e.target.value)}
-                  className="w-full h-8 border border-gray-300 rounded cursor-pointer"
+                  defaultValue="#2F7DD1"
+                  onChange={(e) => run().setColor(e.target.value).run()}
+                  className="h-6 w-6 cursor-pointer bg-white"
                 />
-              </div>
-              <div className="mb-2">
-                <label className="block text-xs font-medium text-gray-700 mb-1">Màu thường dùng</label>
-                <div className="grid grid-cols-6 gap-1">
-                  {commonColors.map((color) => (
-                    <button
-                      key={color}
-                      type="button"
-                      onClick={() => handleColorChange(color)}
-                      className="w-6 h-6 rounded border border-gray-300 hover:scale-110 transition-transform"
-                      style={{ backgroundColor: color }}
-                      title={color}
-                    />
-                  ))}
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => {
-                  editor.chain().focus().unsetColor().run();
-                  setShowColorPicker(false);
-                }}
-                className="w-full text-xs text-gray-600 hover:text-gray-800 py-1"
-              >
-                Xóa màu
-              </button>
+                Màu khác
+              </label>
             </div>
           )}
         </div>
 
-        <div className="w-px h-6 bg-gray-300 mx-2" />
-
-        {/* Text Formatting */}
-        <ToolbarButton
-          onClick={handleToggleBold}
+        <Gap />
+        <Tool
+          label="Đậm (Ctrl+B)"
+          icon={Bold}
+          onClick={() => run().toggleBold().run()}
           isActive={editor.isActive('bold')}
-          title="Đậm (Ctrl+B)"
-        >
-          <Bold className="w-4 h-4" />
-        </ToolbarButton>
-        
-        <ToolbarButton
-          onClick={handleToggleItalic}
+        />
+        <Tool
+          label="Nghiêng (Ctrl+I)"
+          icon={Italic}
+          onClick={() => run().toggleItalic().run()}
           isActive={editor.isActive('italic')}
-          title="Nghiêng (Ctrl+I)"
-        >
-          <Italic className="w-4 h-4" />
-        </ToolbarButton>
-
-        <ToolbarButton
-          onClick={handleToggleUnderline}
+        />
+        <Tool
+          label="Gạch chân (Ctrl+U)"
+          icon={UnderlineIcon}
+          onClick={() => run().toggleUnderline().run()}
           isActive={editor.isActive('underline')}
-          title="Gạch chân (Ctrl+U)"
-        >
-          <UnderlineIcon className="w-4 h-4" />
-        </ToolbarButton>
-
-        <ToolbarButton
-          onClick={handleToggleStrike}
+        />
+        <Tool
+          label="Gạch ngang"
+          icon={Strikethrough}
+          onClick={() => run().toggleStrike().run()}
           isActive={editor.isActive('strike')}
-          title="Gạch ngang"
-        >
-          <Strikethrough className="w-4 h-4" />
-        </ToolbarButton>
+        />
 
-        <div className="w-px h-6 bg-gray-300 mx-2" />
+        <Gap />
+        {(
+          [
+            ['left', 'Căn trái', AlignLeft],
+            ['center', 'Căn giữa', AlignCenter],
+            ['right', 'Căn phải', AlignRight],
+            ['justify', 'Căn đều', AlignJustify],
+          ] as const
+        ).map(([textAlign, label, icon]) => (
+          <Tool
+            key={textAlign}
+            label={label}
+            icon={icon}
+            onClick={() => run().setTextAlign(textAlign).run()}
+            isActive={editor.isActive({ textAlign })}
+          />
+        ))}
 
-        {/* Text Alignment */}
-        <ToolbarButton
-          onClick={handleAlignLeft}
-          isActive={editor.isActive({ textAlign: 'left' })}
-          title="Căn trái"
-        >
-          <AlignLeft className="w-4 h-4" />
-        </ToolbarButton>
-
-        <ToolbarButton
-          onClick={handleAlignCenter}
-          isActive={editor.isActive({ textAlign: 'center' })}
-          title="Căn giữa"
-        >
-          <AlignCenter className="w-4 h-4" />
-        </ToolbarButton>
-
-        <ToolbarButton
-          onClick={handleAlignRight}
-          isActive={editor.isActive({ textAlign: 'right' })}
-          title="Căn phải"
-        >
-          <AlignRight className="w-4 h-4" />
-        </ToolbarButton>
-
-        <ToolbarButton
-          onClick={handleAlignJustify}
-          isActive={editor.isActive({ textAlign: 'justify' })}
-          title="Căn đều"
-        >
-          <AlignJustify className="w-4 h-4" />
-        </ToolbarButton>
-
-        <div className="w-px h-6 bg-gray-300 mx-2" />
-
-        {/* Lists */}
-        <ToolbarButton
-          onClick={handleToggleBulletList}
+        <Gap />
+        <Tool
+          label="Danh sách dấu đầu dòng"
+          icon={List}
+          onClick={() => run().toggleBulletList().run()}
           isActive={editor.isActive('bulletList')}
-          title="Danh sách dấu đầu dòng"
-        >
-          <List className="w-4 h-4" />
-        </ToolbarButton>
-
-        <ToolbarButton
-          onClick={handleToggleOrderedList}
+        />
+        <Tool
+          label="Danh sách đánh số"
+          icon={ListOrdered}
+          onClick={() => run().toggleOrderedList().run()}
           isActive={editor.isActive('orderedList')}
-          title="Danh sách đánh số"
-        >
-          <ListOrdered className="w-4 h-4" />
-        </ToolbarButton>
+        />
 
-        <div className="w-px h-6 bg-gray-300 mx-2" />
-
-        {/* Undo/Redo */}
-        <ToolbarButton
-          onClick={handleUndo}
+        <Gap />
+        <Tool
+          label="Hoàn tác (Ctrl+Z)"
+          icon={Undo}
+          onClick={() => run().undo().run()}
           disabled={!editor.can().undo()}
-          title="Hoàn tác (Ctrl+Z)"
-        >
-          <Undo className="w-4 h-4" />
-        </ToolbarButton>
-
-        <ToolbarButton
-          onClick={handleRedo}
+        />
+        <Tool
+          label="Làm lại (Ctrl+Y)"
+          icon={Redo}
+          onClick={() => run().redo().run()}
           disabled={!editor.can().redo()}
-          title="Làm lại (Ctrl+Y)"
-        >
-          <Redo className="w-4 h-4" />
-        </ToolbarButton>
-      </div>
-
-      {/* Editor Content */}
-      <div className="p-4 bg-white rounded-b-lg">
-        <EditorContent 
-          editor={editor} 
-          className="focus:outline-none min-h-[200px] prose prose-sm max-w-none"
         />
       </div>
+      <EditorContent editor={editor} />
     </div>
   );
 }

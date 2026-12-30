@@ -1,24 +1,30 @@
 import { Router } from 'express';
-import { 
+import {
   createTask,
   getTasks,
   getTaskById,
   updateTask,
   deleteTask,
-  submitTask
+  submitTask,
 } from '../controllers/task.controller';
+import { getToday } from '../controllers/today.controller';
+import { decideExtension, requestExtension } from '../controllers/extension.controller';
 import {
   createTaskGrade,
   getTaskGrade,
-  updateTaskGrade
+  updateTaskGrade,
 } from '../controllers/taskGrade.controller';
 import {
   getTaskLabels,
   addLabelToTask,
-  removeLabelFromTask
+  removeLabelFromTask,
 } from '../controllers/label.controller';
-import { verifyToken } from '../middleware/auth.middleware';
-import { uploadMultiple, handleUploadError } from '../middleware/upload.middleware';
+import { verifyToken, requireLecturer } from '../middleware/auth.middleware';
+import {
+  uploadMultiple,
+  handleUploadError,
+  cleanupFilesAfterResponse,
+} from '../middleware/upload.middleware';
 import { validate, taskSchemas } from '../middleware/validation.middleware';
 
 const router = Router();
@@ -38,17 +44,47 @@ router.post('/', validate(taskSchemas.create), createTask);
  * @route   GET /api/tasks
  * @desc    Get tasks for a project
  * @access  Private (Project member)
- * @query   { projectId }
+ * @query   { projectId?, queue?: sent_back | due_soon | overdue | to_review, ... }
  */
 router.get('/', getTasks);
 
 /**
- * @route   POST /api/tasks/submit
- * @desc    Submit task completion by student
- * @access  Private (Student)
- * @body    { taskId, content, files? }
+ * @route   GET /api/tasks/today
+ * @desc    Home page: work to hand in (student) or to review (lecturer, admin)
+ * @access  Private
  */
-router.post('/submit', uploadMultiple.array('files', 10), handleUploadError, validate(taskSchemas.submit), submitTask);
+router.get('/today', getToday);
+
+/**
+ * @route   POST /api/tasks/submit
+ * @desc    Submit work for lecturer review; needs content or files
+ * @access  Private (Student)
+ * @body    { taskId, content?, files? }
+ */
+router.post(
+  '/submit',
+  uploadMultiple.array('files', 10),
+  handleUploadError,
+  cleanupFilesAfterResponse,
+  validate(taskSchemas.submit),
+  submitTask,
+);
+
+/**
+ * @route   POST /api/tasks/:id/extensions
+ * @desc    Ask for a later due date on overdue work
+ * @access  Private (Student in the project)
+ * @body    { requestedDate, reason }
+ */
+router.post('/:id/extensions', validate(taskSchemas.requestExtension), requestExtension);
+
+/**
+ * @route   PUT /api/tasks/:id/extensions/:requestId
+ * @desc    Approve (moves the due date) or reject a request
+ * @access  Private (Lecturer of the project, Admin)
+ * @body    { approved, response? }
+ */
+router.put('/:id/extensions/:requestId', validate(taskSchemas.decideExtension), decideExtension);
 
 /**
  * @route   GET /api/tasks/:taskId/grade
@@ -103,16 +139,17 @@ router.get('/:id', getTaskById);
 /**
  * @route   PUT /api/tasks/:id
  * @desc    Update task
- * @access  Private (Project member)
- * @body    { title?, description?, status?, priority?, dueDate?, assigneeId? }
+ * @access  Private (Project member; students may only change status, not approve)
+ * @body    { title?, description?, status?, priority?, dueDate?, assigneeId?, feedback? }
+ *          feedback is kept on the submission when it is sent back
  */
 router.put('/:id', validate(taskSchemas.update), updateTask);
 
 /**
  * @route   DELETE /api/tasks/:id
  * @desc    Delete task
- * @access  Private (Project member)
+ * @access  Private (Admin, Lecturer)
  */
-router.delete('/:id', deleteTask);
+router.delete('/:id', requireLecturer, deleteTask);
 
 export default router;

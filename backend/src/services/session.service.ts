@@ -1,8 +1,6 @@
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../utils/prisma';
 import { getSecuritySettings } from '../utils/systemSettings';
 import logger from '../utils/logger';
-
-const prisma = new PrismaClient();
 
 export interface CreateSessionParams {
   userId: string;
@@ -39,13 +37,15 @@ export async function createSession(params: CreateSessionParams): Promise<void> 
       // If exceeds max concurrent sessions, delete oldest sessions
       if (sessions.length >= securitySettings.maxConcurrentSessions) {
         const sessionsToDelete = sessions.slice(securitySettings.maxConcurrentSessions - 1);
-        const sessionIds = sessionsToDelete.map(s => s.id);
-        
+        const sessionIds = sessionsToDelete.map((s) => s.id);
+
         await tx.session.deleteMany({
           where: { id: { in: sessionIds } },
         });
-        
-        logger.info(`Deleted ${sessionsToDelete.length} old sessions for user ${params.userId} due to max concurrent sessions limit`);
+
+        logger.info(
+          `Deleted ${sessionsToDelete.length} old sessions for user ${params.userId} due to max concurrent sessions limit`,
+        );
       }
 
       // Create new session within the same transaction
@@ -98,7 +98,7 @@ export async function verifySession(token: string): Promise<{ valid: boolean; us
     const lastActivity = session.lastActivityAt;
     const timeoutMs = Math.max(1, securitySettings.sessionTimeout) * 60 * 1000; // Ensure positive
     const now = new Date();
-    
+
     // Check both expiresAt (absolute) and lastActivityAt (inactivity timeout)
     if (now.getTime() - lastActivity.getTime() > timeoutMs) {
       // Session timed out based on inactivity
@@ -117,6 +117,27 @@ export async function verifySession(token: string): Promise<{ valid: boolean; us
     logger.error('Error verifying session:', error);
     return { valid: false };
   }
+}
+
+/**
+ * Users behind the given tokens whose session is still live, keyed by token.
+ * Read-only: unlike verifySession it does not count as activity.
+ */
+export async function findLiveSessions(
+  tokens: string[],
+): Promise<Map<string, { id: string; role: string }>> {
+  const { sessionTimeout } = await getSecuritySettings();
+  const now = Date.now();
+  const sessions = await prisma.session.findMany({
+    where: {
+      token: { in: tokens },
+      expiresAt: { gt: new Date(now) },
+      lastActivityAt: { gte: new Date(now - Math.max(1, sessionTimeout) * 60 * 1000) },
+      user: { isActive: true },
+    },
+    select: { token: true, user: { select: { id: true, role: true } } },
+  });
+  return new Map(sessions.map((session) => [session.token, session.user]));
 }
 
 /**
@@ -163,13 +184,10 @@ export async function cleanupExpiredSessions(): Promise<number> {
     // Delete sessions expired by absolute time OR by inactivity
     const result = await prisma.session.deleteMany({
       where: {
-        OR: [
-          { expiresAt: { lt: now } },
-          { lastActivityAt: { lt: inactivityThreshold } },
-        ],
+        OR: [{ expiresAt: { lt: now } }, { lastActivityAt: { lt: inactivityThreshold } }],
       },
     });
-    
+
     logger.info(`Cleaned up ${result.count} expired sessions`);
     return result.count;
   } catch (error) {
@@ -177,4 +195,3 @@ export async function cleanupExpiredSessions(): Promise<number> {
     return 0;
   }
 }
-

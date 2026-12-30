@@ -25,4 +25,3 @@ export interface UpdateLabelRequest {
   name?: string;
   color?: string;
 }
-

@@ -1,22 +1,9 @@
-export const sanitizeHTML = (html: string): string => {
-  if (!html) return '';
+import DOMPurify from 'dompurify';
 
-  const parser = new DOMParser();
-  const doc = parser.parseFromString(html, 'text/html');
-
-  doc.querySelectorAll('script, iframe, object, embed, link, style').forEach((el) => el.remove());
-
-  doc.querySelectorAll('*').forEach((el) => {
-    [...el.attributes].forEach((attr) => {
-      const name = attr.name.toLowerCase();
-      if (name.startsWith('on') || name === 'style') {
-        el.removeAttribute(attr.name);
-      }
-      if ((name === 'href' || name === 'src') && attr.value.trim().toLowerCase().startsWith('javascript:')) {
-        el.removeAttribute(attr.name);
-      }
-    });
+export const sanitizeHTML = (html: string): string =>
+  DOMPurify.sanitize(html || '', {
+    USE_PROFILES: { html: true },
+    FORBID_TAGS: ['style'],
+    FORBID_ATTR: ['style'],
+    ADD_ATTR: ['target'],
   });
-
-  return doc.body.innerHTML;
-};

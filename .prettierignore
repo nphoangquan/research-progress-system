@@ -1,0 +1,9 @@
+# Tool folders; .github is the only dot folder with project files
+.*/
+!.github/
+!.vscode/
+
+yarn.lock
+dist/
+uploads/
+logs/

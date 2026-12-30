@@ -2,8 +2,9 @@ import { useState, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import api from '../../../lib/axios';
 import toast from 'react-hot-toast';
-import { Save, Loader2 } from 'lucide-react';
 import { getErrorMessage } from '../../../utils/errorUtils';
+import { Check, Field } from '../../../components/ui/Field';
+import SettingsForm from './SettingsForm';
 
 interface StorageSettingsData {
   maxFileSize: number;
@@ -14,36 +15,43 @@ interface StorageSettingsData {
   allowedAvatarTypes: string[];
 }
 
-const commonFileTypes = [
-  'application/pdf',
-  'application/msword',
-  'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  'text/plain',
-  'image/jpeg',
-  'image/png',
-  'image/gif',
-  'application/vnd.ms-excel',
-  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-  'application/vnd.ms-powerpoint',
-  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
-  'application/zip',
-  'application/x-rar-compressed',
-];
+const MB = 1024 * 1024;
 
-const commonAvatarTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
+const fileTypes = {
+  'application/pdf': 'PDF',
+  'text/plain': 'Văn bản thuần (.txt)',
+  'application/msword': 'Word cũ (.doc)',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document': 'Word (.docx)',
+  'application/vnd.ms-excel': 'Excel cũ (.xls)',
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': 'Excel (.xlsx)',
+  'application/vnd.ms-powerpoint': 'PowerPoint cũ (.ppt)',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation': 'PowerPoint (.pptx)',
+  'image/jpeg': 'Ảnh JPEG',
+  'image/png': 'Ảnh PNG',
+  'image/gif': 'Ảnh GIF',
+  'application/zip': 'Tệp nén ZIP',
+  'application/x-rar-compressed': 'Tệp nén RAR',
+};
+
+const avatarTypes = {
+  'image/jpeg': 'JPEG',
+  'image/png': 'PNG',
+  'image/gif': 'GIF',
+  'image/webp': 'WebP',
+};
 
 export default function StorageSettings() {
   const queryClient = useQueryClient();
   const [formData, setFormData] = useState<StorageSettingsData>({
     maxFileSize: 25 * 1024 * 1024,
-    allowedFileTypes: commonFileTypes,
+    allowedFileTypes: Object.keys(fileTypes),
     maxDocumentsPerProject: 100,
     autoIndexing: true,
     maxAvatarSize: 5 * 1024 * 1024,
-    allowedAvatarTypes: commonAvatarTypes,
+    allowedAvatarTypes: Object.keys(avatarTypes),
   });
 
-  const { data, isLoading, isError, error, refetch } = useQuery<StorageSettingsData>({
+  const query = useQuery<StorageSettingsData>({
     queryKey: ['admin-settings-storage'],
     queryFn: async () => {
       const response = await api.get('/admin/settings/storage');
@@ -51,6 +59,7 @@ export default function StorageSettings() {
     },
   });
 
+  const { data } = query;
   useEffect(() => {
     if (data) setFormData(data);
   }, [data]);
@@ -77,186 +86,80 @@ export default function StorageSettings() {
     updateMutation.mutate(formData);
   };
 
-  const formatBytes = (bytes: number) => {
-    if (bytes === 0) return '0 Bytes';
-    const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
-  };
+  const size = (field: 'maxFileSize' | 'maxAvatarSize', label: string) => (
+    <Field label={label}>
+      <input
+        type="number"
+        min={0}
+        step="any"
+        className="input"
+        value={formData[field] / MB}
+        onChange={(e) =>
+          setFormData((prev) => ({ ...prev, [field]: Math.round(Number(e.target.value) * MB) }))
+        }
+      />
+    </Field>
+  );
 
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <Loader2 className="w-6 h-6 animate-spin text-gray-400" />
+  const types = (
+    field: 'allowedFileTypes' | 'allowedAvatarTypes',
+    legend: string,
+    options: Record<string, string>,
+  ) => (
+    <fieldset>
+      <legend className="mb-2 text-sm font-medium text-gray-700">{legend}</legend>
+      <div className="grid gap-x-6 gap-y-2.5 sm:grid-cols-2">
+        {Object.entries(options).map(([type, label]) => (
+          <Check
+            key={type}
+            checked={formData[field].includes(type)}
+            onChange={(checked) =>
+              setFormData((prev) => ({
+                ...prev,
+                [field]: checked ? [...prev[field], type] : prev[field].filter((t) => t !== type),
+              }))
+            }
+          >
+            {label}
+          </Check>
+        ))}
       </div>
-    );
-  }
-
-  if (isError) {
-    return (
-      <div className="flex flex-col items-center justify-center py-12">
-        <p className="text-red-600 mb-4">
-          {error instanceof Error ? error.message : 'Không thể tải cài đặt lưu trữ'}
-        </p>
-        <button
-          onClick={() => refetch()}
-          className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500"
-        >
-          Thử lại
-        </button>
-      </div>
-    );
-  }
+    </fieldset>
+  );
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-        {/* Max File Size */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Kích thước file tối đa (bytes)
-          </label>
+    <SettingsForm
+      what="cài đặt lưu trữ"
+      query={query}
+      isSaving={updateMutation.isPending}
+      onSubmit={handleSubmit}
+    >
+      <div className="grid gap-6 sm:grid-cols-2">
+        {size('maxFileSize', 'Mỗi tệp nặng nhất (MB)')}
+        {size('maxAvatarSize', 'Ảnh đại diện nặng nhất (MB)')}
+        <Field label="Mỗi dự án nhiều nhất (tài liệu)">
           <input
             type="number"
-            value={formData.maxFileSize}
-            onChange={(e) => setFormData((prev) => ({ ...prev, maxFileSize: parseInt(e.target.value) || 0 }))}
-            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-          />
-          <p className="mt-1 text-xs text-gray-500">
-            Hiện tại: {formatBytes(formData.maxFileSize)}
-          </p>
-        </div>
-
-        {/* Max Documents Per Project */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Số lượng tài liệu tối đa mỗi dự án
-          </label>
-          <input
-            type="number"
+            min={0}
+            className="input"
             value={formData.maxDocumentsPerProject}
-            onChange={(e) => setFormData((prev) => ({ ...prev, maxDocumentsPerProject: parseInt(e.target.value) || 0 }))}
-            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+            onChange={(e) =>
+              setFormData((prev) => ({
+                ...prev,
+                maxDocumentsPerProject: parseInt(e.target.value) || 0,
+              }))
+            }
           />
-        </div>
-
-        {/* Max Avatar Size */}
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-2">
-            Kích thước avatar tối đa (bytes)
-          </label>
-          <input
-            type="number"
-            value={formData.maxAvatarSize}
-            onChange={(e) => setFormData((prev) => ({ ...prev, maxAvatarSize: parseInt(e.target.value) || 0 }))}
-            className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
-          />
-          <p className="mt-1 text-xs text-gray-500">
-            Hiện tại: {formatBytes(formData.maxAvatarSize)}
-          </p>
-        </div>
-
-        {/* Auto Indexing */}
-        <div className="flex items-center">
-          <input
-            type="checkbox"
-            id="autoIndexing"
-            checked={formData.autoIndexing}
-            onChange={(e) => setFormData((prev) => ({ ...prev, autoIndexing: e.target.checked }))}
-            className="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
-          />
-          <label htmlFor="autoIndexing" className="ml-2 text-sm font-medium text-gray-700">
-            Tự động index tài liệu
-          </label>
-        </div>
+        </Field>
       </div>
-
-      {/* Allowed File Types */}
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          Loại file được phép
-        </label>
-        <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
-          {commonFileTypes.map((type) => (
-            <label key={type} className="flex items-center">
-              <input
-                type="checkbox"
-                checked={formData.allowedFileTypes.includes(type)}
-                onChange={(e) => {
-                  if (e.target.checked) {
-                    setFormData((prev) => ({
-                      ...prev,
-                      allowedFileTypes: [...prev.allowedFileTypes, type],
-                    }));
-                  } else {
-                    setFormData((prev) => ({
-                      ...prev,
-                      allowedFileTypes: prev.allowedFileTypes.filter((t) => t !== type),
-                    }));
-                  }
-                }}
-                className="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
-              />
-              <span className="ml-2 text-sm text-gray-700">{type}</span>
-            </label>
-          ))}
-        </div>
-      </div>
-
-      {/* Allowed Avatar Types */}
-      <div>
-        <label className="block text-sm font-medium text-gray-700 mb-2">
-          Loại avatar được phép
-        </label>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-          {commonAvatarTypes.map((type) => (
-            <label key={type} className="flex items-center">
-              <input
-                type="checkbox"
-                checked={formData.allowedAvatarTypes.includes(type)}
-                onChange={(e) => {
-                  if (e.target.checked) {
-                    setFormData((prev) => ({
-                      ...prev,
-                      allowedAvatarTypes: [...prev.allowedAvatarTypes, type],
-                    }));
-                  } else {
-                    setFormData((prev) => ({
-                      ...prev,
-                      allowedAvatarTypes: prev.allowedAvatarTypes.filter((t) => t !== type),
-                    }));
-                  }
-                }}
-                className="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
-              />
-              <span className="ml-2 text-sm text-gray-700">{type}</span>
-            </label>
-          ))}
-        </div>
-      </div>
-
-      {/* Submit Button */}
-      <div className="flex justify-end pt-4 border-t border-gray-200">
-        <button
-          type="submit"
-          disabled={updateMutation.isPending}
-          className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
-        >
-          {updateMutation.isPending ? (
-            <>
-              <Loader2 className="w-4 h-4 animate-spin" />
-              Đang lưu...
-            </>
-          ) : (
-            <>
-              <Save className="w-4 h-4" />
-              Lưu thay đổi
-            </>
-          )}
-        </button>
-      </div>
-    </form>
+      <Check
+        checked={formData.autoIndexing}
+        onChange={(autoIndexing) => setFormData((prev) => ({ ...prev, autoIndexing }))}
+      >
+        Đọc nội dung tài liệu mới để tìm kiếm được bên trong
+      </Check>
+      {types('allowedFileTypes', 'Loại tệp được tải lên', fileTypes)}
+      {types('allowedAvatarTypes', 'Loại ảnh đại diện', avatarTypes)}
+    </SettingsForm>
   );
 }
-

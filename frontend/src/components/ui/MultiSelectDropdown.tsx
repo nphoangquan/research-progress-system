@@ -1,128 +1,150 @@
-import { useState, useEffect, useRef } from 'react';
-import { User, X, ChevronDown, AlertCircle } from 'lucide-react';
+import { useId, useRef, useState } from 'react';
+import { ChevronDown } from 'lucide-react';
+import { useDropdown } from '../../hooks/useDropdown';
+import Chip from './Chip';
+import { MoreOptions, OptionText, type Option } from './SelectDropdown';
+import { MAX_SHOWN, getMatcher } from '../../utils/match';
 
 interface MultiSelectDropdownProps {
   label: string;
-  options: Array<{ id: string; fullName: string; studentId?: string; email?: string }>;
+  options?: Option[]; // Without them it says it is loading
   selectedIds: string[];
   onChange: (selectedIds: string[]) => void;
   error?: string;
   placeholder?: string;
   required?: boolean;
+  onCreate?: (name: string) => void; // Offers what was typed as a new option
 }
 
+/** The chosen ones stand in the box; the list below it holds the others */
 export default function MultiSelectDropdown({
   label,
   options,
   selectedIds,
   onChange,
   error,
-  placeholder = "Chọn các tùy chọn...",
-  required = false
+  placeholder = 'Chưa chọn',
+  required = false,
+  onCreate,
 }: MultiSelectDropdownProps) {
-  const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
+  const id = useId();
+  const [search, setSearch] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
+  const { isOpen, setIsOpen, focusTrigger, rootProps } = useDropdown({
+    onClose: () => setSearch(''),
+  });
 
-  // Close dropdown when clicking outside
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-
-    if (isOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [isOpen]);
-
-  const handleSelect = (optionId: string) => {
-    if (!selectedIds.includes(optionId)) {
-      onChange([...selectedIds, optionId]);
-    }
-    setIsOpen(false);
-  };
-
-  const handleRemove = (optionId: string) => {
-    onChange(selectedIds.filter(id => id !== optionId));
-  };
-
-  const selectedOptions = options.filter(option => selectedIds.includes(option.id));
-  const availableOptions = options.filter(option => !selectedIds.includes(option.id));
+  const term = search.trim().toLowerCase();
+  const matches = getMatcher(search);
+  const chosen = options?.filter((option) => selectedIds.includes(option.id)) ?? [];
+  const found =
+    options?.filter(
+      (option) =>
+        !selectedIds.includes(option.id) &&
+        matches(option.fullName, option.studentId, option.email),
+    ) ?? [];
+  const isNew = term && !options?.some((option) => option.fullName.toLowerCase() === term);
 
   return (
-    <div className="relative" ref={dropdownRef}>
-      <label className="block text-sm font-medium text-gray-700 mb-2">
-        {label} {required && <span className="text-error-500">*</span>}
-      </label>
-      
+    <div {...rootProps}>
+      <span id={id} className="mb-1.5 block text-sm font-medium text-gray-700">
+        {label}
+        {required && ' *'}
+      </span>
+
       <div className="relative">
-        <User className="absolute left-3 top-3 text-gray-400 w-5 h-5 z-10" />
-        
-        <div 
-          className={`border border-gray-300 rounded-lg pl-10 pr-10 py-2 min-h-[42px] cursor-pointer transition-colors ${
-            error ? 'border-error-300' : 'hover:border-gray-400'
-          } ${isOpen ? 'border-primary-300 ring-1 ring-primary-200' : ''}`}
+        <div
+          className={`pick cursor-pointer ${error ? 'bad' : ''}`}
           onClick={() => setIsOpen(!isOpen)}
         >
-          <div className="flex flex-wrap gap-2">
-            {selectedOptions.length > 0 ? (
-              selectedOptions.map((option) => (
-                <span
-                  key={option.id}
-                  className="inline-flex items-center px-2 py-1 bg-primary-100 text-primary-800 text-sm rounded-md"
-                >
-                  {option.fullName}
-                  <button
-                    type="button"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleRemove(option.id);
-                    }}
-                    className="ml-1 text-primary-600 hover:text-primary-800"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </span>
-              ))
-            ) : (
-              <span className="text-gray-500 text-sm py-1">
-                {placeholder}
-              </span>
-            )}
+          <div className="flex min-w-0 flex-1 flex-wrap gap-1.5">
+            {chosen.length === 0 && <span className="text-gray-500">{placeholder}</span>}
+            {chosen.map((option) => (
+              <Chip
+                key={option.id}
+                onRemove={() => {
+                  onChange(selectedIds.filter((other) => other !== option.id));
+                  focusTrigger();
+                }}
+              >
+                {option.fullName}
+              </Chip>
+            ))}
           </div>
+          {/* The click goes on to the box around it */}
+          <button
+            type="button"
+            aria-haspopup="listbox"
+            aria-expanded={isOpen}
+            aria-labelledby={id}
+            className="rounded"
+          >
+            <ChevronDown aria-hidden />
+          </button>
         </div>
-        
-        <ChevronDown className="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-        
+
         {isOpen && (
-          <div className="absolute z-20 w-full mt-1 bg-white border border-gray-300 rounded-lg shadow-lg max-h-60 overflow-y-auto">
-            {availableOptions.length > 0 ? (
-              availableOptions.map((option) => (
-                <div
+          <div className="pop raised">
+            <input
+              ref={inputRef}
+              type="text"
+              aria-label={`Tìm trong: ${label}`}
+              placeholder={onCreate ? 'Tìm hoặc nhập tên mới' : 'Tìm, không cần dấu'}
+              maxLength={50}
+              className="input pop-search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') e.preventDefault(); // or it sends the form around it
+              }}
+            />
+            <div role="listbox" aria-labelledby={id}>
+              {found.slice(0, MAX_SHOWN).map((option) => (
+                <button
+                  type="button"
+                  role="option"
+                  tabIndex={-1}
+                  aria-selected={false}
                   key={option.id}
-                  className="px-4 py-2 hover:bg-gray-50 cursor-pointer text-sm"
-                  onClick={() => handleSelect(option.id)}
+                  className="opt"
+                  onClick={() => {
+                    onChange([...selectedIds, option.id]);
+                    setSearch('');
+                    inputRef.current?.focus(); // a chosen one leaves the list
+                  }}
                 >
-                  {option.fullName}{option.studentId || option.email ? ` (${option.studentId || option.email})` : ''}
-                </div>
-              ))
-            ) : (
-              <div className="px-4 py-2 text-gray-500 text-sm">
-                Không còn tùy chọn nào
-              </div>
+                  <OptionText option={option} />
+                </button>
+              ))}
+              {onCreate && isNew && (
+                <button
+                  type="button"
+                  role="option"
+                  tabIndex={-1}
+                  aria-selected={false}
+                  className="opt font-medium"
+                  onClick={() => {
+                    onCreate(search.trim());
+                    setSearch('');
+                    inputRef.current?.focus();
+                  }}
+                >
+                  Tạo “{search.trim()}”
+                </button>
+              )}
+            </div>
+            <MoreOptions hidden={found.length - MAX_SHOWN} />
+            {found.length === 0 && !(onCreate && isNew) && (
+              <p className="px-2.5 py-2 text-gray-500">
+                {!options ? 'Đang tải...' : term ? 'Không tìm thấy' : 'Không còn lựa chọn nào'}
+              </p>
             )}
           </div>
         )}
       </div>
-      
+
       {error && (
-        <p className="mt-1 text-sm text-error-600 flex items-center">
-          <AlertCircle className="w-4 h-4 mr-1" />
+        <p role="alert" className="mt-1.5 text-sm text-error-600">
           {error}
         </p>
       )}

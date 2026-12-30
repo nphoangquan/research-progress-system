@@ -1,5 +1,5 @@
 {
-  "$comment": "Copy → semantic-search-qrels.json. Lấy id: npm run eval-list-ids | Tạo file mẫu: npm run eval-starter-qrels → copy semantic-search-qrels.starter.json. Sau đó: npm run eval-search",
+  "$comment": "Copy → semantic-search-qrels.json. Lấy id: yarn eval-list-ids | Tạo file mẫu: yarn eval-starter-qrels → copy semantic-search-qrels.starter.json. Sau đó: yarn eval-search",
   "defaultUserId": "THAY_BẰNG_UUID_ADMIN_TỪ_BẢNG_users",
   "defaultRole": "ADMIN",
   "kValues": [5, 10, 20],

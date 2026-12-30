@@ -1,0 +1,2107 @@
+{
+  "about": "Bộ đo chất lượng tìm kiếm, chạy bằng: yarn measure-search. Nội dung tự soạn, không có dữ liệu thật. relevant: 2 = đúng thứ cần tìm, 1 = có liên quan. set: tune để chọn tham số, test chỉ để báo cáo kết quả. Khi đã xem điểm của câu test để sửa cách xếp hạng thì chuyển chúng sang tune và soạn câu test mới.",
+  "documents": [
+    {
+      "id": "p1",
+      "type": "project",
+      "title": "Phát hiện đạo văn trong luận văn tiếng Việt",
+      "body": "So sánh câu bằng mô hình ngôn ngữ và đồ thị tri thức để tìm đoạn sao chép"
+    },
+    {
+      "id": "p2",
+      "type": "project",
+      "title": "Dự báo điện năng tiêu thụ của toà nhà",
+      "body": "Dùng LSTM trên số liệu công tơ theo giờ của ký túc xá"
+    },
+    {
+      "id": "p3",
+      "type": "project",
+      "title": "Nhận dạng bệnh trên lá lúa",
+      "body": "Phân loại ảnh chụp bằng điện thoại với mạng CNN nhẹ"
+    },
+    {
+      "id": "p4",
+      "type": "project",
+      "title": "Chatbot tư vấn tuyển sinh",
+      "body": "Trả lời câu hỏi của thí sinh dựa trên quy chế và đề án tuyển sinh của trường"
+    },
+    {
+      "id": "p5",
+      "type": "project",
+      "title": "Phát hiện giao dịch thẻ gian lận",
+      "body": "Học máy trên dữ liệu mất cân bằng, cảnh báo theo thời gian thực"
+    },
+    {
+      "id": "p6",
+      "type": "project",
+      "title": "Giám sát chất lượng không khí trong khuôn viên",
+      "body": "Mạng cảm biến đo bụi mịn và CO2, hiển thị bản đồ trực tuyến"
+    },
+    {
+      "id": "p7",
+      "type": "project",
+      "title": "Bãi đỗ xe thông minh",
+      "body": "Camera đếm chỗ trống và chỉ đường cho tài xế qua ứng dụng"
+    },
+    {
+      "id": "p8",
+      "type": "project",
+      "title": "Cấp bằng tốt nghiệp trên blockchain",
+      "body": "Lưu mã băm văn bằng để nhà tuyển dụng kiểm tra thật giả"
+    },
+    {
+      "id": "p9",
+      "type": "project",
+      "title": "Đánh giá độ an toàn của ứng dụng web nội bộ",
+      "body": "Kiểm thử xâm nhập, tìm lỗi SQL injection và XSS"
+    },
+    {
+      "id": "p10",
+      "type": "project",
+      "title": "Robot giao hàng trong toà nhà",
+      "body": "Định vị bằng lidar, tránh vật cản và đi thang máy"
+    },
+    {
+      "id": "p11",
+      "type": "project",
+      "title": "Ảnh hưởng của mạng xã hội tới giấc ngủ sinh viên",
+      "body": "Khảo sát 400 người, phân tích hồi quy"
+    },
+    {
+      "id": "p12",
+      "type": "project",
+      "title": "Gợi ý môn học tự chọn",
+      "body": "Lọc cộng tác từ điểm số và sở thích của sinh viên khoá trước"
+    },
+    {
+      "id": "p13",
+      "type": "project",
+      "title": "Tóm tắt văn bản pháp luật",
+      "body": "Rút gọn nghị định và thông tư bằng mô hình sinh"
+    },
+    {
+      "id": "p14",
+      "type": "project",
+      "title": "Chấm công bằng khuôn mặt",
+      "body": "Nhận diện nhân viên qua camera, chống giả mạo bằng ảnh in"
+    },
+    {
+      "id": "p15",
+      "type": "project",
+      "title": "Xử lý nước thải nhuộm bằng than hoạt tính",
+      "body": "Khả năng hấp phụ màu của than làm từ vỏ trấu"
+    },
+    {
+      "id": "p16",
+      "type": "project",
+      "title": "Phân tích cảm xúc bình luận về sản phẩm",
+      "body": "Phân loại khen chê trên sàn thương mại điện tử"
+    },
+    {
+      "id": "p17",
+      "type": "project",
+      "title": "Nhà kính trồng rau tự động",
+      "body": "Điều khiển tưới nước và ánh sáng theo độ ẩm đất"
+    },
+    {
+      "id": "p18",
+      "type": "project",
+      "title": "Dịch ngôn ngữ ký hiệu sang chữ",
+      "body": "Theo dõi bàn tay qua webcam để hỗ trợ người khiếm thính"
+    },
+    {
+      "id": "p19",
+      "type": "project",
+      "title": "Tối ưu lộ trình xe buýt trường",
+      "body": "Thuật toán di truyền giảm quãng đường và thời gian chờ"
+    },
+    {
+      "id": "p20",
+      "type": "project",
+      "title": "Động lực học tập của sinh viên năm nhất",
+      "body": "Phỏng vấn sâu và bảng hỏi về lý do chọn ngành"
+    },
+    {
+      "id": "p21",
+      "type": "project",
+      "title": "Vật liệu in 3D từ nhựa tái chế",
+      "body": "Đo độ bền kéo của sợi làm từ chai PET"
+    },
+    {
+      "id": "p22",
+      "type": "project",
+      "title": "Ứng dụng nhắc uống thuốc cho người cao tuổi",
+      "body": "Giao diện chữ lớn, báo cho người thân khi quên liều"
+    },
+    {
+      "id": "t1",
+      "type": "task",
+      "title": "Thu thập dữ liệu huấn luyện",
+      "body": "Tải ảnh lá lúa từ nông dân, xin phép sử dụng"
+    },
+    {
+      "id": "t2",
+      "type": "task",
+      "title": "Gán nhãn ảnh",
+      "body": "Hai người đánh dấu độc lập rồi so kết quả"
+    },
+    {
+      "id": "t3",
+      "type": "task",
+      "title": "Làm sạch số liệu công tơ",
+      "body": "Bỏ giá trị thiếu và điểm ngoại lai"
+    },
+    {
+      "id": "t4",
+      "type": "task",
+      "title": "Viết chương tổng quan tài liệu",
+      "body": "Đọc ít nhất 30 bài báo trong năm năm gần đây"
+    },
+    {
+      "id": "t5",
+      "type": "task",
+      "title": "Thiết kế bảng hỏi",
+      "body": "Soạn 25 câu theo thang Likert"
+    },
+    {
+      "id": "t6",
+      "type": "task",
+      "title": "Chạy thử nghiệm so sánh mô hình",
+      "body": "So LSTM với ARIMA và XGBoost"
+    },
+    {
+      "id": "t7",
+      "type": "task",
+      "title": "Viết báo cáo giữa kỳ",
+      "body": "Nộp bản 15 trang cho giảng viên hướng dẫn"
+    },
+    {
+      "id": "t8",
+      "type": "task",
+      "title": "Chuẩn bị slide bảo vệ",
+      "body": "Tối đa 20 trang, kèm video chạy thử"
+    },
+    {
+      "id": "t9",
+      "type": "task",
+      "title": "Dựng cơ sở dữ liệu",
+      "body": "PostgreSQL, sơ đồ quan hệ và sao lưu hằng ngày"
+    },
+    {
+      "id": "t10",
+      "type": "task",
+      "title": "Lập trình giao diện đăng nhập",
+      "body": "Xác thực hai bước và quên mật khẩu"
+    },
+    {
+      "id": "t11",
+      "type": "task",
+      "title": "Viết kiểm thử tự động",
+      "body": "Đạt độ phủ mã 80% cho phần máy chủ"
+    },
+    {
+      "id": "t12",
+      "type": "task",
+      "title": "Triển khai lên máy chủ",
+      "body": "Đóng gói Docker, cấu hình tên miền và HTTPS"
+    },
+    {
+      "id": "t13",
+      "type": "task",
+      "title": "Hàn mạch cảm biến",
+      "body": "Kết nối ESP32 với cảm biến bụi và nhiệt độ"
+    },
+    {
+      "id": "t14",
+      "type": "task",
+      "title": "Hiệu chuẩn thiết bị đo",
+      "body": "So với trạm quan trắc của thành phố"
+    },
+    {
+      "id": "t15",
+      "type": "task",
+      "title": "Xin phê duyệt đạo đức nghiên cứu",
+      "body": "Nộp đơn cho hội đồng trước khi phỏng vấn người tham gia"
+    },
+    {
+      "id": "t16",
+      "type": "task",
+      "title": "Mua linh kiện",
+      "body": "Lập dự toán và xin ba báo giá"
+    },
+    {
+      "id": "t17",
+      "type": "task",
+      "title": "Phỏng vấn người dùng",
+      "body": "Gặp mười người cao tuổi tại nhà"
+    },
+    {
+      "id": "t18",
+      "type": "task",
+      "title": "Sửa lỗi bản đồ tải chậm",
+      "body": "Gộp điểm gần nhau và lưu đệm"
+    },
+    {
+      "id": "t19",
+      "type": "task",
+      "title": "Tối ưu truy vấn chậm",
+      "body": "Thêm chỉ mục và viết lại câu lệnh SQL"
+    },
+    {
+      "id": "t20",
+      "type": "task",
+      "title": "Kiểm tra trích dẫn",
+      "body": "Sửa danh mục tham khảo theo chuẩn APA"
+    },
+    {
+      "id": "t21",
+      "type": "task",
+      "title": "Thuê máy chủ GPU",
+      "body": "Ước tính số giờ huấn luyện và chi phí"
+    },
+    {
+      "id": "t22",
+      "type": "task",
+      "title": "Họp với doanh nghiệp",
+      "body": "Thống nhất phạm vi và quyền dùng dữ liệu"
+    },
+    {
+      "id": "t23",
+      "type": "task",
+      "title": "Phân tích kết quả khảo sát",
+      "body": "Kiểm định t và ANOVA bằng SPSS"
+    },
+    {
+      "id": "t24",
+      "type": "task",
+      "title": "Viết bài gửi hội nghị",
+      "body": "Tối đa 6 trang theo mẫu IEEE"
+    },
+    {
+      "id": "t25",
+      "type": "task",
+      "title": "Dịch tóm tắt sang tiếng Anh",
+      "body": "Nhờ giảng viên ngoại ngữ đọc lại"
+    },
+    {
+      "id": "t26",
+      "type": "task",
+      "title": "Quay video giới thiệu sản phẩm",
+      "body": "Dài hai phút, có phụ đề"
+    },
+    {
+      "id": "t27",
+      "type": "task",
+      "title": "Nghiền và rây vỏ trấu",
+      "body": "Kích thước hạt dưới 0,5 mm"
+    },
+    {
+      "id": "t28",
+      "type": "task",
+      "title": "Viết tài liệu hướng dẫn sử dụng",
+      "body": "Kèm ảnh chụp màn hình từng bước"
+    },
+    {
+      "id": "d1",
+      "type": "document",
+      "title": "chuong1.pdf",
+      "body": "Mô hình học sâu đòi hỏi lượng dữ liệu lớn. Khi dữ liệu ít, ta có thể dùng lại trọng số đã huấn luyện trên tập ảnh lớn rồi tinh chỉnh vài lớp cuối."
+    },
+    {
+      "id": "d2",
+      "type": "document",
+      "title": "chuong2_coso.pdf",
+      "body": "Bộ nhớ dài ngắn hạn giải quyết hiện tượng đạo hàm triệt tiêu của mạng hồi quy nhờ các cổng quên, cổng vào và cổng ra."
+    },
+    {
+      "id": "d3",
+      "type": "document",
+      "title": "phuluc_A.docx",
+      "body": "Phiếu đồng ý tham gia. Anh/chị có thể dừng bất cứ lúc nào mà không cần nêu lý do. Thông tin cá nhân được mã hoá và chỉ nhóm nghiên cứu được xem."
+    },
+    {
+      "id": "d4",
+      "type": "document",
+      "title": "bienban_hop_1203.docx",
+      "body": "Nhóm thống nhất dời hạn nộp bản nháp sang thứ Sáu tuần sau vì thiếu số liệu. Bạn Hà phụ trách liên hệ phòng thí nghiệm."
+    },
+    {
+      "id": "d5",
+      "type": "document",
+      "title": "QuyDinhLuanVan.pdf",
+      "body": "Luận văn trình bày trên khổ A4, lề trái 3,5 cm, phông Times New Roman cỡ 13, giãn dòng 1,5. Số trang đặt ở giữa phía trên."
+    },
+    {
+      "id": "d6",
+      "type": "document",
+      "title": "du_toan_kinh_phi.xlsx",
+      "body": "Vật tư tiêu hao, Thuê thiết bị, Công tác phí, In ấn, Tổng cộng, Nguồn từ quỹ khoa học công nghệ của trường"
+    },
+    {
+      "id": "d7",
+      "type": "document",
+      "title": "ket_qua_v3.xlsx",
+      "body": "Độ chính xác, Độ phủ, Điểm F1, Ma trận nhầm lẫn, Tập kiểm tra, Random forest, Mạng nơ-ron"
+    },
+    {
+      "id": "d8",
+      "type": "document",
+      "title": "huongdan_git.pdf",
+      "body": "Mỗi thành viên làm việc trên nhánh riêng, tạo yêu cầu gộp mã và cần một người khác xem lại trước khi nhập vào nhánh chính."
+    },
+    {
+      "id": "d9",
+      "type": "document",
+      "title": "slide_tuan5.pptx",
+      "body": "Điểm yếu thường gặp: chèn mã độc qua ô nhập liệu, lộ khoá bí mật trong mã nguồn, phân quyền thiếu ở phía máy chủ."
+    },
+    {
+      "id": "d10",
+      "type": "document",
+      "title": "baibao_tomtat.docx",
+      "body": "Chúng tôi đề xuất phương pháp nén mô hình để chạy trên điện thoại, giảm dung lượng tám lần mà độ chính xác chỉ giảm một phần trăm."
+    },
+    {
+      "id": "d11",
+      "type": "document",
+      "title": "noi_quy_phong_lab.pdf",
+      "body": "Mặc áo blouse và đeo kính bảo hộ. Không ăn uống trong phòng. Hoá chất đổ ra phải báo người phụ trách ngay."
+    },
+    {
+      "id": "d12",
+      "type": "document",
+      "title": "so_tay_sinh_vien.pdf",
+      "body": "Sinh viên được bảo lưu kết quả tối đa hai học kỳ. Đơn xin nghỉ học tạm thời nộp tại phòng đào tạo."
+    },
+    {
+      "id": "d13",
+      "type": "document",
+      "title": "thongke_khaosat.xlsx",
+      "body": "Tuổi, Giới tính, Số giờ dùng điện thoại, Giờ đi ngủ, Mức độ căng thẳng"
+    },
+    {
+      "id": "d14",
+      "type": "document",
+      "title": "tieu_chi_cham_diem.pdf",
+      "body": "Nội dung 40 điểm, phương pháp 30 điểm, trình bày 15 điểm, trả lời câu hỏi hội đồng 15 điểm."
+    },
+    {
+      "id": "d15",
+      "type": "document",
+      "title": "kien_truc_he_thong.pdf",
+      "body": "Các dịch vụ nhỏ giao tiếp qua hàng đợi thông điệp, nhờ đó một thành phần hỏng không làm sập toàn bộ."
+    },
+    {
+      "id": "d16",
+      "type": "document",
+      "title": "hop_dong_hop_tac.docx",
+      "body": "Bên B không được tiết lộ dữ liệu khách hàng cho bên thứ ba. Quyền sở hữu trí tuệ thuộc về cả hai bên."
+    },
+    {
+      "id": "d17",
+      "type": "document",
+      "title": "nhat_ky_thi_nghiem.docx",
+      "body": "Ngày 5: pH 4 cho hiệu suất khử màu cao nhất, 92% sau 60 phút khuấy. Ngày 6: tăng liều than không cải thiện thêm."
+    },
+    {
+      "id": "d18",
+      "type": "document",
+      "title": "lich_bao_ve_dot2.pdf",
+      "body": "Ngày 20 tháng 6, phòng B203, mỗi nhóm có 15 phút trình bày và 10 phút hỏi đáp."
+    },
+    {
+      "id": "d19",
+      "type": "document",
+      "title": "cam_nang_viet_bao.pdf",
+      "body": "Phần mở đầu nêu khoảng trống nghiên cứu. Phần thảo luận giải thích ý nghĩa và hạn chế, không lặp lại kết quả."
+    },
+    {
+      "id": "d20",
+      "type": "document",
+      "title": "hoc_bong_2026.pdf",
+      "body": "Sinh viên có điểm trung bình từ 3,6 và công trình khoa học được hỗ trợ toàn bộ học phí một năm."
+    },
+    {
+      "id": "d21",
+      "type": "document",
+      "title": "thuat_toan.pdf",
+      "body": "Quần thể ban đầu gồm các lời giải ngẫu nhiên, sau đó lai ghép và đột biến qua nhiều thế hệ để tìm lời giải tốt hơn."
+    },
+    {
+      "id": "d22",
+      "type": "document",
+      "title": "readme_dulieu.txt",
+      "body": "Bộ dữ liệu gồm 12.000 bình luận, chia 80% huấn luyện, 10% kiểm định, 10% kiểm tra. Đã xoá tên người dùng."
+    },
+    {
+      "id": "d23",
+      "type": "document",
+      "title": "so_do_mach.pdf",
+      "body": "Nguồn pin 3,7 V, vi điều khiển ngủ giữa hai lần đo nên thời lượng dùng được khoảng sáu tháng."
+    },
+    {
+      "id": "d24",
+      "type": "document",
+      "title": "phanbien.docx",
+      "body": "Phản biện đề nghị bổ sung so sánh với các phương pháp trước và làm rõ vì sao chọn cỡ mẫu 400."
+    },
+    {
+      "id": "d25",
+      "type": "document",
+      "title": "quy_trinh_nghiem_thu.pdf",
+      "body": "Chủ nhiệm đề tài nộp báo cáo tổng kết, hội đồng họp đánh giá, sau đó thanh lý hợp đồng trong 30 ngày."
+    },
+    {
+      "id": "d26",
+      "type": "document",
+      "title": "chinhsach_baomat.pdf",
+      "body": "Mật khẩu được băm trước khi lưu. Nhật ký truy cập giữ trong 90 ngày. Người dùng có quyền yêu cầu xoá tài khoản."
+    },
+    {
+      "id": "d27",
+      "type": "document",
+      "title": "taphuan_thongke.pptx",
+      "body": "Giá trị p nhỏ hơn 0,05 chưa nói lên độ lớn của tác động, nên báo cáo kèm khoảng tin cậy."
+    },
+    {
+      "id": "d28",
+      "type": "document",
+      "title": "ke_hoach_truyen_thong.docx",
+      "body": "Đăng bài trên trang khoa mỗi tuần, mời báo sinh viên đưa tin ngày ra mắt sản phẩm."
+    },
+    {
+      "id": "d29",
+      "type": "document",
+      "title": "danh_sach_thiet_bi.xlsx",
+      "body": "Máy quang phổ, Cân phân tích, Tủ sấy, Kính hiển vi, Tình trạng, Người mượn"
+    },
+    {
+      "id": "d30",
+      "type": "document",
+      "title": "giao_trinh_xu_ly_anh.pdf",
+      "body": "Làm mờ Gauss giảm nhiễu trước khi dò biên. Ngưỡng Otsu tách vật thể khỏi nền."
+    }
+  ],
+  "queries": [
+    {
+      "query": "chống sao chép luận văn",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "p1": 2
+      }
+    },
+    {
+      "query": "phát hiện copy bài",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "p1": 2
+      }
+    },
+    {
+      "query": "tiết kiệm điện ký túc xá",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "p2": 2
+      }
+    },
+    {
+      "query": "cây trồng bị sâu bệnh",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "p3": 2,
+        "t1": 1
+      }
+    },
+    {
+      "query": "trợ lý ảo trả lời học sinh muốn vào trường",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "p4": 2
+      }
+    },
+    {
+      "query": "chống lừa đảo ngân hàng",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "p5": 2
+      }
+    },
+    {
+      "query": "ô nhiễm môi trường",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "p6": 2,
+        "p15": 2,
+        "t14": 1
+      }
+    },
+    {
+      "query": "tìm chỗ để ô tô",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "p7": 2
+      }
+    },
+    {
+      "query": "chống làm giả bằng cấp",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "p8": 2
+      }
+    },
+    {
+      "query": "tin tặc tấn công website",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "p9": 2,
+        "d9": 2
+      }
+    },
+    {
+      "query": "xe tự hành chở đồ",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "p10": 2
+      }
+    },
+    {
+      "query": "mất ngủ vì điện thoại",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "p11": 2,
+        "d13": 2
+      }
+    },
+    {
+      "query": "nên học môn nào kỳ tới",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "p12": 2
+      }
+    },
+    {
+      "query": "rút gọn văn bản dài",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "p13": 2
+      }
+    },
+    {
+      "query": "điểm danh tự động",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "p14": 2
+      }
+    },
+    {
+      "query": "làm sạch nguồn nước",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "p15": 2,
+        "d17": 1
+      }
+    },
+    {
+      "query": "khách hàng hài lòng hay phàn nàn",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "p16": 2,
+        "d22": 1
+      }
+    },
+    {
+      "query": "nông nghiệp công nghệ cao",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "p17": 2,
+        "p3": 1
+      }
+    },
+    {
+      "query": "hỗ trợ người điếc giao tiếp",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "p18": 2
+      }
+    },
+    {
+      "query": "phương tiện công cộng",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "p19": 2
+      }
+    },
+    {
+      "query": "vì sao tân sinh viên chọn ngành này",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "p20": 2
+      }
+    },
+    {
+      "query": "tận dụng rác thải nhựa",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "p21": 2
+      }
+    },
+    {
+      "query": "chăm sóc sức khoẻ ông bà",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "p22": 2,
+        "t17": 1
+      }
+    },
+    {
+      "query": "transfer learning",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "d1": 2
+      }
+    },
+    {
+      "query": "vanishing gradient",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "d2": 2
+      }
+    },
+    {
+      "query": "quyền riêng tư của người tham gia khảo sát",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "d3": 2,
+        "t15": 1
+      }
+    },
+    {
+      "query": "hoãn deadline",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "d4": 2
+      }
+    },
+    {
+      "query": "căn lề và cỡ chữ",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "d5": 2
+      }
+    },
+    {
+      "query": "chi phí dự án",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "d6": 2,
+        "t16": 2,
+        "t21": 1
+      }
+    },
+    {
+      "query": "model nào chạy tốt nhất",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "d7": 2,
+        "t6": 2
+      }
+    },
+    {
+      "query": "cách làm việc nhóm với mã nguồn",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "d8": 2
+      }
+    },
+    {
+      "query": "chạy AI trên thiết bị di động",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "d10": 2
+      }
+    },
+    {
+      "query": "an toàn hoá chất",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "d11": 2
+      }
+    },
+    {
+      "query": "tạm dừng việc học",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "d12": 2
+      }
+    },
+    {
+      "query": "barem điểm",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "d14": 2
+      }
+    },
+    {
+      "query": "microservice",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "d15": 2
+      }
+    },
+    {
+      "query": "giữ bí mật thông tin với đối tác",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "d16": 2,
+        "t22": 1
+      }
+    },
+    {
+      "query": "axit ảnh hưởng thế nào tới khử màu",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "d17": 2,
+        "p15": 1
+      }
+    },
+    {
+      "query": "khi nào bảo vệ đồ án",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "d18": 2,
+        "t8": 1
+      }
+    },
+    {
+      "query": "miễn học phí cho sinh viên giỏi",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "d20": 2
+      }
+    },
+    {
+      "query": "tiến hoá tìm lời giải",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "d21": 2,
+        "p19": 1
+      }
+    },
+    {
+      "query": "góp ý của người đọc duyệt",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "d24": 2
+      }
+    },
+    {
+      "query": "kết thúc đề tài cần thủ tục gì",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "d25": 2
+      }
+    },
+    {
+      "query": "xoá dữ liệu cá nhân của tôi",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "d26": 2
+      }
+    },
+    {
+      "query": "ý nghĩa thống kê",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "d27": 2,
+        "t23": 1
+      }
+    },
+    {
+      "query": "quảng bá sản phẩm",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "d28": 2,
+        "t26": 2
+      }
+    },
+    {
+      "query": "mượn dụng cụ phòng thí nghiệm",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "d29": 2
+      }
+    },
+    {
+      "query": "tách nền khỏi ảnh",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "d30": 2
+      }
+    },
+    {
+      "query": "trang web chạy chậm",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "t18": 2,
+        "t19": 2
+      }
+    },
+    {
+      "query": "đưa sản phẩm lên mạng cho người khác dùng",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "t12": 2
+      }
+    },
+    {
+      "query": "unit test",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "t11": 2
+      }
+    },
+    {
+      "query": "manual cho người dùng",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "t28": 2
+      }
+    },
+    {
+      "query": "publish paper",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "t24": 2,
+        "d19": 1
+      }
+    },
+    {
+      "query": "đọc nghiên cứu liên quan",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "t4": 2
+      }
+    },
+    {
+      "query": "đăng ký tài khoản và bảo mật",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "t10": 2,
+        "d26": 1
+      }
+    },
+    {
+      "query": "thuê máy tính mạnh để train",
+      "kind": "dien-dat-khac",
+      "set": "tune",
+      "relevant": {
+        "t21": 2
+      }
+    },
+    {
+      "query": "đạo văn",
+      "kind": "tu-khoa",
+      "set": "tune",
+      "relevant": {
+        "p1": 2
+      }
+    },
+    {
+      "query": "lidar",
+      "kind": "tu-khoa",
+      "set": "tune",
+      "relevant": {
+        "p10": 2
+      }
+    },
+    {
+      "query": "XGBoost",
+      "kind": "tu-khoa",
+      "set": "tune",
+      "relevant": {
+        "t6": 2
+      }
+    },
+    {
+      "query": "SPSS",
+      "kind": "tu-khoa",
+      "set": "tune",
+      "relevant": {
+        "t23": 2
+      }
+    },
+    {
+      "query": "than hoạt tính",
+      "kind": "tu-khoa",
+      "set": "tune",
+      "relevant": {
+        "p15": 2,
+        "d17": 1
+      }
+    },
+    {
+      "query": "ESP32",
+      "kind": "tu-khoa",
+      "set": "tune",
+      "relevant": {
+        "t13": 2
+      }
+    },
+    {
+      "query": "blockchain",
+      "kind": "tu-khoa",
+      "set": "tune",
+      "relevant": {
+        "p8": 2
+      }
+    },
+    {
+      "query": "thang Likert",
+      "kind": "tu-khoa",
+      "set": "tune",
+      "relevant": {
+        "t5": 2
+      }
+    },
+    {
+      "query": "IEEE",
+      "kind": "tu-khoa",
+      "set": "tune",
+      "relevant": {
+        "t24": 2
+      }
+    },
+    {
+      "query": "vỏ trấu",
+      "kind": "tu-khoa",
+      "set": "tune",
+      "relevant": {
+        "p15": 2,
+        "t27": 2
+      }
+    },
+    {
+      "query": "Docker",
+      "kind": "tu-khoa",
+      "set": "tune",
+      "relevant": {
+        "t12": 2
+      }
+    },
+    {
+      "query": "lọc cộng tác",
+      "kind": "tu-khoa",
+      "set": "tune",
+      "relevant": {
+        "p12": 2
+      }
+    },
+    {
+      "query": "chuong2",
+      "kind": "tu-khoa",
+      "set": "tune",
+      "relevant": {
+        "d2": 2
+      }
+    },
+    {
+      "query": "học bổng",
+      "kind": "tu-khoa",
+      "set": "tune",
+      "relevant": {
+        "d20": 2
+      }
+    },
+    {
+      "query": "báo cáo giữa kỳ",
+      "kind": "tu-khoa",
+      "set": "tune",
+      "relevant": {
+        "t7": 2
+      }
+    },
+    {
+      "query": "khuôn mặt",
+      "kind": "tu-khoa",
+      "set": "tune",
+      "relevant": {
+        "p14": 2
+      }
+    },
+    {
+      "query": "thuật toán di truyền",
+      "kind": "tu-khoa",
+      "set": "tune",
+      "relevant": {
+        "p19": 2,
+        "d21": 2
+      }
+    },
+    {
+      "query": "SQL injection",
+      "kind": "tu-khoa",
+      "set": "tune",
+      "relevant": {
+        "p9": 2,
+        "d9": 1
+      }
+    },
+    {
+      "query": "in 3D",
+      "kind": "tu-khoa",
+      "set": "tune",
+      "relevant": {
+        "p21": 2
+      }
+    },
+    {
+      "query": "bảo lưu",
+      "kind": "tu-khoa",
+      "set": "tune",
+      "relevant": {
+        "d12": 2
+      }
+    },
+    {
+      "query": "slide",
+      "kind": "tu-khoa",
+      "set": "tune",
+      "relevant": {
+        "t8": 2,
+        "d9": 1
+      }
+    },
+    {
+      "query": "ngôn ngữ ký hiệu",
+      "kind": "tu-khoa",
+      "set": "tune",
+      "relevant": {
+        "p18": 2
+      }
+    },
+    {
+      "query": "random forest",
+      "kind": "tu-khoa",
+      "set": "tune",
+      "relevant": {
+        "d7": 2
+      }
+    },
+    {
+      "query": "thời lượng pin",
+      "kind": "tu-khoa",
+      "set": "tune",
+      "relevant": {
+        "d23": 2
+      }
+    },
+    {
+      "query": "phần thảo luận",
+      "kind": "tu-khoa",
+      "set": "tune",
+      "relevant": {
+        "d19": 2
+      }
+    },
+    {
+      "query": "tài liệu tham khảo",
+      "kind": "tu-khoa",
+      "set": "tune",
+      "relevant": {
+        "t20": 2,
+        "t4": 1
+      }
+    },
+    {
+      "query": "đề tài nào dùng camera",
+      "kind": "cau-hoi",
+      "set": "tune",
+      "relevant": {
+        "p7": 2,
+        "p14": 2,
+        "p18": 1
+      }
+    },
+    {
+      "query": "làm sao để xin phép phỏng vấn người tham gia",
+      "kind": "cau-hoi",
+      "set": "tune",
+      "relevant": {
+        "t15": 2,
+        "d3": 2
+      }
+    },
+    {
+      "query": "mỗi nhóm được trình bày bao lâu",
+      "kind": "cau-hoi",
+      "set": "tune",
+      "relevant": {
+        "d18": 2
+      }
+    },
+    {
+      "query": "ai phụ trách liên hệ phòng thí nghiệm",
+      "kind": "cau-hoi",
+      "set": "tune",
+      "relevant": {
+        "d4": 2
+      }
+    },
+    {
+      "query": "luận văn phải dùng phông chữ gì",
+      "kind": "cau-hoi",
+      "set": "tune",
+      "relevant": {
+        "d5": 2
+      }
+    },
+    {
+      "query": "có bao nhiêu bình luận trong bộ dữ liệu",
+      "kind": "cau-hoi",
+      "set": "tune",
+      "relevant": {
+        "d22": 2
+      }
+    },
+    {
+      "query": "mật khẩu được lưu như thế nào",
+      "kind": "cau-hoi",
+      "set": "tune",
+      "relevant": {
+        "d26": 2
+      }
+    },
+    {
+      "query": "cần điểm bao nhiêu để được học bổng",
+      "kind": "cau-hoi",
+      "set": "tune",
+      "relevant": {
+        "d20": 2
+      }
+    },
+    {
+      "query": "điều kiện nào cho hiệu suất cao nhất trong thí nghiệm",
+      "kind": "cau-hoi",
+      "set": "tune",
+      "relevant": {
+        "d17": 2
+      }
+    },
+    {
+      "query": "muốn nghỉ học một thời gian thì nộp đơn ở đâu",
+      "kind": "cau-hoi",
+      "set": "tune",
+      "relevant": {
+        "d12": 2
+      }
+    },
+    {
+      "query": "gửi bài hội nghị tối đa mấy trang",
+      "kind": "cau-hoi",
+      "set": "tune",
+      "relevant": {
+        "t24": 2
+      }
+    },
+    {
+      "query": "làm gì khi thiếu dữ liệu huấn luyện",
+      "kind": "cau-hoi",
+      "set": "tune",
+      "relevant": {
+        "d1": 2,
+        "t1": 1
+      }
+    },
+    {
+      "query": "vì sao mạng hồi quy khó học chuỗi dài",
+      "kind": "cau-hoi",
+      "set": "tune",
+      "relevant": {
+        "d2": 2
+      }
+    },
+    {
+      "query": "phat hien dao van",
+      "kind": "khong-dau-go-sai",
+      "set": "tune",
+      "relevant": {
+        "p1": 2
+      }
+    },
+    {
+      "query": "hoc bong",
+      "kind": "khong-dau-go-sai",
+      "set": "tune",
+      "relevant": {
+        "d20": 2
+      }
+    },
+    {
+      "query": "nhan dien khuon mat",
+      "kind": "khong-dau-go-sai",
+      "set": "tune",
+      "relevant": {
+        "p14": 2
+      }
+    },
+    {
+      "query": "xu ly nuoc thai",
+      "kind": "khong-dau-go-sai",
+      "set": "tune",
+      "relevant": {
+        "p15": 2
+      }
+    },
+    {
+      "query": "bai do xe",
+      "kind": "khong-dau-go-sai",
+      "set": "tune",
+      "relevant": {
+        "p7": 2
+      }
+    },
+    {
+      "query": "blokchain",
+      "kind": "khong-dau-go-sai",
+      "set": "tune",
+      "relevant": {
+        "p8": 2
+      }
+    },
+    {
+      "query": "chatbot tuyen sin",
+      "kind": "khong-dau-go-sai",
+      "set": "tune",
+      "relevant": {
+        "p4": 2
+      }
+    },
+    {
+      "query": "cam bien bui",
+      "kind": "khong-dau-go-sai",
+      "set": "tune",
+      "relevant": {
+        "t13": 2,
+        "p6": 2
+      }
+    },
+    {
+      "query": "robto giao hang",
+      "kind": "khong-dau-go-sai",
+      "set": "tune",
+      "relevant": {
+        "p10": 2
+      }
+    },
+    {
+      "query": "nguoi cao tuoi",
+      "kind": "khong-dau-go-sai",
+      "set": "tune",
+      "relevant": {
+        "p22": 2,
+        "t17": 2
+      }
+    },
+    {
+      "query": "trich dan",
+      "kind": "khong-dau-go-sai",
+      "set": "tune",
+      "relevant": {
+        "t20": 2
+      }
+    },
+    {
+      "query": "tieu chi cham diem",
+      "kind": "khong-dau-go-sai",
+      "set": "tune",
+      "relevant": {
+        "d14": 2
+      }
+    },
+    {
+      "query": "du toan kinh phi",
+      "kind": "khong-dau-go-sai",
+      "set": "tune",
+      "relevant": {
+        "d6": 2,
+        "t16": 1
+      }
+    },
+    {
+      "query": "ngon ngu ky hieu",
+      "kind": "khong-dau-go-sai",
+      "set": "tune",
+      "relevant": {
+        "p18": 2
+      }
+    },
+    {
+      "query": "kinh tế vĩ mô",
+      "kind": "khong-co-dap-an",
+      "set": "tune",
+      "relevant": {}
+    },
+    {
+      "query": "bóng đá nữ",
+      "kind": "khong-co-dap-an",
+      "set": "tune",
+      "relevant": {}
+    },
+    {
+      "query": "công thức nấu phở",
+      "kind": "khong-co-dap-an",
+      "set": "tune",
+      "relevant": {}
+    },
+    {
+      "query": "điều trị ung thư phổi",
+      "kind": "khong-co-dap-an",
+      "set": "tune",
+      "relevant": {}
+    },
+    {
+      "query": "thị trường chứng khoán",
+      "kind": "khong-co-dap-an",
+      "set": "tune",
+      "relevant": {}
+    },
+    {
+      "query": "lịch sử triều Nguyễn",
+      "kind": "khong-co-dap-an",
+      "set": "tune",
+      "relevant": {}
+    },
+    {
+      "query": "thiết kế cầu thép",
+      "kind": "khong-co-dap-an",
+      "set": "tune",
+      "relevant": {}
+    },
+    {
+      "query": "động đất và sóng thần",
+      "kind": "khong-co-dap-an",
+      "set": "tune",
+      "relevant": {}
+    },
+    {
+      "query": "luật hôn nhân",
+      "kind": "khong-co-dap-an",
+      "set": "tune",
+      "relevant": {}
+    },
+    {
+      "query": "vắc xin cúm",
+      "kind": "khong-co-dap-an",
+      "set": "tune",
+      "relevant": {}
+    },
+    {
+      "query": "năng lượng hạt nhân",
+      "kind": "khong-co-dap-an",
+      "set": "tune",
+      "relevant": {}
+    },
+    {
+      "query": "du lịch Đà Lạt",
+      "kind": "khong-co-dap-an",
+      "set": "tune",
+      "relevant": {}
+    },
+    {
+      "query": "học đàn piano",
+      "kind": "khong-co-dap-an",
+      "set": "tune",
+      "relevant": {}
+    },
+    {
+      "query": "thơ Xuân Diệu",
+      "kind": "khong-co-dap-an",
+      "set": "tune",
+      "relevant": {}
+    },
+    {
+      "query": "nuôi tôm nước lợ",
+      "kind": "khong-co-dap-an",
+      "set": "tune",
+      "relevant": {}
+    },
+    {
+      "query": "giá vàng hôm nay",
+      "kind": "khong-co-dap-an",
+      "set": "tune",
+      "relevant": {}
+    },
+    {
+      "query": "thiên văn học",
+      "kind": "khong-co-dap-an",
+      "set": "tune",
+      "relevant": {}
+    },
+    {
+      "query": "tàu vũ trụ",
+      "kind": "khong-co-dap-an",
+      "set": "tune",
+      "relevant": {}
+    },
+    {
+      "query": "nhận dạng giọng nói",
+      "kind": "khong-co-dap-an",
+      "set": "tune",
+      "relevant": {}
+    },
+    {
+      "query": "xe đạp điện",
+      "kind": "khong-co-dap-an",
+      "set": "tune",
+      "relevant": {}
+    },
+    {
+      "query": "pin mặt trời",
+      "kind": "khong-co-dap-an",
+      "set": "tune",
+      "relevant": {}
+    },
+    {
+      "query": "máy bay không người lái",
+      "kind": "khong-co-dap-an",
+      "set": "tune",
+      "relevant": {}
+    },
+    {
+      "query": "phát hiện tin giả",
+      "kind": "khong-co-dap-an",
+      "set": "tune",
+      "relevant": {}
+    },
+    {
+      "query": "chẩn đoán ảnh X-quang",
+      "kind": "khong-co-dap-an",
+      "set": "tune",
+      "relevant": {}
+    },
+    {
+      "query": "game nhập vai",
+      "kind": "khong-co-dap-an",
+      "set": "tune",
+      "relevant": {}
+    },
+    {
+      "query": "thời trang bền vững",
+      "kind": "khong-co-dap-an",
+      "set": "tune",
+      "relevant": {}
+    },
+    {
+      "query": "tâm lý tội phạm",
+      "kind": "khong-co-dap-an",
+      "set": "tune",
+      "relevant": {}
+    },
+    {
+      "query": "giá nhà đất",
+      "kind": "khong-co-dap-an",
+      "set": "tune",
+      "relevant": {}
+    },
+    {
+      "query": "kiến trúc nhà cổ",
+      "kind": "khong-co-dap-an",
+      "set": "tune",
+      "relevant": {}
+    },
+    {
+      "query": "nhạc cổ điển",
+      "kind": "khong-co-dap-an",
+      "set": "tune",
+      "relevant": {}
+    },
+    {
+      "query": "chăn nuôi bò sữa",
+      "kind": "khong-co-dap-an",
+      "set": "tune",
+      "relevant": {}
+    },
+    {
+      "query": "đấu thầu xây dựng",
+      "kind": "khong-co-dap-an",
+      "set": "tune",
+      "relevant": {}
+    },
+    {
+      "query": "dự đoán lượng điện dùng",
+      "kind": "dien-dat-khac",
+      "set": "test",
+      "relevant": {
+        "p2": 2
+      }
+    },
+    {
+      "query": "đo khói bụi trong trường",
+      "kind": "dien-dat-khac",
+      "set": "test",
+      "relevant": {
+        "p6": 2,
+        "t13": 1
+      }
+    },
+    {
+      "query": "kiểm tra bằng đại học thật hay giả",
+      "kind": "dien-dat-khac",
+      "set": "test",
+      "relevant": {
+        "p8": 2
+      }
+    },
+    {
+      "query": "hack thử hệ thống để tìm lỗ hổng",
+      "kind": "dien-dat-khac",
+      "set": "test",
+      "relevant": {
+        "p9": 2,
+        "d9": 1
+      }
+    },
+    {
+      "query": "luật dài quá muốn đọc bản ngắn",
+      "kind": "dien-dat-khac",
+      "set": "test",
+      "relevant": {
+        "p13": 2
+      }
+    },
+    {
+      "query": "review tốt xấu trên Shopee",
+      "kind": "dien-dat-khac",
+      "set": "test",
+      "relevant": {
+        "p16": 2,
+        "d22": 1
+      }
+    },
+    {
+      "query": "rau sạch trồng trong nhà",
+      "kind": "dien-dat-khac",
+      "set": "test",
+      "relevant": {
+        "p17": 2
+      }
+    },
+    {
+      "query": "uống thuốc đúng giờ",
+      "kind": "dien-dat-khac",
+      "set": "test",
+      "relevant": {
+        "p22": 2
+      }
+    },
+    {
+      "query": "đi xe buýt nhanh hơn",
+      "kind": "dien-dat-khac",
+      "set": "test",
+      "relevant": {
+        "p19": 2
+      }
+    },
+    {
+      "query": "đánh nhãn dữ liệu",
+      "kind": "dien-dat-khac",
+      "set": "test",
+      "relevant": {
+        "t2": 2
+      }
+    },
+    {
+      "query": "đặt câu hỏi khảo sát",
+      "kind": "dien-dat-khac",
+      "set": "test",
+      "relevant": {
+        "t5": 2
+      }
+    },
+    {
+      "query": "backup database",
+      "kind": "dien-dat-khac",
+      "set": "test",
+      "relevant": {
+        "t9": 2
+      }
+    },
+    {
+      "query": "login hai lớp",
+      "kind": "dien-dat-khac",
+      "set": "test",
+      "relevant": {
+        "t10": 2
+      }
+    },
+    {
+      "query": "hỏi giá nhà cung cấp",
+      "kind": "dien-dat-khac",
+      "set": "test",
+      "relevant": {
+        "t16": 2
+      }
+    },
+    {
+      "query": "gặp gỡ công ty đối tác",
+      "kind": "dien-dat-khac",
+      "set": "test",
+      "relevant": {
+        "t22": 2,
+        "d16": 1
+      }
+    },
+    {
+      "query": "bản tiếng Anh của abstract",
+      "kind": "dien-dat-khac",
+      "set": "test",
+      "relevant": {
+        "t25": 2
+      }
+    },
+    {
+      "query": "clip quảng cáo",
+      "kind": "dien-dat-khac",
+      "set": "test",
+      "relevant": {
+        "t26": 2,
+        "d28": 1
+      }
+    },
+    {
+      "query": "LSTM",
+      "kind": "dien-dat-khac",
+      "set": "test",
+      "relevant": {
+        "d2": 2,
+        "p2": 2,
+        "t6": 2
+      }
+    },
+    {
+      "query": "code review",
+      "kind": "dien-dat-khac",
+      "set": "test",
+      "relevant": {
+        "d8": 2
+      }
+    },
+    {
+      "query": "làm nhỏ mạng nơ-ron",
+      "kind": "dien-dat-khac",
+      "set": "test",
+      "relevant": {
+        "d10": 2
+      }
+    },
+    {
+      "query": "hệ thống không bị sập khi một phần lỗi",
+      "kind": "dien-dat-khac",
+      "set": "test",
+      "relevant": {
+        "d15": 2
+      }
+    },
+    {
+      "query": "quyền sở hữu sáng chế chung",
+      "kind": "dien-dat-khac",
+      "set": "test",
+      "relevant": {
+        "d16": 2
+      }
+    },
+    {
+      "query": "tiết kiệm pin cho cảm biến",
+      "kind": "dien-dat-khac",
+      "set": "test",
+      "relevant": {
+        "d23": 2
+      }
+    },
+    {
+      "query": "khử nhiễu ảnh",
+      "kind": "dien-dat-khac",
+      "set": "test",
+      "relevant": {
+        "d30": 2
+      }
+    },
+    {
+      "query": "nghị định",
+      "kind": "tu-khoa",
+      "set": "test",
+      "relevant": {
+        "p13": 2
+      }
+    },
+    {
+      "query": "chai PET",
+      "kind": "tu-khoa",
+      "set": "test",
+      "relevant": {
+        "p21": 2
+      }
+    },
+    {
+      "query": "Postgres",
+      "kind": "tu-khoa",
+      "set": "test",
+      "relevant": {
+        "t9": 2
+      }
+    },
+    {
+      "query": "ANOVA",
+      "kind": "tu-khoa",
+      "set": "test",
+      "relevant": {
+        "t23": 2
+      }
+    },
+    {
+      "query": "APA",
+      "kind": "tu-khoa",
+      "set": "test",
+      "relevant": {
+        "t20": 2
+      }
+    },
+    {
+      "query": "GPU",
+      "kind": "tu-khoa",
+      "set": "test",
+      "relevant": {
+        "t21": 2
+      }
+    },
+    {
+      "query": "kính hiển vi",
+      "kind": "tu-khoa",
+      "set": "test",
+      "relevant": {
+        "d29": 2
+      }
+    },
+    {
+      "query": "khoảng tin cậy",
+      "kind": "tu-khoa",
+      "set": "test",
+      "relevant": {
+        "d27": 2
+      }
+    },
+    {
+      "query": "Otsu",
+      "kind": "tu-khoa",
+      "set": "test",
+      "relevant": {
+        "d30": 2
+      }
+    },
+    {
+      "query": "hoá chất",
+      "kind": "tu-khoa",
+      "set": "test",
+      "relevant": {
+        "d11": 2
+      }
+    },
+    {
+      "query": "khảo sát giấc ngủ có bao nhiêu người",
+      "kind": "cau-hoi",
+      "set": "test",
+      "relevant": {
+        "p11": 2,
+        "d13": 1
+      }
+    },
+    {
+      "query": "nhật ký truy cập giữ trong bao lâu",
+      "kind": "cau-hoi",
+      "set": "test",
+      "relevant": {
+        "d26": 2
+      }
+    },
+    {
+      "query": "phần trình bày được mấy điểm",
+      "kind": "cau-hoi",
+      "set": "test",
+      "relevant": {
+        "d14": 2
+      }
+    },
+    {
+      "query": "hạn nộp bản nháp dời sang khi nào",
+      "kind": "cau-hoi",
+      "set": "test",
+      "relevant": {
+        "d4": 2
+      }
+    },
+    {
+      "query": "tiền kinh phí lấy từ đâu",
+      "kind": "cau-hoi",
+      "set": "test",
+      "relevant": {
+        "d6": 2
+      }
+    },
+    {
+      "query": "làm mạch cảm biến cần những gì",
+      "kind": "cau-hoi",
+      "set": "test",
+      "relevant": {
+        "t13": 2,
+        "d23": 1
+      }
+    },
+    {
+      "query": "nên dùng mẫu hạt cỡ nào khi nghiền",
+      "kind": "cau-hoi",
+      "set": "test",
+      "relevant": {
+        "t27": 2
+      }
+    },
+    {
+      "query": "ai được xem thông tin của người trả lời phỏng vấn",
+      "kind": "cau-hoi",
+      "set": "test",
+      "relevant": {
+        "d3": 2
+      }
+    },
+    {
+      "query": "cần đọc bao nhiêu bài báo cho phần tổng quan",
+      "kind": "cau-hoi",
+      "set": "test",
+      "relevant": {
+        "t4": 2
+      }
+    },
+    {
+      "query": "robot tránh vật cản bằng cách nào",
+      "kind": "cau-hoi",
+      "set": "test",
+      "relevant": {
+        "p10": 2
+      }
+    },
+    {
+      "query": "du bao dien nang",
+      "kind": "khong-dau-go-sai",
+      "set": "test",
+      "relevant": {
+        "p2": 2
+      }
+    },
+    {
+      "query": "gan nhan anh",
+      "kind": "khong-dau-go-sai",
+      "set": "test",
+      "relevant": {
+        "t2": 2
+      }
+    },
+    {
+      "query": "lo trinh xe buyt",
+      "kind": "khong-dau-go-sai",
+      "set": "test",
+      "relevant": {
+        "p19": 2
+      }
+    },
+    {
+      "query": "dang nhap",
+      "kind": "khong-dau-go-sai",
+      "set": "test",
+      "relevant": {
+        "t10": 2
+      }
+    },
+    {
+      "query": "phan bien",
+      "kind": "khong-dau-go-sai",
+      "set": "test",
+      "relevant": {
+        "d24": 2
+      }
+    },
+    {
+      "query": "nha kinh trong rau",
+      "kind": "khong-dau-go-sai",
+      "set": "test",
+      "relevant": {
+        "p17": 2
+      }
+    },
+    {
+      "query": "kiem thu tu dogn",
+      "kind": "khong-dau-go-sai",
+      "set": "test",
+      "relevant": {
+        "t11": 2
+      }
+    },
+    {
+      "query": "tom tat van ban phap luat",
+      "kind": "khong-dau-go-sai",
+      "set": "test",
+      "relevant": {
+        "p13": 2
+      }
+    },
+    {
+      "query": "bầu cử tổng thống",
+      "kind": "khong-co-dap-an",
+      "set": "test",
+      "relevant": {}
+    },
+    {
+      "query": "học tiếng Nhật",
+      "kind": "khong-co-dap-an",
+      "set": "test",
+      "relevant": {}
+    },
+    {
+      "query": "thuế thu nhập cá nhân",
+      "kind": "khong-co-dap-an",
+      "set": "test",
+      "relevant": {}
+    },
+    {
+      "query": "sửa ống nước",
+      "kind": "khong-co-dap-an",
+      "set": "test",
+      "relevant": {}
+    },
+    {
+      "query": "khủng long",
+      "kind": "khong-co-dap-an",
+      "set": "test",
+      "relevant": {}
+    },
+    {
+      "query": "lịch thi đấu World Cup",
+      "kind": "khong-co-dap-an",
+      "set": "test",
+      "relevant": {}
+    },
+    {
+      "query": "chữa đau lưng",
+      "kind": "khong-co-dap-an",
+      "set": "test",
+      "relevant": {}
+    },
+    {
+      "query": "trồng hoa lan",
+      "kind": "khong-co-dap-an",
+      "set": "test",
+      "relevant": {}
+    },
+    {
+      "query": "quản lý khách sạn",
+      "kind": "khong-co-dap-an",
+      "set": "test",
+      "relevant": {}
+    },
+    {
+      "query": "mổ tim",
+      "kind": "khong-co-dap-an",
+      "set": "test",
+      "relevant": {}
+    },
+    {
+      "query": "rượu vang",
+      "kind": "khong-co-dap-an",
+      "set": "test",
+      "relevant": {}
+    },
+    {
+      "query": "phân bón cho cà phê",
+      "kind": "khong-co-dap-an",
+      "set": "test",
+      "relevant": {}
+    },
+    {
+      "query": "đá quý",
+      "kind": "khong-co-dap-an",
+      "set": "test",
+      "relevant": {}
+    },
+    {
+      "query": "bảo hiểm xe máy",
+      "kind": "khong-co-dap-an",
+      "set": "test",
+      "relevant": {}
+    },
+    {
+      "query": "nhiếp ảnh chân dung",
+      "kind": "khong-co-dap-an",
+      "set": "test",
+      "relevant": {}
+    },
+    {
+      "query": "đường sắt cao tốc",
+      "kind": "khong-co-dap-an",
+      "set": "test",
+      "relevant": {}
+    }
+  ]
+}

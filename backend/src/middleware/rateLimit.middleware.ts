@@ -1,66 +1,59 @@
-import rateLimit from 'express-rate-limit';
+import { Request, Response, NextFunction } from 'express';
+import jwt from 'jsonwebtoken';
+import { rateLimit, ipKeyGenerator } from 'express-rate-limit';
+import type { JWTPayload } from './auth.middleware';
+
+const WINDOW_MS = 15 * 60 * 1000;
+
+/** A whole school can share one IP, so people who are logged in are counted one by one. */
+const byUser = (req: Request) => {
+  try {
+    const token = req.headers.authorization?.split(' ')[1] ?? '';
+    return (jwt.verify(token, process.env.JWT_SECRET!) as JWTPayload).userId;
+  } catch {
+    return ipKeyGenerator(req.ip ?? '');
+  }
+};
+
+/** Counts only in production. */
+const limiter = (options: Parameters<typeof rateLimit>[0] & { message: string }) =>
+  process.env.NODE_ENV === 'production'
+    ? rateLimit({
+        windowMs: WINDOW_MS,
+        standardHeaders: true,
+        legacyHeaders: false,
+        ...options,
+        message: { error: options.message },
+      })
+    : (req: Request, res: Response, next: NextFunction) => next();
 
 /**
- * Rate limiter for authentication endpoints
- * Prevents brute force attacks on login/register
- * Disabled in development, enabled in production
+ * Login and sign-up: failed attempts per IP. Guessing one account's password is stopped earlier,
+ * by locking that account; this one is for trying many accounts, and must not lock out a school.
  */
-export const authLimiter = process.env.NODE_ENV === 'production' 
-  ? rateLimit({
-      windowMs: 15 * 60 * 1000, // 15 minutes
-      max: 20, // 20 requests per window per IP
-      message: 'Quá nhiều lần thử đăng nhập từ IP này, vui lòng thử lại sau 15 phút.',
-      standardHeaders: true,
-      legacyHeaders: false,
-      skipSuccessfulRequests: true,
-      skipFailedRequests: false,
-    })
-  : (req: any, res: any, next: any) => next(); // No rate limit in development
+export const authLimiter = limiter({
+  limit: 100,
+  skipSuccessfulRequests: true,
+  message: 'Quá nhiều lần thử đăng nhập từ mạng này, vui lòng thử lại sau 15 phút.',
+});
 
-/**
- * Rate limiter for password reset requests
- * Prevents abuse of password reset functionality
- * Disabled in development, enabled in production
- */
-export const passwordResetLimiter = process.env.NODE_ENV === 'production'
-  ? rateLimit({
-      windowMs: 15 * 60 * 1000, // 15 minutes
-      max: 10, // 10 requests per hour per IP
-      message: 'Quá nhiều yêu cầu đặt lại mật khẩu từ IP này, vui lòng thử lại sau 1 giờ.',
-      standardHeaders: true,
-      legacyHeaders: false,
-    })
-  : (req: any, res: any, next: any) => next(); // No rate limit in development
+/** Forgotten passwords, per IP */
+export const passwordResetLimiter = limiter({
+  limit: 50,
+  message: 'Quá nhiều yêu cầu đặt lại mật khẩu từ mạng này, vui lòng thử lại sau 15 phút.',
+});
 
-/**
- * Rate limiter for email verification resend
- * Prevents spam of verification emails
- * Disabled in development, enabled in production
- */
-export const emailVerificationLimiter = process.env.NODE_ENV === 'production'
-  ? rateLimit({
-      windowMs: 15 * 60 * 1000, // 15 minutes
-      max: 5, // 5 requests per hour per IP
-      message: 'Quá nhiều yêu cầu gửi lại email xác minh từ IP này, vui lòng thử lại sau 1 giờ.',
-      standardHeaders: true,
-      legacyHeaders: false,
-    })
-  : (req: any, res: any, next: any) => next(); // No rate limit in development
+/** Sending the verification email again */
+export const emailVerificationLimiter = limiter({
+  limit: 5,
+  keyGenerator: byUser,
+  message: 'Quá nhiều yêu cầu gửi lại email xác minh, vui lòng thử lại sau 15 phút.',
+});
 
-/**
- * General API rate limiter
- * Applied to all API endpoints
- * Disabled in development, enabled in production
- */
-export const apiLimiter = process.env.NODE_ENV === 'production'
-  ? rateLimit({
-      windowMs: 5 * 60 * 1000, // 5 minutes
-      max: 1000, // 1000 requests per window per IP
-      message: 'Quá nhiều yêu cầu từ IP này, vui lòng thử lại sau.',
-      standardHeaders: true,
-      legacyHeaders: false,
-      skipSuccessfulRequests: false,
-      skipFailedRequests: false,
-    })
-  : (req: any, res: any, next: any) => next(); // No rate limit in development
-
+/** Everything else */
+export const apiLimiter = limiter({
+  windowMs: 5 * 60 * 1000,
+  limit: 1000,
+  keyGenerator: byUser,
+  message: 'Quá nhiều yêu cầu, vui lòng thử lại sau vài phút.',
+});

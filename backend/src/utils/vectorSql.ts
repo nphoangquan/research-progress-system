@@ -17,13 +17,3 @@ export function embeddingToPgVectorLiteral(embedding: number[]): string {
   }
   return '[' + embedding.join(',') + ']';
 }
-
-/**
- * Ánh xạ khoảng cách L2 từ pgvector (`<->`, cùng họ index IVFFlat `vector_l2_ops`) sang điểm dạng 0..1 để hiển thị/sắp xếp.
- */
-export function l2DistanceToSemanticScore(distance: number): number {
-  if (!Number.isFinite(distance) || distance < 0) {
-    return 0;
-  }
-  return 1 / (1 + distance);
-}

@@ -19,28 +19,34 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\""]
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER"']
       interval: 5s
       timeout: 5s
       retries: 10
     restart: always
     mem_limit: 512m
-    cpus: "1.0"
+    cpus: '1.0'
     logging:
       driver: json-file
       options:
-        max-size: "10m"
-        max-file: "3"
+        max-size: '10m'
+        max-file: '3'
 
   backend:
     build:
-      context: ./backend
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: backend/Dockerfile
     image: nphoangquan/research-progress-backend:1.0.0
     env_file:
       - .env.docker
+    environment:
+      # Số proxy đứng trước backend: nginx của service web = 1; thêm 1 nếu có Cloudflare/nginx ngoài
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
+      # "Hôm nay", hạn nộp và nhắc hạn tính theo giờ này
+      TZ: ${TZ:-Asia/Ho_Chi_Minh}
     ports:
-      - "3000:3000"
+      # Chỉ mở cho máy chủ: gọi thẳng cổng này từ ngoài sẽ giả được IP qua X-Forwarded-For
+      - '127.0.0.1:3000:3000'
     volumes:
       - backend_uploads:/app/uploads
       - backend_logs:/app/logs
@@ -49,33 +55,33 @@ services:
         condition: service_healthy
     restart: always
     mem_limit: 1g
-    cpus: "1.0"
+    cpus: '1.0'
     logging:
       driver: json-file
       options:
-        max-size: "10m"
-        max-file: "3"
+        max-size: '10m'
+        max-file: '3'
 
   web:
     build:
-      context: ./frontend
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: frontend/Dockerfile
       args:
         VITE_API_URL: ${VITE_API_URL:-/api}
     image: nphoangquan/research-progress-web:1.0.0
     ports:
-      - "80:80"
+      - '80:80'
     depends_on:
       backend:
         condition: service_healthy
     restart: always
     mem_limit: 256m
-    cpus: "0.5"
+    cpus: '0.5'
     logging:
       driver: json-file
       options:
-        max-size: "5m"
-        max-file: "3"
+        max-size: '5m'
+        max-file: '3'
 
 volumes:
   postgres_data:

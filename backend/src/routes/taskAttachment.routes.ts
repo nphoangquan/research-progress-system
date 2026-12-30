@@ -3,11 +3,17 @@ import {
   uploadAttachment,
   uploadMultipleAttachments,
   getAttachments,
+  downloadAttachment,
   deleteAttachment,
-  updateAttachment
+  updateAttachment,
 } from '../controllers/taskAttachment.controller';
 import { verifyToken } from '../middleware/auth.middleware';
-import { upload, uploadMultiple, handleUploadError } from '../middleware/upload.middleware';
+import {
+  upload,
+  uploadMultiple,
+  handleUploadError,
+  cleanupFilesAfterResponse,
+} from '../middleware/upload.middleware';
 
 const router = Router();
 
@@ -20,7 +26,13 @@ router.use(verifyToken);
  * @access  Private (Project member)
  * @body    { file: File, description?: string }
  */
-router.post('/:taskId/upload', upload.single('file'), handleUploadError, uploadAttachment);
+router.post(
+  '/:taskId/upload',
+  upload.single('file'),
+  handleUploadError,
+  cleanupFilesAfterResponse,
+  uploadAttachment,
+);
 
 /**
  * @route   POST /api/task-attachments/:taskId/upload-multiple
@@ -28,7 +40,13 @@ router.post('/:taskId/upload', upload.single('file'), handleUploadError, uploadA
  * @access  Private (Project member)
  * @body    { files: File[], descriptions?: string[] }
  */
-router.post('/:taskId/upload-multiple', uploadMultiple.array('files', 10), handleUploadError, uploadMultipleAttachments);
+router.post(
+  '/:taskId/upload-multiple',
+  uploadMultiple.array('files', 10),
+  handleUploadError,
+  cleanupFilesAfterResponse,
+  uploadMultipleAttachments,
+);
 
 /**
  * @route   GET /api/task-attachments/:taskId
@@ -36,6 +54,13 @@ router.post('/:taskId/upload-multiple', uploadMultiple.array('files', 10), handl
  * @access  Private (Project member)
  */
 router.get('/:taskId', getAttachments);
+
+/**
+ * @route   GET /api/task-attachments/:attachmentId/file
+ * @desc    Download an attachment
+ * @access  Private (Project member)
+ */
+router.get('/:attachmentId/file', downloadAttachment);
 
 /**
  * @route   PUT /api/task-attachments/:attachmentId

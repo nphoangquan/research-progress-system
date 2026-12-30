@@ -1,392 +1,252 @@
 import { useState } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
-import api from '../lib/axios';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Link } from 'react-router-dom';
+import { Check, Trash2 } from 'lucide-react';
 import toast from 'react-hot-toast';
-import { getErrorMessage } from '../utils/errorUtils';
-import { Bell, Check, CheckCheck, Trash2, Clock, FileText, CheckSquare, FolderOpen, AlertCircle } from 'lucide-react';
+import { Empty, LoadError, LoadingRows, PageHeader } from '../components/ui/Page';
 import Pagination from '../components/ui/Pagination';
+import Segmented from '../components/ui/Segmented';
 import SelectDropdown from '../components/ui/SelectDropdown';
-import { useWebSocketEvents } from '../hooks/useWebSocketEvents';
 import { useNotificationCount } from '../hooks/useNotificationCount';
+import { useWebSocketEvents } from '../hooks/useWebSocketEvents';
+import api from '../lib/axios';
+import { getErrorMessage } from '../utils/errorUtils';
+import { formatTimeAgo } from '../utils/taskUtils';
+import { askConfirm } from '../components/ui/Confirm';
+
+const TYPES = {
+  TASK_ASSIGNED: 'Giao nhiệm vụ',
+  TASK_COMPLETED: 'Nhiệm vụ đã duyệt',
+  DOCUMENT_UPLOADED: 'Tài liệu mới',
+  PROJECT_STATUS_CHANGED: 'Trạng thái dự án',
+  DEADLINE_APPROACHING: 'Sắp tới hạn',
+  COMMENT_ADDED: 'Bình luận mới',
+  TASK_GRADED: 'Chấm điểm',
+  TASK_GRADE_UPDATED: 'Sửa điểm',
+};
+
+const READ = [
+  { value: '', label: 'Tất cả' },
+  { value: 'false', label: 'Chưa đọc' },
+  { value: 'true', label: 'Đã đọc' },
+];
 
 interface Notification {
   id: string;
-  type: 'TASK_ASSIGNED' | 'TASK_COMPLETED' | 'DOCUMENT_UPLOADED' | 'PROJECT_STATUS_CHANGED' | 'DEADLINE_APPROACHING';
+  type: keyof typeof TYPES;
   title: string;
   message: string;
   isRead: boolean;
   projectId: string | null;
-  project: {
-    id: string;
-    title: string;
-  } | null;
+  project: { id: string; title: string } | null;
   createdAt: string;
 }
 
-const typeLabels: Record<Notification['type'], string> = {
-  TASK_ASSIGNED: 'Task được giao',
-  TASK_COMPLETED: 'Task hoàn thành',
-  DOCUMENT_UPLOADED: 'Tài liệu mới',
-  PROJECT_STATUS_CHANGED: 'Trạng thái dự án',
-  DEADLINE_APPROACHING: 'Deadline sắp đến',
-};
-
-const typeIcons: Record<Notification['type'], React.ComponentType<{ className?: string }>> = {
-  TASK_ASSIGNED: CheckSquare,
-  TASK_COMPLETED: CheckSquare,
-  DOCUMENT_UPLOADED: FileText,
-  PROJECT_STATUS_CHANGED: FolderOpen,
-  DEADLINE_APPROACHING: AlertCircle,
-};
+const PAGE_SIZE = 20;
 
 export default function Notifications() {
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [currentPage, setCurrentPage] = useState(1);
-  const [filters, setFilters] = useState({
-    isRead: '',
-    type: '',
-  });
-  const pageSize = 20;
-
-  // WebSocket integration for real-time updates
-  useWebSocketEvents({
-    onNotification: () => {
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
-      queryClient.invalidateQueries({ queryKey: ['notifications', 'unread-count'] });
-    },
-    onNotificationCount: (count: number) => {
-      queryClient.setQueryData(['notifications', 'unread-count'], { count });
-    },
-  });
-
-  // Fetch notifications
-  const { data, isLoading } = useQuery({
-    queryKey: ['notifications', filters, currentPage, pageSize],
-    queryFn: async () => {
-      const params = new URLSearchParams();
-      params.append('page', currentPage.toString());
-      params.append('limit', pageSize.toString());
-      if (filters.isRead) params.append('isRead', filters.isRead);
-      if (filters.type) params.append('type', filters.type);
-
-      const response = await api.get(`/notifications?${params.toString()}`);
-      return response.data;
-    },
-  });
-
-  const notifications: Notification[] = data?.notifications || [];
-  const pagination = data?.pagination;
+  const [isRead, setIsRead] = useState('');
+  const [type, setType] = useState('');
+  const [page, setPage] = useState(1);
   const { data: unreadCount = 0 } = useNotificationCount();
 
-  // Mark as read mutation
-  const markAsReadMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const response = await api.patch(`/notifications/${id}/read`);
-      return response.data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
-      queryClient.invalidateQueries({ queryKey: ['notifications', 'unread-count'] });
-      toast.success('Đã đánh dấu đã đọc');
-    },
-    onError: (error) => {
-      toast.error(getErrorMessage(error));
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ['notifications'] });
+
+  useWebSocketEvents({
+    onNotification: refresh,
+    onNotificationCount: (count: number) => {
+      queryClient.setQueryData(['notifications', 'unread-count'], count);
     },
   });
 
-  // Mark all as read mutation
-  const markAllAsReadMutation = useMutation({
-    mutationFn: async () => {
-      const response = await api.patch('/notifications/read-all');
-      return response.data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
-      queryClient.invalidateQueries({ queryKey: ['notifications', 'unread-count'] });
-      toast.success('Đã đánh dấu tất cả đã đọc');
-    },
-    onError: (error) => {
-      toast.error(getErrorMessage(error));
-    },
+  const { data, isError, refetch } = useQuery<{
+    notifications: Notification[];
+    pagination: { totalPages: number; total: number };
+  }>({
+    queryKey: ['notifications', { isRead, type }, page],
+    queryFn: async () =>
+      (
+        await api.get('/notifications', {
+          params: {
+            page,
+            limit: PAGE_SIZE,
+            ...(isRead && { isRead }),
+            ...(type && { type }),
+          },
+        })
+      ).data,
+    placeholderData: keepPreviousData,
   });
 
-  // Delete notification mutation
-  const deleteMutation = useMutation({
-    mutationFn: async (id: string) => {
-      const response = await api.delete(`/notifications/${id}`);
-      return response.data;
+  // One request, then the list and the number on the bell again
+  const change = useMutation({
+    mutationFn: ({ method, path }: { method: 'patch' | 'delete'; path: string; done?: string }) =>
+      api[method](`/notifications/${path}`),
+    onSuccess: (_, { method, path, done }) => {
+      // The last one on a page leaves nothing there
+      if (method === 'delete' && notifications.length === 1) setPage(Math.max(1, page - 1));
+      if (path === 'read') setPage(1);
+      refresh();
+      if (done) toast.success(done);
     },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
-      queryClient.invalidateQueries({ queryKey: ['notifications', 'unread-count'] });
-      toast.success('Đã xóa thông báo');
-    },
-    onError: (error) => {
-      toast.error(getErrorMessage(error));
-    },
+    onError: (error) => toast.error(getErrorMessage(error)),
   });
 
-  // Delete all read notifications mutation
-  const deleteAllReadMutation = useMutation({
-    mutationFn: async () => {
-      const response = await api.delete('/notifications/read');
-      return response.data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['notifications'] });
-      queryClient.invalidateQueries({ queryKey: ['notifications', 'unread-count'] });
-      toast.success('Đã xóa tất cả thông báo đã đọc');
-    },
-    onError: (error) => {
-      toast.error(getErrorMessage(error));
-    },
-  });
-
-  const handleMarkAsRead = (id: string) => {
-    markAsReadMutation.mutate(id);
-  };
-
-  const handleMarkAllAsRead = () => {
-    markAllAsReadMutation.mutate();
-  };
-
-  const handleDelete = (id: string) => {
-    if (window.confirm('Bạn có chắc chắn muốn xóa thông báo này?')) {
-      deleteMutation.mutate(id);
-    }
-  };
-
-  const handleDeleteAllRead = () => {
-    if (window.confirm('Bạn có chắc chắn muốn xóa tất cả thông báo đã đọc?')) {
-      deleteAllReadMutation.mutate();
-    }
-  };
-
-  const handleNotificationClick = (notification: Notification) => {
-    if (!notification.isRead) {
-      handleMarkAsRead(notification.id);
-    }
-
-    if (notification.projectId) {
-      navigate(`/projects/${notification.projectId}`);
-    }
-  };
-
-  const formatDate = (dateString: string) => {
-    const date = new Date(dateString);
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
-    const diffMins = Math.floor(diffMs / 60000);
-    const diffHours = Math.floor(diffMs / 3600000);
-    const diffDays = Math.floor(diffMs / 86400000);
-
-    if (diffMins < 1) return 'Vừa xong';
-    if (diffMins < 60) return `${diffMins} phút trước`;
-    if (diffHours < 24) return `${diffHours} giờ trước`;
-    if (diffDays < 7) return `${diffDays} ngày trước`;
-    return date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
-  };
+  const notifications = data?.notifications ?? [];
 
   return (
-    <div className="w-full">
-      {/* Header */}
-      <div className="page-header">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h1 className="page-title flex items-center gap-2">
-              <Bell className="w-6 h-6" />
-              Thông báo
-            </h1>
-            <p className="page-subtitle">
-              Xem và quản lý tất cả thông báo của bạn
-            </p>
-          </div>
-          <div className="flex items-center gap-2 flex-wrap">
-            {unreadCount > 0 && (
-              <button
-                onClick={handleMarkAllAsRead}
-                disabled={markAllAsReadMutation.isPending}
-                className="btn-secondary flex items-center gap-2"
-              >
-                <CheckCheck className="w-4 h-4" />
-                <span className="hidden sm:inline">Đánh dấu tất cả đã đọc</span>
-                <span className="sm:hidden">Tất cả</span>
-              </button>
-            )}
-            {notifications.some((n) => n.isRead) && (
-              <button
-                onClick={handleDeleteAllRead}
-                disabled={deleteAllReadMutation.isPending}
-                className="btn-danger flex items-center gap-2"
-              >
-                <Trash2 className="w-4 h-4" />
-                <span className="hidden sm:inline">Xóa đã đọc</span>
-                <span className="sm:hidden">Xóa</span>
-              </button>
-            )}
-          </div>
+    <>
+      <PageHeader
+        title="Thông báo"
+        subtitle={unreadCount > 0 ? `${unreadCount} thông báo chưa đọc` : 'Bạn đã đọc hết.'}
+      >
+        {unreadCount > 0 && (
+          <button
+            type="button"
+            onClick={() =>
+              change.mutate({
+                method: 'patch',
+                path: 'read-all',
+                done: 'Đã đánh dấu tất cả là đã đọc',
+              })
+            }
+            disabled={change.isPending}
+            className="btn-secondary"
+          >
+            Đánh dấu đã đọc hết
+          </button>
+        )}
+        {notifications.some((notification) => notification.isRead) && (
+          <button
+            type="button"
+            onClick={async () => {
+              const isSure = await askConfirm({
+                title: 'Xóa mọi thông báo đã đọc?',
+                text: 'Thông báo chưa đọc được giữ lại.',
+                action: 'Xóa đã đọc',
+                danger: true,
+              });
+              if (isSure)
+                change.mutate({
+                  method: 'delete',
+                  path: 'read',
+                  done: 'Đã xóa các thông báo đã đọc',
+                });
+            }}
+            disabled={change.isPending}
+            className="btn-secondary"
+          >
+            Xóa thông báo đã đọc
+          </button>
+        )}
+      </PageHeader>
+
+      <div className="mb-5 flex flex-wrap items-center gap-3">
+        <Segmented
+          label="Trạng thái"
+          options={READ}
+          value={isRead}
+          onChange={(value) => {
+            setIsRead(value);
+            setPage(1);
+          }}
+        />
+        <div className="w-full sm:w-60">
+          <SelectDropdown
+            label="Loại thông báo"
+            hideLabel
+            options={[
+              { id: '', fullName: 'Mọi loại' },
+              ...Object.entries(TYPES).map(([id, fullName]) => ({ id, fullName })),
+            ]}
+            value={type}
+            onChange={(value) => {
+              setType(value);
+              setPage(1);
+            }}
+          />
         </div>
       </div>
 
-      {/* Filters */}
-      <div className="mb-6">
-        <div className="flex items-end gap-4 flex-wrap">
-          <div className="w-full sm:w-auto sm:min-w-[200px]">
-            <SelectDropdown
-              label="Trạng thái"
-              value={filters.isRead}
-              onChange={(value) => {
-                setFilters((prev) => ({ ...prev, isRead: value }));
-                setCurrentPage(1);
-              }}
-              options={[
-                { id: '', fullName: 'Tất cả' },
-                { id: 'false', fullName: 'Chưa đọc' },
-                { id: 'true', fullName: 'Đã đọc' },
-              ]}
-              placeholder="Tất cả trạng thái"
-            />
-          </div>
-          <div className="w-full sm:w-auto sm:min-w-[200px]">
-            <SelectDropdown
-              label="Loại"
-              value={filters.type}
-              onChange={(value) => {
-                setFilters((prev) => ({ ...prev, type: value }));
-                setCurrentPage(1);
-              }}
-              options={[
-                { id: '', fullName: 'Tất cả' },
-                ...Object.entries(typeLabels).map(([value, label]) => ({ id: value, fullName: label })),
-              ]}
-              placeholder="Tất cả loại"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Notifications List */}
-      {isLoading ? (
-        <div className="card">
-          <div className="card-body">
-            <div className="flex items-center justify-center py-12">
-              <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
-              <p className="ml-4 text-gray-600">Đang tải thông báo...</p>
-            </div>
-          </div>
-        </div>
+      {isError && !data ? (
+        <LoadError what="thông báo" onRetry={refetch} />
+      ) : !data ? (
+        <LoadingRows what="thông báo" />
       ) : notifications.length === 0 ? (
-        <div className="card">
-          <div className="card-body">
-            <div className="text-center py-12">
-              <Bell className="w-12 h-12 text-gray-400 mx-auto mb-4" />
-              <p className="text-gray-600">Không có thông báo nào</p>
-            </div>
-          </div>
-        </div>
+        <Empty text={isRead || type ? 'Không có thông báo nào khớp.' : 'Chưa có thông báo nào.'} />
       ) : (
         <>
-          <div className="card">
-            <div className="divide-y divide-gray-200">
+          <ul className="border-t border-gray-200">
             {notifications.map((notification) => {
-              const Icon = typeIcons[notification.type];
+              const { id, title, message, project, projectId, createdAt } = notification;
+              const markRead = () => change.mutate({ method: 'patch', path: `${id}/read` });
+              const heading = `text-left ${notification.isRead ? '' : 'font-semibold'}`;
               return (
-                <div
-                  key={notification.id}
-                  className={`px-6 py-4 hover:bg-gray-50 transition-colors ${
-                    !notification.isRead ? 'bg-blue-50' : ''
-                  }`}
-                >
-                  <div className="flex items-start gap-4">
-                    <div className={`flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center ${
-                      !notification.isRead ? 'bg-blue-100 text-blue-600' : 'bg-gray-100 text-gray-600'
-                    }`}>
-                      <Icon className="w-5 h-5" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-start justify-between gap-4">
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-1">
-                            <h3
-                              className={`font-medium ${
-                                !notification.isRead ? 'text-gray-900' : 'text-gray-700'
-                              } cursor-pointer truncate`}
-                              onClick={() => handleNotificationClick(notification)}
-                              title={notification.title}
-                            >
-                              {notification.title}
-                            </h3>
-                            {!notification.isRead && (
-                              <span className="flex-shrink-0 w-2 h-2 bg-blue-600 rounded-full"></span>
-                            )}
-                          </div>
-                          <p
-                            className="text-sm text-gray-600 mb-2 line-clamp-2 cursor-pointer"
-                            onClick={() => handleNotificationClick(notification)}
-                            title={notification.message}
-                          >
-                            {notification.message}
-                          </p>
-                          <div className="flex items-center gap-4 text-xs text-gray-500">
-                            <span className="flex items-center gap-1">
-                              <Clock className="w-3 h-3" />
-                              {formatDate(notification.createdAt)}
-                            </span>
-                            {notification.project && (
-                              <span className="flex items-center gap-1 truncate" title={notification.project.title}>
-                                <FolderOpen className="w-3 h-3" />
-                                <span className="truncate">{notification.project.title}</span>
-                              </span>
-                            )}
-                            <span className="text-gray-400">{typeLabels[notification.type]}</span>
-                          </div>
-                        </div>
-                        <div className="flex items-center gap-2 flex-shrink-0">
-                          {!notification.isRead && (
-                            <button
-                              onClick={() => handleMarkAsRead(notification.id)}
-                              disabled={markAsReadMutation.isPending}
-                              className="p-2 text-gray-600 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors disabled:opacity-50"
-                              title="Đánh dấu đã đọc"
-                            >
-                              <Check className="w-4 h-4" />
-                            </button>
-                          )}
-                          <button
-                            onClick={() => handleDelete(notification.id)}
-                            disabled={deleteMutation.isPending}
-                            className="p-2 text-gray-600 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
-                            title="Xóa"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </button>
-                        </div>
-                      </div>
-                    </div>
+                <li key={id} className="flex gap-3 border-b border-gray-200 py-3">
+                  <span
+                    className={`mt-2 h-2 w-2 shrink-0 rounded-full ${notification.isRead ? '' : 'bg-gray-900'}`}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <h2 className="break-words">
+                      {!notification.isRead && <span className="sr-only">Chưa đọc: </span>}
+                      {projectId ? (
+                        <Link
+                          to={`/projects/${projectId}`}
+                          onClick={() => !notification.isRead && markRead()}
+                          className={`hv ${heading}`}
+                        >
+                          {title}
+                        </Link>
+                      ) : (
+                        <span className={heading}>{title}</span>
+                      )}
+                    </h2>
+                    <p className="break-words text-gray-600">{message}</p>
+                    <p className="mt-0.5 text-sm text-gray-500">
+                      {[formatTimeAgo(createdAt), TYPES[notification.type], project?.title]
+                        .filter(Boolean)
+                        .join(', ')}
+                    </p>
                   </div>
-                </div>
+                  {!notification.isRead && (
+                    <button
+                      type="button"
+                      onClick={markRead}
+                      disabled={change.isPending}
+                      aria-label={`Đánh dấu đã đọc: ${title}`}
+                      title="Đánh dấu đã đọc"
+                      className="iconbtn"
+                    >
+                      <Check aria-hidden className="h-4 w-4" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      change.mutate({ method: 'delete', path: id, done: 'Đã xóa thông báo' })
+                    }
+                    disabled={change.isPending}
+                    aria-label={`Xóa: ${title}`}
+                    title="Xóa"
+                    className="iconbtn hover:text-error-700"
+                  >
+                    <Trash2 aria-hidden className="h-4 w-4" />
+                  </button>
+                </li>
               );
             })}
-            </div>
-          </div>
-
-          {/* Pagination */}
-          {pagination && pagination.totalPages > 1 && (
-            <div className="mt-6">
-              <Pagination
-                currentPage={currentPage}
-                totalPages={pagination.totalPages}
-                totalCount={pagination.totalCount}
-                limit={pageSize}
-                onPageChange={setCurrentPage}
-              />
-            </div>
-          )}
+          </ul>
+          <Pagination
+            currentPage={page}
+            totalPages={data.pagination.totalPages}
+            totalCount={data.pagination.total}
+            limit={PAGE_SIZE}
+            onPageChange={setPage}
+            className="mt-6"
+          />
         </>
       )}
-    </div>
+    </>
   );
 }
-

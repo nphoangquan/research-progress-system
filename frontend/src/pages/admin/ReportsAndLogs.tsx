@@ -1,689 +1,325 @@
 import { useState } from 'react';
+import type { ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import api from '../../lib/axios';
-import { FileText, Activity, Shield, LogIn, Monitor, Download, Loader2, Filter } from 'lucide-react';
-import { getErrorMessage } from '../../utils/errorUtils';
+import { useDebounce } from 'use-debounce';
+import { Download } from 'lucide-react';
 import toast from 'react-hot-toast';
+import api from '../../lib/axios';
+import { getErrorMessage } from '../../utils/errorUtils';
+import { formatDateTime } from '../../utils/taskUtils';
+import { Check, Field } from '../../components/ui/Field';
+import { Empty, FilterToggle, LoadError, LoadingRows, PageHeader } from '../../components/ui/Page';
+import Pagination from '../../components/ui/Pagination';
+import Segmented from '../../components/ui/Segmented';
+import SelectDropdown from '../../components/ui/SelectDropdown';
+import Table, { type Column } from '../../components/ui/Table';
+import { activityTypeLabels } from '../analytics/utils';
 
 type LogType = 'activities' | 'audit' | 'login-attempts' | 'sessions' | 'system';
 
-interface Tab {
-  id: LogType;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-}
-
-const tabs: Tab[] = [
-  { id: 'activities', label: 'Hoạt động', icon: Activity },
-  { id: 'audit', label: 'Kiểm tra', icon: Shield },
-  { id: 'login-attempts', label: 'Đăng nhập', icon: LogIn },
-  { id: 'sessions', label: 'Phiên', icon: Monitor },
-  { id: 'system', label: 'Hệ thống', icon: FileText },
+const TABS: { value: LogType; label: string }[] = [
+  { value: 'activities', label: 'Hoạt động' },
+  { value: 'audit', label: 'Thay đổi của quản trị' },
+  { value: 'login-attempts', label: 'Đăng nhập' },
+  { value: 'sessions', label: 'Phiên' },
+  { value: 'system', label: 'Hệ thống' },
 ];
 
-interface Filters {
-  page: number;
-  limit: number;
-  userId?: string;
-  startDate?: string;
-  endDate?: string;
-  search?: string;
-  // Activity specific
-  type?: string;
-  projectId?: string;
-  // Audit specific
-  action?: string;
-  entityType?: string;
-  entityId?: string;
-  // Login attempts specific
-  email?: string;
-  success?: string;
-  ipAddress?: string;
-  // Sessions specific
-  activeOnly?: string;
-  // System specific
-  level?: string;
-}
+const actionLabels: Record<string, string> = {
+  CREATE: 'Tạo',
+  UPDATE: 'Cập nhật',
+  DELETE: 'Xóa',
+  ACTIVATE: 'Kích hoạt',
+  DEACTIVATE: 'Vô hiệu hóa',
+  RESET_PASSWORD: 'Đặt lại mật khẩu',
+};
+
+const entityLabels: Record<string, string> = {
+  User: 'Người dùng',
+  Project: 'Dự án',
+  Task: 'Nhiệm vụ',
+  Document: 'Tài liệu',
+  SystemSetting: 'Cài đặt hệ thống',
+};
+
+const toOptions = (labels: Record<string, string>) => [
+  { id: '', fullName: 'Tất cả' },
+  ...Object.entries(labels).map(([id, fullName]) => ({ id, fullName })),
+];
+
+const time = (value: string) => (
+  <span className="whitespace-nowrap">{value ? formatDateTime(value) : 'Không rõ'}</span>
+);
+const person = (log: any) => log.user?.fullName || log.user?.email || 'Không rõ';
+
+const columns: Record<LogType, Column<any>[]> = {
+  activities: [
+    { label: 'Thời gian', cell: (log) => time(log.createdAt) },
+    { label: 'Người dùng', cell: person },
+    { label: 'Việc', cell: (log) => activityTypeLabels[log.type] ?? log.type },
+    { label: 'Chi tiết', cell: (log) => log.description },
+    { label: 'Dự án', cell: (log) => log.project?.title ?? '–' },
+  ],
+  audit: [
+    { label: 'Thời gian', cell: (log) => time(log.createdAt) },
+    { label: 'Người làm', cell: person },
+    { label: 'Hành động', cell: (log) => actionLabels[log.action] ?? log.action },
+    { label: 'Đối tượng', cell: (log) => entityLabels[log.entityType] ?? log.entityType },
+    { label: 'IP', cell: (log) => log.ipAddress ?? '–' },
+    {
+      label: 'Thay đổi',
+      cell: (log) =>
+        log.changes ? (
+          <details>
+            <summary className="cursor-pointer">Xem thay đổi</summary>
+            <pre className="mt-2 max-w-md whitespace-pre-wrap text-[13px]">
+              {JSON.stringify(log.changes, null, 2)}
+            </pre>
+          </details>
+        ) : (
+          '–'
+        ),
+    },
+  ],
+  'login-attempts': [
+    { label: 'Thời gian', cell: (log) => time(log.failedAt) },
+    { label: 'Email', cell: (log) => log.email },
+    {
+      label: 'Kết quả',
+      cell: (log) => (log.success ? 'Thành công' : <span className="st late">Thất bại</span>),
+    },
+    { label: 'IP', cell: (log) => log.ipAddress ?? '–' },
+    {
+      label: 'Trình duyệt',
+      cell: (log) => <span className="text-[13px] text-gray-600">{log.userAgent ?? '–'}</span>,
+    },
+  ],
+  sessions: [
+    { label: 'Người dùng', cell: person },
+    { label: 'IP', cell: (log) => log.ipAddress ?? '–' },
+    { label: 'Đăng nhập lúc', cell: (log) => time(log.createdAt) },
+    { label: 'Dùng gần nhất', cell: (log) => time(log.lastActivityAt) },
+    { label: 'Hết hạn', cell: (log) => time(log.expiresAt) },
+    {
+      label: 'Trạng thái',
+      cell: (log) =>
+        new Date(log.expiresAt) > new Date() ? 'Còn hạn' : <span className="st">Hết hạn</span>,
+    },
+  ],
+  system: [
+    { label: 'Thời gian', cell: (log) => time(log.timestamp) },
+    {
+      label: 'Mức độ',
+      cell: (log) =>
+        log.level === 'error' ? (
+          <span className="st late">Lỗi</span>
+        ) : log.level === 'warn' ? (
+          <span className="st wait">Cảnh báo</span>
+        ) : (
+          <span className="st">{log.level ?? 'info'}</span>
+        ),
+    },
+    { label: 'Nội dung', cell: (log) => <code className="text-[13px]">{log.message}</code> },
+  ],
+};
+
+const NO_FILTERS = {
+  startDate: '',
+  endDate: '',
+  type: '',
+  search: '',
+  action: '',
+  entityType: '',
+  email: '',
+  success: '',
+  activeOnly: '',
+  level: '',
+};
+type Filters = typeof NO_FILTERS;
+
+const TAB_FILTERS: Record<LogType, (keyof Filters)[]> = {
+  activities: ['startDate', 'endDate', 'type', 'search'],
+  audit: ['startDate', 'endDate', 'action', 'entityType'],
+  'login-attempts': ['startDate', 'endDate', 'email', 'success'],
+  sessions: ['startDate', 'endDate', 'activeOnly'],
+  system: ['startDate', 'endDate', 'level'],
+};
 
 export default function ReportsAndLogs() {
   const [activeTab, setActiveTab] = useState<LogType>('activities');
-  const [filters, setFilters] = useState<Filters>({
-    page: 1,
-    limit: 50,
-  });
+  const [filters, setFilters] = useState(NO_FILTERS);
+  const [debouncedFilters] = useDebounce(filters, 300);
+  const [page, setPage] = useState(1);
   const [showFilters, setShowFilters] = useState(false);
 
-  // Build query params based on active tab and filters
-  const buildQueryParams = () => {
-    const params: any = {
-      page: filters.page,
-      limit: filters.limit,
-    };
+  const used = TAB_FILTERS[activeTab].filter((key) => filters[key]);
 
-    if (filters.startDate) params.startDate = filters.startDate;
-    if (filters.endDate) params.endDate = filters.endDate;
-    if (filters.userId) params.userId = filters.userId;
-    if (filters.search) params.search = filters.search;
+  const params: Record<string, string> = Object.fromEntries(
+    TAB_FILTERS[activeTab]
+      .filter((key) => debouncedFilters[key])
+      .map((key) => [key, debouncedFilters[key]]),
+  );
+  // Whole days where the reader is, including the last one
+  if (params.startDate) params.startDate = new Date(`${params.startDate}T00:00:00`).toISOString();
+  if (params.endDate) params.endDate = new Date(`${params.endDate}T23:59:59.999`).toISOString();
 
-    switch (activeTab) {
-      case 'activities':
-        if (filters.type) params.type = filters.type;
-        if (filters.projectId) params.projectId = filters.projectId;
-        break;
-      case 'audit':
-        if (filters.action) params.action = filters.action;
-        if (filters.entityType) params.entityType = filters.entityType;
-        if (filters.entityId) params.entityId = filters.entityId;
-        break;
-      case 'login-attempts':
-        if (filters.email) params.email = filters.email;
-        if (filters.success) params.success = filters.success;
-        if (filters.ipAddress) params.ipAddress = filters.ipAddress;
-        break;
-      case 'sessions':
-        if (filters.ipAddress) params.ipAddress = filters.ipAddress;
-        if (filters.activeOnly) params.activeOnly = filters.activeOnly;
-        break;
-      case 'system':
-        if (filters.level) params.level = filters.level;
-        break;
-    }
+  const { data, isError, isPlaceholderData, refetch } = useQuery({
+    queryKey: ['admin-logs', activeTab, params, page],
+    queryFn: async () =>
+      (await api.get(`/admin/logs/${activeTab}`, { params: { ...params, page, limit: 50 } })).data,
+    placeholderData: (previous, query) => (query?.queryKey[1] === activeTab ? previous : undefined),
+  });
+  // The log file comes oldest first
+  const logs: any[] = activeTab === 'system' ? [...(data?.logs ?? [])].reverse() : data?.logs;
 
-    return params;
+  const changeFilters = (changes: Partial<Filters>) => {
+    setFilters((prev) => ({ ...prev, ...changes }));
+    setPage(1);
   };
 
-  // Fetch logs based on active tab
-  const { data, isLoading, isError, error, refetch } = useQuery({
-    queryKey: ['admin-logs', activeTab, filters],
-    queryFn: async () => {
-      const params = buildQueryParams();
-      const response = await api.get(`/admin/logs/${activeTab}`, { params });
-      return response.data;
-    },
-  });
-
-  // Handle export
   const handleExport = async () => {
     try {
-      if (activeTab === 'system') {
-        toast.error('Không thể xuất nhật ký hệ thống. Vui lòng truy cập trực tiếp file log.');
-        return;
-      }
-
-      const params = buildQueryParams();
-      params.type = activeTab;
-      
+      const { type: activityType, ...rest } = params;
       const response = await api.get('/admin/logs/export', {
-        params,
+        params: { ...rest, activityType, type: activeTab },
         responseType: 'blob',
       });
-
-      // Check if response is error (check content type)
-      const contentType = response.headers['content-type'] || '';
-      if (contentType.includes('application/json')) {
-        // It's an error response
-        const text = await new Promise<string>((resolve) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result as string);
-          reader.readAsText(response.data);
-        });
-        const errorData = JSON.parse(text);
-        toast.error(errorData.error || 'Không thể xuất nhật ký');
-        return;
-      }
-
-      // Create download link
-      const url = window.URL.createObjectURL(new Blob([response.data]));
+      const url = URL.createObjectURL(response.data);
       const link = document.createElement('a');
       link.href = url;
-      link.setAttribute('download', `${activeTab}-logs-${new Date().toISOString().split('T')[0]}.csv`);
-      document.body.appendChild(link);
+      link.download = `${activeTab}-logs-${new Date().toISOString().split('T')[0]}.csv`;
       link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
-
+      URL.revokeObjectURL(url);
       toast.success('Xuất nhật ký thành công');
     } catch (error) {
       toast.error(getErrorMessage(error, 'Không thể xuất nhật ký'));
     }
   };
 
-  // Reset filters
-  const resetFilters = () => {
-    setFilters({
-      page: 1,
-      limit: 50,
-    });
-  };
-
-  // Render log table based on type
-  const renderLogTable = () => {
-    if (isLoading) {
-      return (
-        <div className="flex items-center justify-center py-12">
-          <Loader2 className="w-6 h-6 animate-spin text-gray-400" />
-        </div>
-      );
-    }
-
-    if (isError) {
-      return (
-        <div className="flex flex-col items-center justify-center py-12">
-          <p className="text-red-600 mb-4">
-            {error instanceof Error ? error.message : 'Không thể tải nhật ký'}
-          </p>
-          <button
-            onClick={() => refetch()}
-            className="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700"
-          >
-            Thử lại
-          </button>
-        </div>
-      );
-    }
-
-    if (!data || !data.logs || data.logs.length === 0) {
-      return (
-        <div className="text-center py-12 text-gray-500">
-          Không có dữ liệu nhật ký
-        </div>
-      );
-    }
-
-    switch (activeTab) {
-      case 'activities':
-        return (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Thời gian</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Loại</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Mô tả</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Người dùng</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Dự án</th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {data.logs.map((log: any) => (
-                  <tr key={log.id}>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {new Date(log.createdAt).toLocaleString('vi-VN')}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{log.type}</td>
-                    <td className="px-6 py-4 text-sm text-gray-900 max-w-md">
-                      <div className="truncate" title={log.description}>
-                        {log.description}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 max-w-xs">
-                      <div className="truncate" title={log.user?.fullName || log.user?.email || 'N/A'}>
-                        {log.user?.fullName || log.user?.email || 'N/A'}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 max-w-xs">
-                      <div className="truncate" title={log.project?.title || 'N/A'}>
-                        {log.project?.title || 'N/A'}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        );
-
-      case 'audit':
-        return (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Thời gian</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Hành động</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Loại thực thể</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Người dùng</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">IP</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Thay đổi</th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {data.logs.map((log: any) => (
-                  <tr key={log.id}>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {new Date(log.createdAt).toLocaleString('vi-VN')}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{log.action}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{log.entityType}</td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 max-w-xs">
-                      <div className="truncate" title={log.user?.fullName || log.user?.email || 'N/A'}>
-                        {log.user?.fullName || log.user?.email || 'N/A'}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{log.ipAddress || 'N/A'}</td>
-                    <td className="px-6 py-4 text-sm text-gray-900 max-w-md">
-                      <div className="truncate font-mono text-xs" title={log.changes ? JSON.stringify(log.changes, null, 2) : 'N/A'}>
-                        {log.changes ? JSON.stringify(log.changes, null, 2) : 'N/A'}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        );
-
-      case 'login-attempts':
-        return (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Thời gian</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Email</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Thành công</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">IP</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">User Agent</th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {data.logs.map((log: any) => (
-                  <tr key={log.id}>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {new Date(log.failedAt).toLocaleString('vi-VN')}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 max-w-xs">
-                      <div className="truncate" title={log.email}>
-                        {log.email}
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span
-                        className={`px-2 py-1 text-xs font-semibold rounded-full ${
-                          log.success
-                            ? 'bg-green-100 text-green-800'
-                            : 'bg-red-100 text-red-800'
-                        }`}
-                      >
-                        {log.success ? 'Thành công' : 'Thất bại'}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{log.ipAddress || 'N/A'}</td>
-                    <td className="px-6 py-4 text-sm text-gray-500 truncate max-w-xs">{log.userAgent || 'N/A'}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        );
-
-      case 'sessions':
-        return (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Người dùng</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">IP</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Tạo lúc</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Hết hạn</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Hoạt động cuối</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Trạng thái</th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {data.logs.map((log: any) => {
-                  const isActive = new Date(log.expiresAt) > new Date();
-                  return (
-                    <tr key={log.id}>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900 max-w-xs">
-                        <div className="truncate" title={log.user?.fullName || log.user?.email || 'N/A'}>
-                          {log.user?.fullName || log.user?.email || 'N/A'}
-                        </div>
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{log.ipAddress || 'N/A'}</td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        {new Date(log.createdAt).toLocaleString('vi-VN')}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        {new Date(log.expiresAt).toLocaleString('vi-VN')}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                        {new Date(log.lastActivityAt).toLocaleString('vi-VN')}
-                      </td>
-                      <td className="px-6 py-4 whitespace-nowrap">
-                        <span
-                          className={`px-2 py-1 text-xs font-semibold rounded-full ${
-                            isActive ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
-                          }`}
-                        >
-                          {isActive ? 'Hoạt động' : 'Hết hạn'}
-                        </span>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        );
-
-      case 'system':
-        return (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-200">
-              <thead className="bg-gray-50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Thời gian</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Mức độ</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Thông báo</th>
-                </tr>
-              </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
-                {data.logs.map((log: any, index: number) => (
-                  <tr key={index}>
-                    <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                      {log.timestamp ? new Date(log.timestamp).toLocaleString('vi-VN') : 'N/A'}
-                    </td>
-                    <td className="px-6 py-4 whitespace-nowrap">
-                      <span
-                        className={`px-2 py-1 text-xs font-semibold rounded-full ${
-                          log.level === 'error'
-                            ? 'bg-red-100 text-red-800'
-                            : log.level === 'warn'
-                            ? 'bg-yellow-100 text-yellow-800'
-                            : 'bg-blue-100 text-blue-800'
-                        }`}
-                      >
-                        {log.level?.toUpperCase() || 'INFO'}
-                      </span>
-                    </td>
-                    <td className="px-6 py-4 text-xs text-gray-900 font-mono max-w-2xl">
-                      <div className="truncate" title={log.message || 'N/A'}>
-                        {log.message || 'N/A'}
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        );
-
-      default:
-        return null;
-    }
-  };
+  const select = (key: keyof Filters, label: string, labels: Record<string, string>) => (
+    <SelectDropdown
+      label={label}
+      options={toOptions(labels)}
+      value={filters[key]}
+      onChange={(value) => changeFilters({ [key]: value })}
+    />
+  );
+  const input = (key: keyof Filters, label: string, type = 'text'): ReactNode => (
+    <Field label={label}>
+      <input
+        type={type}
+        className="input"
+        value={filters[key]}
+        onChange={(e) => changeFilters({ [key]: e.target.value })}
+      />
+    </Field>
+  );
 
   return (
-    <div className="w-full">
-      {/* Header */}
-      <div className="page-header mb-6">
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <FileText className="w-6 h-6 text-gray-600" />
-            <h1 className="page-title">Báo cáo & Nhật ký</h1>
-          </div>
-          <div className="flex items-center gap-2 flex-wrap">
-            <button
-              onClick={() => setShowFilters(!showFilters)}
-              className="flex items-center gap-2 px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 text-sm"
-            >
-              <Filter className="w-4 h-4" />
-              <span className="hidden sm:inline">Bộ lọc</span>
-            </button>
-            <button
-              onClick={handleExport}
-              className="flex items-center gap-2 px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 text-sm"
-            >
-              <Download className="w-4 h-4" />
-              <span className="hidden sm:inline">Xuất CSV</span>
-            </button>
-          </div>
-        </div>
-        <p className="text-sm text-gray-600 mt-2">
-          Xem và quản lý nhật ký hoạt động, kiểm tra và hệ thống
-        </p>
+    <>
+      <PageHeader title="Nhật ký" subtitle="Ai đã làm gì, đăng nhập lúc nào, hệ thống có lỗi gì.">
+        {activeTab !== 'system' && (
+          <button type="button" onClick={handleExport} className="btn-secondary">
+            <Download aria-hidden className="mr-2 h-4 w-4" />
+            Xuất CSV
+          </button>
+        )}
+      </PageHeader>
+
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+        <Segmented
+          label="Loại nhật ký"
+          options={TABS}
+          value={activeTab}
+          onChange={(tab) => {
+            setActiveTab(tab);
+            setPage(1);
+          }}
+        />
+        <FilterToggle
+          isOpen={showFilters}
+          count={used.length}
+          controls="log-filters"
+          onToggle={() => setShowFilters(!showFilters)}
+        />
       </div>
 
-      {/* Tabs */}
-      <div className="bg-white rounded-lg shadow-sm border border-gray-200">
-        <div className="border-b border-gray-200">
-          <nav className="flex space-x-1 px-4 overflow-x-auto" aria-label="Tabs">
-            {tabs.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activeTab === tab.id;
-              return (
-                <button
-                  key={tab.id}
-                  onClick={() => {
-                    setActiveTab(tab.id);
-                    setFilters({ ...filters, page: 1 }); // Reset to page 1 when switching tabs
-                  }}
-                  className={`
-                    flex items-center gap-2 px-4 py-3 text-sm font-medium border-b-2 transition-colors whitespace-nowrap flex-shrink-0
-                    ${
-                      isActive
-                        ? 'border-primary-500 text-primary-600'
-                        : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                    }
-                  `}
-                >
-                  <Icon className="w-4 h-4" />
-                  {tab.label}
-                </button>
-              );
-            })}
-          </nav>
-        </div>
-
-        {/* Filters */}
-        {showFilters && (
-          <div className="p-4 bg-gray-50 border-b border-gray-200">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Từ ngày</label>
-                <input
-                  type="date"
-                  value={filters.startDate || ''}
-                  onChange={(e) => setFilters({ ...filters, startDate: e.target.value, page: 1 })}
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Đến ngày</label>
-                <input
-                  type="date"
-                  value={filters.endDate || ''}
-                  onChange={(e) => setFilters({ ...filters, endDate: e.target.value, page: 1 })}
-                  className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg"
-                />
-              </div>
-              {activeTab === 'activities' && (
-                <>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Loại hoạt động</label>
-                    <select
-                      value={filters.type || ''}
-                      onChange={(e) => setFilters({ ...filters, type: e.target.value, page: 1 })}
-                      className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg"
-                    >
-                      <option value="">Tất cả</option>
-                      <option value="TASK_CREATED">Tạo nhiệm vụ</option>
-                      <option value="TASK_UPDATED">Cập nhật nhiệm vụ</option>
-                      <option value="TASK_COMPLETED">Hoàn thành nhiệm vụ</option>
-                      <option value="TASK_SUBMITTED">Nộp nhiệm vụ</option>
-                      <option value="TASK_ASSIGNED">Giao nhiệm vụ</option>
-                      <option value="DOCUMENT_UPLOADED">Tải lên tài liệu</option>
-                      <option value="DOCUMENT_UPDATED">Cập nhật tài liệu</option>
-                      <option value="COMMENT_ADDED">Thêm bình luận</option>
-                      <option value="PROJECT_CREATED">Tạo dự án</option>
-                      <option value="PROJECT_UPDATED">Cập nhật dự án</option>
-                      <option value="PROJECT_JOINED">Tham gia dự án</option>
-                      <option value="USER_LOGIN">Đăng nhập</option>
-                      <option value="USER_LOGOUT">Đăng xuất</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Tìm kiếm</label>
-                    <input
-                      type="text"
-                      value={filters.search || ''}
-                      onChange={(e) => setFilters({ ...filters, search: e.target.value, page: 1 })}
-                      placeholder="Tìm trong mô tả..."
-                      className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg"
-                    />
-                  </div>
-                </>
-              )}
-              {activeTab === 'audit' && (
-                <>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Hành động</label>
-                    <select
-                      value={filters.action || ''}
-                      onChange={(e) => setFilters({ ...filters, action: e.target.value, page: 1 })}
-                      className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg"
-                    >
-                      <option value="">Tất cả</option>
-                      <option value="CREATE">Tạo</option>
-                      <option value="UPDATE">Cập nhật</option>
-                      <option value="DELETE">Xóa</option>
-                      <option value="ACTIVATE">Kích hoạt</option>
-                      <option value="DEACTIVATE">Vô hiệu hóa</option>
-                      <option value="RESET_PASSWORD">Đặt lại mật khẩu</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Loại thực thể</label>
-                    <select
-                      value={filters.entityType || ''}
-                      onChange={(e) => setFilters({ ...filters, entityType: e.target.value, page: 1 })}
-                      className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg"
-                    >
-                      <option value="">Tất cả</option>
-                      <option value="User">Người dùng</option>
-                      <option value="Project">Dự án</option>
-                      <option value="Task">Nhiệm vụ</option>
-                      <option value="Document">Tài liệu</option>
-                      <option value="SystemSetting">Cài đặt hệ thống</option>
-                    </select>
-                  </div>
-                </>
-              )}
-              {activeTab === 'sessions' && (
-                <div>
-                  <label className="flex items-center">
-                    <input
-                      type="checkbox"
-                      checked={filters.activeOnly === 'true'}
-                      onChange={(e) => setFilters({ ...filters, activeOnly: e.target.checked ? 'true' : '', page: 1 })}
-                      className="w-4 h-4 text-primary-600 border-gray-300 rounded focus:ring-primary-500"
-                    />
-                  <span className="ml-2 text-sm text-gray-700">Chỉ hiển thị phiên hoạt động</span>
-                </label>
-                </div>
-              )}
-              {activeTab === 'login-attempts' && (
-                <>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Email</label>
-                    <input
-                      type="text"
-                      value={filters.email || ''}
-                      onChange={(e) => setFilters({ ...filters, email: e.target.value, page: 1 })}
-                      placeholder="Tìm email..."
-                      className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg"
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">Thành công</label>
-                    <select
-                      value={filters.success || ''}
-                      onChange={(e) => setFilters({ ...filters, success: e.target.value, page: 1 })}
-                      className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg"
-                    >
-                      <option value="">Tất cả</option>
-                      <option value="true">Thành công</option>
-                      <option value="false">Thất bại</option>
-                    </select>
-                  </div>
-                </>
-              )}
-              {activeTab === 'system' && (
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-2">Mức độ</label>
-                  <select
-                    value={filters.level || ''}
-                    onChange={(e) => setFilters({ ...filters, level: e.target.value })}
-                    className="w-full px-3 py-2 text-sm border border-gray-300 rounded-lg"
-                  >
-                    <option value="">Tất cả</option>
-                    <option value="error">Error</option>
-                    <option value="warn">Warning</option>
-                    <option value="info">Info</option>
-                    <option value="debug">Debug</option>
-                  </select>
-                </div>
-              )}
-            </div>
-            <div className="mt-4 flex justify-end">
-              <button
-                onClick={resetFilters}
-                className="px-4 py-2 text-sm text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50"
-              >
-                Đặt lại
-              </button>
-            </div>
+      {showFilters && (
+        <div id="log-filters" className="mb-6 space-y-4 border-y border-gray-200 py-5">
+          <div className="grid items-start gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {input('startDate', 'Từ ngày', 'date')}
+            {input('endDate', 'Đến ngày', 'date')}
+            {activeTab === 'activities' && (
+              <>
+                {select('type', 'Việc', activityTypeLabels)}
+                {input('search', 'Chi tiết có chứa')}
+              </>
+            )}
+            {activeTab === 'audit' && (
+              <>
+                {select('action', 'Hành động', actionLabels)}
+                {select('entityType', 'Đối tượng', entityLabels)}
+              </>
+            )}
+            {activeTab === 'login-attempts' && (
+              <>
+                {input('email', 'Email có chứa')}
+                {select('success', 'Kết quả', { true: 'Thành công', false: 'Thất bại' })}
+              </>
+            )}
+            {activeTab === 'system' &&
+              select('level', 'Mức độ', {
+                error: 'Lỗi',
+                warn: 'Cảnh báo',
+                info: 'Thông tin',
+                debug: 'Gỡ lỗi',
+              })}
           </div>
-        )}
+          {activeTab === 'sessions' && (
+            <Check
+              checked={filters.activeOnly === 'true'}
+              onChange={(checked) => changeFilters({ activeOnly: checked ? 'true' : '' })}
+            >
+              Chỉ phiên đang dùng
+            </Check>
+          )}
+          <button type="button" onClick={() => changeFilters(NO_FILTERS)} className="btn-ghost">
+            Xóa bộ lọc
+          </button>
+        </div>
+      )}
 
-        {/* Content */}
-        <div className="p-6">
-          {renderLogTable()}
-
-          {/* Pagination */}
-          {activeTab === 'system' ? (
-            data?.total !== undefined && (
-              <div className="mt-6 text-sm text-gray-700">
-                Hiển thị {data.total} bản ghi (nhật ký hệ thống không hỗ trợ phân trang)
-              </div>
-            )
-          ) : (
-            data?.pagination && (
-              <div className="mt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-                <div className="text-sm text-gray-700">
-                  <span className="hidden sm:inline">
-                    Hiển thị {((data.pagination.page - 1) * data.pagination.limit) + 1} -{' '}
-                    {Math.min(data.pagination.page * data.pagination.limit, data.pagination.total)} trong tổng số{' '}
-                    {data.pagination.total} bản ghi
-                  </span>
-                  <span className="sm:hidden">
-                    Trang {data.pagination.page}/{data.pagination.totalPages} ({data.pagination.total} bản ghi)
-                  </span>
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => setFilters({ ...filters, page: filters.page - 1 })}
-                    disabled={filters.page === 1}
-                    className="px-4 py-2 text-sm border border-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
-                  >
-                    Trước
-                  </button>
-                  <button
-                    onClick={() => setFilters({ ...filters, page: filters.page + 1 })}
-                    disabled={filters.page >= (data.pagination.totalPages || 1)}
-                    className="px-4 py-2 text-sm border border-gray-300 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed hover:bg-gray-50"
-                  >
-                    Sau
-                  </button>
-                </div>
-              </div>
-            )
+      {isError && !data ? (
+        <LoadError what="nhật ký" onRetry={refetch} />
+      ) : !data ? (
+        <LoadingRows what="nhật ký" />
+      ) : logs.length > 0 ? (
+        <div aria-busy={isPlaceholderData}>
+          <Table
+            label={TABS.find((tab) => tab.value === activeTab)!.label}
+            columns={columns[activeTab]}
+            rows={logs}
+          />
+          {activeTab === 'system' && (
+            <p className="mt-4 text-sm text-gray-500">{logs.length} dòng mới nhất trong tệp log.</p>
           )}
         </div>
-      </div>
-    </div>
+      ) : (
+        <Empty
+          text={used.length > 0 ? 'Không có dòng nào khớp với bộ lọc.' : 'Chưa có gì ở đây.'}
+        />
+      )}
+
+      {data?.pagination && (
+        <Pagination
+          currentPage={page}
+          totalPages={data.pagination.totalPages}
+          totalCount={data.pagination.total}
+          limit={data.pagination.limit}
+          onPageChange={setPage}
+          className="mt-8"
+        />
+      )}
+    </>
   );
 }
-

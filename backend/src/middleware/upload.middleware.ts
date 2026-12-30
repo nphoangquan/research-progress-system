@@ -1,26 +1,13 @@
 import multer from 'multer';
-import path from 'path';
+import { randomUUID } from 'crypto';
 import fs from 'fs';
 import { getStorageSettings } from '../utils/systemSettings';
-
-// Ensure uploads directory exists (UPLOAD_DIR: relative to process.cwd(), mountable in Docker)
-const uploadsDir = path.resolve(process.cwd(), process.env.UPLOAD_DIR || 'uploads');
-if (!fs.existsSync(uploadsDir)) {
-  fs.mkdirSync(uploadsDir, { recursive: true });
-}
+import { UPLOAD_DIR } from '../utils/storage';
 
 // Configure multer storage
 const storage = multer.diskStorage({
-  destination: (req, file, cb) => {
-    cb(null, uploadsDir);
-  },
-  filename: (req, file, cb) => {
-    // Generate unique filename
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    const ext = path.extname(file.originalname);
-    const name = path.basename(file.originalname, ext);
-    cb(null, `${name}-${uniqueSuffix}${ext}`);
-  }
+  destination: UPLOAD_DIR,
+  filename: (req, file, cb) => cb(null, randomUUID()),
 });
 
 /**
@@ -28,12 +15,15 @@ const storage = multer.diskStorage({
  */
 const createFileFilter = (allowedTypes: string[]) => {
   return (req: any, file: Express.Multer.File, cb: any) => {
+    // multer reads names as latin1, which garbles Vietnamese ones sent as UTF-8
+    file.originalname = Buffer.from(file.originalname, 'latin1').toString('utf8');
+
     // Check file type
     if (allowedTypes.includes(file.mimetype)) {
       cb(null, true);
     } else {
       const allowedTypesList = allowedTypes
-        .map(type => {
+        .map((type) => {
           if (type.startsWith('image/')) return 'ảnh';
           if (type.includes('pdf')) return 'PDF';
           if (type.includes('word') || type.includes('msword')) return 'DOC/DOCX';
@@ -45,8 +35,13 @@ const createFileFilter = (allowedTypes: string[]) => {
         })
         .filter(Boolean)
         .join(', ');
-      
-      cb(new Error(`Loại tệp không được phép. Chỉ cho phép: ${allowedTypesList || 'các loại tệp đã cấu hình'}`), false);
+
+      cb(
+        new Error(
+          `Loại tệp không được phép. Chỉ cho phép: ${allowedTypesList || 'các loại tệp đã cấu hình'}`,
+        ),
+        false,
+      );
     }
   };
 };
@@ -54,16 +49,20 @@ const createFileFilter = (allowedTypes: string[]) => {
 /**
  * Create multer instance with dynamic settings from DB
  */
-const createMulterInstance = (maxFileSize: number, allowedTypes: string[], maxFiles: number = 1) => {
+const createMulterInstance = (
+  maxFileSize: number,
+  allowedTypes: string[],
+  maxFiles: number = 1,
+) => {
   const fileFilter = createFileFilter(allowedTypes);
-  
+
   return multer({
     storage,
     fileFilter,
     limits: {
       fileSize: maxFileSize,
-      files: maxFiles
-    }
+      files: maxFiles,
+    },
   });
 };
 
@@ -122,7 +121,7 @@ export function invalidateUploadCache(): void {
  */
 const getCachedUpload = async () => {
   const now = Date.now();
-  if (!cachedUpload || (now - cacheTimestamp) > CACHE_TTL) {
+  if (!cachedUpload || now - cacheTimestamp > CACHE_TTL) {
     cachedUpload = await getUploadMiddleware();
     cacheTimestamp = now;
   }
@@ -135,9 +134,11 @@ const getCachedUpload = async () => {
 const getCachedUploadMultiple = async (maxFiles?: number) => {
   const now = Date.now();
   // If maxFiles is different from cached, or cache expired, recreate
-  if (!cachedUploadMultiple || 
-      cachedUploadMultipleMaxFiles !== maxFiles || 
-      (now - cacheTimestamp) > CACHE_TTL) {
+  if (
+    !cachedUploadMultiple ||
+    cachedUploadMultipleMaxFiles !== maxFiles ||
+    now - cacheTimestamp > CACHE_TTL
+  ) {
     cachedUploadMultiple = await getUploadMultipleMiddleware(maxFiles);
     cachedUploadMultipleMaxFiles = maxFiles;
     cacheTimestamp = now;
@@ -150,7 +151,7 @@ const getCachedUploadMultiple = async (maxFiles?: number) => {
  */
 const getCachedUploadAvatar = async () => {
   const now = Date.now();
-  if (!cachedUploadAvatar || (now - cacheTimestamp) > CACHE_TTL) {
+  if (!cachedUploadAvatar || now - cacheTimestamp > CACHE_TTL) {
     cachedUploadAvatar = await getUploadAvatarMiddleware();
     cacheTimestamp = now;
   }
@@ -284,28 +285,29 @@ export const handleUploadError = async (error: any, req: any, res: any, next: an
       try {
         const settings = await getStorageSettings();
         // Check if this is an avatar upload (route contains /avatar)
-        const isAvatarUpload = req.path?.includes('/avatar') || req.originalUrl?.includes('/avatar');
+        const isAvatarUpload =
+          req.path?.includes('/avatar') || req.originalUrl?.includes('/avatar');
         const maxSize = isAvatarUpload ? settings.maxAvatarSize : settings.maxFileSize;
         const maxSizeMB = Math.round(maxSize / (1024 * 1024));
         const fileType = isAvatarUpload ? 'avatar' : 'tệp';
-        
+
         return res.status(400).json({
-          error: `${fileType === 'avatar' ? 'Ảnh đại diện' : 'Tệp'} quá lớn. Kích thước tối đa là ${maxSizeMB}MB.`
+          error: `${fileType === 'avatar' ? 'Ảnh đại diện' : 'Tệp'} quá lớn. Kích thước tối đa là ${maxSizeMB}MB.`,
         });
       } catch (settingsError) {
         return res.status(400).json({
-          error: 'Tệp quá lớn. Vui lòng kiểm tra giới hạn kích thước tệp.'
+          error: 'Tệp quá lớn. Vui lòng kiểm tra giới hạn kích thước tệp.',
         });
       }
     }
     if (error.code === 'LIMIT_FILE_COUNT') {
       return res.status(400).json({
-        error: 'Quá nhiều tệp. Vui lòng kiểm tra giới hạn số lượng tệp.'
+        error: 'Quá nhiều tệp. Vui lòng kiểm tra giới hạn số lượng tệp.',
       });
     }
     if (error.code === 'LIMIT_UNEXPECTED_FILE') {
       return res.status(400).json({
-        error: 'Trường tệp không hợp lệ.'
+        error: 'Trường tệp không hợp lệ.',
       });
     }
   }
@@ -313,15 +315,22 @@ export const handleUploadError = async (error: any, req: any, res: any, next: an
   // Handle custom file type errors
   if (error.message && error.message.includes('Loại tệp không được phép')) {
     return res.status(400).json({
-      error: error.message
+      error: error.message,
     });
   }
 
   next(error);
 };
 
-// Cleanup function to delete local file after upload
-export const cleanupLocalFile = (filePath: string) => {
+// Remove uploads that were not kept once the response is done, whichever way the request ended
+export const cleanupFilesAfterResponse = (req: any, res: any, next: any) => {
+  res.on('close', () =>
+    [req.file, ...(req.files ?? [])].forEach((file) => file && cleanupLocalFile(file.path)),
+  );
+  next();
+};
+
+const cleanupLocalFile = (filePath: string) => {
   try {
     if (fs.existsSync(filePath)) {
       fs.unlinkSync(filePath);

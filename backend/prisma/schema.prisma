@@ -16,6 +16,7 @@ model User {
   fullName      String   @map("full_name")
   role          Role     @default(STUDENT)
   studentId     String?  @unique @map("student_id")
+  /// Path under the API, see src/utils/storage.ts
   avatarUrl     String?  @map("avatar_url")
   preferences   Json?    @default("{}") @map("preferences")
   isActive      Boolean  @default(true) @map("is_active")
@@ -28,6 +29,8 @@ model User {
   projectStudents         ProjectStudent[]
   tasks                   Task[]
   submittedTasks          Task[]                   @relation("TaskSubmissions")
+  submissions             TaskSubmission[]         @relation("SubmissionAuthor")
+  reviewedSubmissions     TaskSubmission[]         @relation("SubmissionReviewer")
   notifications           Notification[]
   aiQueries               AIQuery[]
   comments                Comment[]
@@ -44,6 +47,8 @@ model User {
   createdHelpArticles     HelpArticle[]            @relation("CreatedHelpArticles")
   updatedHelpArticles     HelpArticle[]            @relation("UpdatedHelpArticles")
   taskGrades              TaskGrade[]              @relation("TaskGrades")
+  extensionRequests       ExtensionRequest[]       @relation("ExtensionRequester")
+  decidedExtensions       ExtensionRequest[]       @relation("ExtensionDecider")
 
   @@map("users")
 }
@@ -71,9 +76,6 @@ model Project {
   createdAt       DateTime      @default(now()) @map("created_at")
   updatedAt       DateTime      @updatedAt @map("updated_at")
 
-  // AI / Semantic Search
-  embedding Unsupported("vector(1536)")? @map("embedding")
-
   // Relations
   lecturer      User             @relation("LecturerProjects", fields: [lecturerId], references: [id], onDelete: Restrict)
   students      ProjectStudent[]
@@ -83,6 +85,7 @@ model Project {
   notifications Notification[]
   activities    Activity[]
   labels        Label[]
+  searchEntries SearchEntry[]
 
   @@index([lecturerId])
   @@index([isSystemProject])
@@ -133,22 +136,63 @@ model Task {
   createdAt         DateTime   @default(now()) @map("created_at")
   updatedAt         DateTime   @updatedAt @map("updated_at")
 
-  // AI / Semantic Search
-  embedding Unsupported("vector(1536)")? @map("embedding")
-
   // Relations
-  project         Project          @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  assignee        User             @relation(fields: [assigneeId], references: [id], onDelete: Cascade)
-  submittedByUser User?            @relation("TaskSubmissions", fields: [submittedBy], references: [id], onDelete: SetNull)
-  comments        Comment[]
-  attachments     TaskAttachment[]
-  activities      Activity[]
-  labels          TaskLabel[]
-  grade           TaskGrade?
+  project           Project            @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  assignee          User               @relation(fields: [assigneeId], references: [id], onDelete: Cascade)
+  submittedByUser   User?              @relation("TaskSubmissions", fields: [submittedBy], references: [id], onDelete: SetNull)
+  comments          Comment[]
+  attachments       TaskAttachment[]
+  activities        Activity[]
+  labels            TaskLabel[]
+  grade             TaskGrade?
+  submissions       TaskSubmission[]
+  extensionRequests ExtensionRequest[]
 
   @@index([projectId])
   @@index([assigneeId])
   @@map("tasks")
+}
+
+/// Every hand-in of a task; tasks.submission_* mirrors the latest one
+model TaskSubmission {
+  id          String    @id @default(uuid())
+  taskId      String    @map("task_id")
+  content     String?   @db.Text
+  submittedAt DateTime  @default(now()) @map("submitted_at")
+  submittedBy String?   @map("submitted_by")
+  approved    Boolean? // null = not reviewed, false = sent back
+  feedback    String?   @db.Text
+  reviewedAt  DateTime? @map("reviewed_at")
+  reviewedBy  String?   @map("reviewed_by")
+
+  task        Task             @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  submitter   User?            @relation("SubmissionAuthor", fields: [submittedBy], references: [id], onDelete: SetNull)
+  reviewer    User?            @relation("SubmissionReviewer", fields: [reviewedBy], references: [id], onDelete: SetNull)
+  attachments TaskAttachment[]
+
+  @@index([taskId, submittedAt])
+  @@map("task_submissions")
+}
+
+/// A student asking for a later due date; approving it moves tasks.due_date
+model ExtensionRequest {
+  id            String    @id @default(uuid())
+  taskId        String    @map("task_id")
+  requestedBy   String    @map("requested_by")
+  requestedDate DateTime  @map("requested_date")
+  reason        String    @db.Text
+  approved      Boolean? // null = waiting for the lecturer
+  response      String?   @db.Text
+  decidedAt     DateTime? @map("decided_at")
+  decidedBy     String?   @map("decided_by")
+  createdAt     DateTime  @default(now()) @map("created_at")
+
+  task      Task  @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  requester User  @relation("ExtensionRequester", fields: [requestedBy], references: [id], onDelete: Cascade)
+  decider   User? @relation("ExtensionDecider", fields: [decidedBy], references: [id], onDelete: SetNull)
+
+  @@index([taskId, createdAt])
+  @@map("extension_requests")
 }
 
 model TaskGrade {
@@ -182,7 +226,6 @@ enum Priority {
   HIGH
   URGENT
 }
-
 
 // LABELS & TAGS
 
@@ -228,6 +271,7 @@ model Document {
   id          String         @id @default(uuid())
   projectId   String         @map("project_id")
   fileName    String         @map("file_name")
+  /// Name in the upload folder, see src/utils/storage.ts. Opened only through GET /documents/:id/file
   fileUrl     String         @map("file_url")
   fileSize    Int            @map("file_size")
   mimeType    String         @map("mime_type")
@@ -246,11 +290,9 @@ model Document {
   chunkCount   Int?        @map("chunk_count")
   errorMessage String?     @map("error_message") @db.Text
 
-  // AI / Semantic Search
-  embedding Unsupported("vector(1536)")? @map("embedding")
-
   createdAt DateTime @default(now()) @map("created_at")
-  updatedAt DateTime @updatedAt @map("updated_at")
+  /// Set by hand when a person edits the document: indexing also writes to this row
+  updatedAt DateTime @default(now()) @map("updated_at")
 
   // Relations
   project    Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
@@ -311,6 +353,31 @@ model DocumentChunk {
   @@unique([documentId, chunkIndex])
   @@index([documentId])
   @@map("document_chunks")
+}
+
+// SEARCH
+
+/// Search index. Database triggers keep position 0 in step with projects, tasks and documents;
+/// searchIndexer.service.ts adds document content (position 1 and up) and embeddings.
+model SearchEntry {
+  id        BigInt @id @default(autoincrement())
+  type      String
+  entityId  String @map("entity_id")
+  projectId String @map("project_id")
+  position  Int    @default(0)
+  title     String @db.Text
+  body      String @db.Text
+
+  words     Unsupported("tsvector")
+  embedding Unsupported("vector(1536)")?
+
+  // Relations
+  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([type, entityId, position])
+  @@index([projectId])
+  @@index([words], type: Gin)
+  @@map("search_entries")
 }
 
 // AI QUERIES & RESPONSES
@@ -383,22 +450,26 @@ model Comment {
 // TASK ATTACHMENTS
 
 model TaskAttachment {
-  id          String   @id @default(uuid())
-  taskId      String   @map("task_id")
-  fileName    String   @map("file_name")
-  fileUrl     String   @map("file_url")
-  fileSize    Int      @map("file_size")
-  mimeType    String   @map("mime_type")
-  uploadedBy  String   @map("uploaded_by")
-  description String?  @db.Text
-  createdAt   DateTime @default(now()) @map("created_at")
-  updatedAt   DateTime @updatedAt @map("updated_at")
+  id           String   @id @default(uuid())
+  taskId       String   @map("task_id")
+  fileName     String   @map("file_name")
+  /// Name in the upload folder. Opened only through GET /task-attachments/:id/file
+  fileUrl      String   @map("file_url")
+  fileSize     Int      @map("file_size")
+  mimeType     String   @map("mime_type")
+  uploadedBy   String   @map("uploaded_by")
+  submissionId String?  @map("submission_id")
+  description  String?  @db.Text
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
 
   // Relations
-  task     Task @relation(fields: [taskId], references: [id], onDelete: Cascade)
-  uploader User @relation(fields: [uploadedBy], references: [id], onDelete: Cascade)
+  task       Task            @relation(fields: [taskId], references: [id], onDelete: Cascade)
+  uploader   User            @relation(fields: [uploadedBy], references: [id], onDelete: Cascade)
+  submission TaskSubmission? @relation(fields: [submissionId], references: [id], onDelete: SetNull)
 
   @@index([taskId])
+  @@index([submissionId])
   @@index([uploadedBy])
   @@map("task_attachments")
 }

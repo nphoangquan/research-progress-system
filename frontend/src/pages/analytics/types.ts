@@ -49,4 +49,3 @@ export interface AnalyticsData {
 }
 
 export type TimeRange = 'week' | 'month' | 'quarter' | 'year';
-

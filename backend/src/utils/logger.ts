@@ -3,7 +3,7 @@ import path from 'path';
 import fs from 'fs';
 
 // Create logs directory if it doesn't exist (LOG_DIR: relative to cwd, mountable in Docker)
-const logsDir = path.join(process.cwd(), process.env.LOG_DIR || 'logs');
+const logsDir = path.resolve(process.env.LOG_DIR || 'logs');
 if (!fs.existsSync(logsDir)) {
   fs.mkdirSync(logsDir, { recursive: true });
 }
@@ -13,7 +13,7 @@ const logFormat = winston.format.combine(
   winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss' }),
   winston.format.errors({ stack: true }),
   winston.format.splat(),
-  winston.format.json()
+  winston.format.json(),
 );
 
 // Define console format for development
@@ -26,7 +26,7 @@ const consoleFormat = winston.format.combine(
       msg += ` ${JSON.stringify(meta)}`;
     }
     return msg;
-  })
+  }),
 );
 
 // Create logger instance
@@ -56,9 +56,8 @@ if (process.env.NODE_ENV !== 'production') {
   logger.add(
     new winston.transports.Console({
       format: consoleFormat,
-    })
+    }),
   );
 }
 
 export default logger;
-

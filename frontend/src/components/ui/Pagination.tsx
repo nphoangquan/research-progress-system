@@ -1,5 +1,7 @@
-import { useMemo, useCallback, useState, useEffect, useRef } from 'react';
+import { useEffect, useRef } from 'react';
+import type { FormEvent } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { formatNumber } from '../../utils/taskUtils';
 
 interface PaginationProps {
   currentPage: number;
@@ -7,271 +9,171 @@ interface PaginationProps {
   totalCount: number;
   limit: number;
   onPageChange: (page: number) => void;
-  showInfo?: boolean;
-  showJumpToPage?: boolean;
   className?: string;
 }
 
-const Pagination = ({
+const AROUND = 2; // Page numbers on each side of the current one
+const MANY = 7; // From here on the numbers in view no longer reach every page
+
+export default function Pagination({
   currentPage,
   totalPages,
   totalCount,
   limit,
   onPageChange,
-  showInfo = true,
-  showJumpToPage = false,
-  className = ''
-}: PaginationProps) => {
-  const [jumpToPage, setJumpToPage] = useState('');
-  const [showJumpInput, setShowJumpInput] = useState(false);
-  const jumpInputRef = useRef<HTMLInputElement>(null);
-
-  // Calculate display range with useMemo
-  const pageNumbers = useMemo(() => {
-    const delta = 2; // Number of pages to show on each side of current page
-    const range = [];
-    const rangeWithDots = [];
-
-    // Calculate start and end of range
-    const start = Math.max(1, currentPage - delta);
-    const end = Math.min(totalPages, currentPage + delta);
-
-    // Generate page numbers
-    for (let i = start; i <= end; i++) {
-      range.push(i);
-    }
-
-    // Add dots if needed
-    if (start > 1) {
-      if (start > 2) {
-        rangeWithDots.push(1, '...');
-      } else {
-        rangeWithDots.push(1);
-      }
-    }
-
-    rangeWithDots.push(...range);
-
-    if (end < totalPages) {
-      if (end < totalPages - 1) {
-        rangeWithDots.push('...', totalPages);
-      } else {
-        rangeWithDots.push(totalPages);
-      }
-    }
-
-    return rangeWithDots;
-  }, [currentPage, totalPages]);
-
-  const hasPrev = useMemo(() => currentPage > 1, [currentPage]);
-  const hasNext = useMemo(() => currentPage < totalPages, [currentPage, totalPages]);
-
-  // Calculate display info with useMemo
-  const startItem = useMemo(() => (currentPage - 1) * limit + 1, [currentPage, limit]);
-  const endItem = useMemo(() => Math.min(currentPage * limit, totalCount), [currentPage, limit, totalCount]);
-
-  // Handlers
-  const handlePrev = useCallback(() => {
-    if (hasPrev) {
-      onPageChange(currentPage - 1);
-    }
-  }, [hasPrev, currentPage, onPageChange]);
-
-  const handleNext = useCallback(() => {
-    if (hasNext) {
-      onPageChange(currentPage + 1);
-    }
-  }, [hasNext, currentPage, onPageChange]);
-
-  const handlePageClick = useCallback((page: number) => {
+  className = '',
+}: PaginationProps) {
+  const jumpRef = useRef<HTMLInputElement>(null);
+  const goTo = (page: number) => {
+    if (page < 1 || page > totalPages || page === currentPage) return;
     onPageChange(page);
-  }, [onPageChange]);
+    window.scrollTo({ top: 0 });
+  };
 
-  const handleJumpToPage = useCallback(() => {
-    const page = parseInt(jumpToPage, 10);
-    if (page >= 1 && page <= totalPages && page !== currentPage) {
-      onPageChange(page);
-      setJumpToPage('');
-      setShowJumpInput(false);
-    }
-  }, [jumpToPage, totalPages, currentPage, onPageChange]);
-
-  // Keyboard navigation
+  // Arrow keys turn the page, unless a field or a dialog is using them
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Only handle if no input is focused
-      if (document.activeElement?.tagName === 'INPUT') return;
-
-      switch (e.key) {
-        case 'ArrowLeft':
-          e.preventDefault();
-          handlePrev();
-          break;
-        case 'ArrowRight':
-          e.preventDefault();
-          handleNext();
-          break;
-        case 'Home':
-          e.preventDefault();
-          if (currentPage !== 1) {
-            onPageChange(1);
-          }
-          break;
-        case 'End':
-          e.preventDefault();
-          if (currentPage !== totalPages) {
-            onPageChange(totalPages);
-          }
-          break;
-      }
+    if (totalPages <= 1) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (document.querySelector('[aria-modal], .menu, .pop')) return;
+      const focused = document.activeElement;
+      if (focused?.closest('input, textarea, select, [contenteditable]')) return;
+      const page = { ArrowLeft: currentPage - 1, ArrowRight: currentPage + 1 }[event.key];
+      if (page) goTo(page);
     };
-
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [currentPage, totalPages, onPageChange, handlePrev, handleNext]);
+  });
 
-  // Focus jump input when shown
-  useEffect(() => {
-    if (showJumpInput && jumpInputRef.current) {
-      jumpInputRef.current.focus();
+  if (totalPages <= 1) return null;
+
+  const pages: number[] = [];
+  for (let page = 1; page <= totalPages; page++) {
+    if (page === 1 || page === totalPages || Math.abs(page - currentPage) <= AROUND) {
+      pages.push(page);
     }
-  }, [showJumpInput]);
-
-  if (totalPages <= 1) {
-    return null;
   }
 
+  const handleJump = (event: FormEvent) => {
+    event.preventDefault();
+    const page = Number(jumpRef.current!.value);
+    jumpRef.current!.value = '';
+    goTo(Math.min(totalPages, page));
+  };
+
   return (
-    <div className={`flex items-center justify-between ${className}`}>
-      {/* Info */}
-      {showInfo && (
-        <div className="text-sm text-gray-700">
-          Hiển thị {startItem} đến {endItem} trong tổng số {totalCount} kết quả
-        </div>
-      )}
-
-      {/* Pagination Controls */}
-      <div className="flex items-center space-x-1">
-        {/* Previous Button */}
+    <nav
+      aria-label="Phân trang"
+      className={`flex flex-wrap items-center justify-between gap-3 ${className}`}
+    >
+      <p className="text-sm text-gray-600">
+        {formatNumber((currentPage - 1) * limit + 1)} đến{' '}
+        {formatNumber(Math.min(currentPage * limit, totalCount))} trong {formatNumber(totalCount)}
+      </p>
+      <div className="flex flex-wrap items-center gap-1">
         <button
-          onClick={handlePrev}
-          disabled={!hasPrev}
-          className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${
-            hasPrev
-              ? 'text-gray-700 bg-white border border-gray-300 hover:bg-gray-50'
-              : 'text-gray-400 bg-gray-100 border border-gray-200 cursor-not-allowed'
-          }`}
+          type="button"
+          onClick={() => goTo(currentPage - 1)}
+          disabled={currentPage === 1}
           aria-label="Trang trước"
-          title="Trang trước (←)"
+          title="Trang trước (phím ←)"
+          className="iconbtn"
         >
-          <ChevronLeft className="w-4 h-4" />
+          <ChevronLeft aria-hidden className="h-4 w-4" />
         </button>
-
-        {/* Page Numbers */}
-        <div className="flex items-center space-x-1">
-          {pageNumbers.map((page, index) => {
-            if (page === '...') {
-              return (
-                <span
-                  key={`dots-${index}`}
-                  className="px-3 py-2 text-sm text-gray-500"
-                >
-                  ...
-                </span>
-              );
-            }
-
-            const pageNum = page as number;
-            const isActive = pageNum === currentPage;
-
-            return (
-              <button
-                key={pageNum}
-                onClick={() => handlePageClick(pageNum)}
-                className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${
-                  isActive
-                    ? 'bg-primary-600 text-white border border-primary-600'
-                    : 'text-gray-700 bg-white border border-gray-300 hover:bg-gray-50'
-                }`}
-                aria-label={`Đi đến trang ${pageNum}`}
-                aria-current={isActive ? 'page' : undefined}
-              >
-                {pageNum}
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Next Button */}
-        <button
-          onClick={handleNext}
-          disabled={!hasNext}
-          className={`px-3 py-2 text-sm font-medium rounded-md transition-colors ${
-            hasNext
-              ? 'text-gray-700 bg-white border border-gray-300 hover:bg-gray-50'
-              : 'text-gray-400 bg-gray-100 border border-gray-200 cursor-not-allowed'
-          }`}
-          aria-label="Trang sau"
-          title="Trang sau (→)"
-        >
-          <ChevronRight className="w-4 h-4" />
-        </button>
-
-        {/* Jump to Page */}
-        {showJumpToPage && totalPages > 5 && (
-          <div className="flex items-center space-x-1 ml-2">
-            {!showJumpInput ? (
-              <button
-                onClick={() => setShowJumpInput(true)}
-                className="px-3 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
-                title="Nhảy đến trang"
-              >
-                ...
-              </button>
-            ) : (
-              <div className="flex items-center space-x-1">
-                <input
-                  ref={jumpInputRef}
-                  type="number"
-                  min={1}
-                  max={totalPages}
-                  value={jumpToPage}
-                  onChange={(e) => setJumpToPage(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      handleJumpToPage();
-                    } else if (e.key === 'Escape') {
-                      setShowJumpInput(false);
-                      setJumpToPage('');
-                    }
-                  }}
-                  placeholder={`1-${totalPages}`}
-                  className="w-16 px-2 py-1 text-sm border border-gray-300 rounded-md focus:outline-none focus:ring-1 focus:ring-primary-500"
-                />
-                <button
-                  onClick={handleJumpToPage}
-                  className="px-2 py-1 text-sm font-medium text-white bg-primary-600 rounded-md hover:bg-primary-700 transition-colors"
-                  title="Đi đến"
-                >
-                  Đi
-                </button>
-                <button
-                  onClick={() => {
-                    setShowJumpInput(false);
-                    setJumpToPage('');
-                  }}
-                  className="px-2 py-1 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 transition-colors"
-                  title="Hủy"
-                >
-                  ×
-                </button>
-              </div>
+        {pages.map((page, index) => (
+          <span
+            key={page}
+            // A phone has room for the ends and the current page
+            className={`flex items-center gap-1 ${
+              page === 1 || page === totalPages || page === currentPage ? '' : 'max-sm:hidden'
+            }`}
+          >
+            {index > 0 && page - pages[index - 1] > 1 && (
+              <span aria-hidden className="px-1 text-gray-500">
+                …
+              </span>
             )}
-          </div>
+            <button
+              type="button"
+              onClick={() => goTo(page)}
+              aria-label={`Trang ${page}`}
+              aria-current={page === currentPage ? 'page' : undefined}
+              className="iconbtn w-auto min-w-9 px-2 text-sm font-medium"
+            >
+              {formatNumber(page)}
+            </button>
+          </span>
+        ))}
+        <button
+          type="button"
+          onClick={() => goTo(currentPage + 1)}
+          disabled={currentPage === totalPages}
+          aria-label="Trang sau"
+          title="Trang sau (phím →)"
+          className="iconbtn"
+        >
+          <ChevronRight aria-hidden className="h-4 w-4" />
+        </button>
+        {totalPages > MANY && (
+          <form onSubmit={handleJump} className="ml-2 flex items-center gap-2 text-sm">
+            <label className="flex items-center gap-2 whitespace-nowrap text-gray-600">
+              Tới trang
+              <input
+                ref={jumpRef}
+                type="number"
+                min={1}
+                max={totalPages}
+                required
+                inputMode="numeric"
+                className="input h-9 w-[72px] py-1"
+              />
+            </label>
+            <button type="submit" className="btn-secondary btn-sm">
+              Tới
+            </button>
+          </form>
         )}
       </div>
+    </nav>
+  );
+}
+
+interface ListTopProps extends Omit<PaginationProps, 'limit' | 'className'> {
+  what: string; // "nhiệm vụ", "tài liệu"...
+}
+
+/** How many there are, and the next page without scrolling down to it */
+export function ListTop({ what, currentPage, totalPages, totalCount, onPageChange }: ListTopProps) {
+  return (
+    <div className="mb-2 flex min-h-9 items-center justify-between gap-3 text-sm text-gray-600">
+      <p role="status">
+        <b className="font-semibold text-gray-900">{formatNumber(totalCount)}</b> {what}
+      </p>
+      {totalPages > 1 && (
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => onPageChange(currentPage - 1)}
+            disabled={currentPage === 1}
+            aria-label="Trang trước, đầu danh sách"
+            className="iconbtn"
+          >
+            <ChevronLeft aria-hidden className="h-4 w-4" />
+          </button>
+          <span className="whitespace-nowrap">
+            Trang {formatNumber(currentPage)} / {formatNumber(totalPages)}
+          </span>
+          <button
+            type="button"
+            onClick={() => onPageChange(currentPage + 1)}
+            disabled={currentPage === totalPages}
+            aria-label="Trang sau, đầu danh sách"
+            className="iconbtn"
+          >
+            <ChevronRight aria-hidden className="h-4 w-4" />
+          </button>
+        </div>
+      )}
     </div>
   );
-};
-
-export default Pagination;
+}

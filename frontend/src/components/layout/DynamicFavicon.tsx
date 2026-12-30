@@ -9,7 +9,7 @@ export default function DynamicFavicon() {
 
   useEffect(() => {
     let link = document.querySelector("link[rel~='icon']") as HTMLLinkElement;
-    
+
     if (!link) {
       link = document.createElement('link');
       link.rel = 'icon';
@@ -20,10 +20,9 @@ export default function DynamicFavicon() {
       link.href = settings.faviconUrl;
     } else {
       // Default favicon
-      link.href = '/vite.svg';
+      link.href = '/favicon.svg';
     }
   }, [settings?.faviconUrl]);
 
   return null;
 }
-

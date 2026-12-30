@@ -1,11 +1,13 @@
 import { useState, useCallback, useRef, useEffect } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { MessageSquare, Send, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
 import api from '../../lib/axios';
 import toast from 'react-hot-toast';
+import Avatar from '../ui/Avatar';
 import { formatDateTime } from '../../utils/taskUtils';
 import type { KeyboardEvent, ChangeEvent } from 'react';
 import { getErrorMessage } from '../../utils/errorUtils';
+import { askConfirm } from '../ui/Confirm';
 
 interface Comment {
   id: string;
@@ -93,100 +95,90 @@ export default function TaskComments({ taskId, comments, currentUserId }: TaskCo
     addCommentMutation.mutate(newComment.trim());
   }, [newComment, addCommentMutation]);
 
-  const handleDeleteComment = useCallback((commentId: string) => {
-    if (window.confirm('Bạn có chắc chắn muốn xóa bình luận này?')) {
-      deleteCommentMutation.mutate(commentId);
-    }
-  }, [deleteCommentMutation]);
+  const handleDeleteComment = useCallback(
+    async (commentId: string) => {
+      const isSure = await askConfirm({
+        title: 'Xóa bình luận này?',
+        text: 'Mọi người sẽ không còn thấy bình luận, và không khôi phục được.',
+        action: 'Xóa bình luận',
+        danger: true,
+      });
+      if (isSure) deleteCommentMutation.mutate(commentId);
+    },
+    [deleteCommentMutation],
+  );
 
-  const handleKeyDown = useCallback((e: KeyboardEvent<HTMLTextAreaElement>) => {
-    // Submit on Ctrl+Enter or Cmd+Enter
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-      e.preventDefault();
-      handleAddComment();
-    }
-  }, [handleAddComment]);
+  const handleKeyDown = useCallback(
+    (e: KeyboardEvent<HTMLTextAreaElement>) => {
+      // Submit on Ctrl+Enter or Cmd+Enter
+      if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+        e.preventDefault();
+        handleAddComment();
+      }
+    },
+    [handleAddComment],
+  );
 
   return (
-    <div>
-      <h3 className="text-sm font-medium text-gray-700 mb-4 flex items-center">
-        <MessageSquare className="w-4 h-4 mr-2" />
-        Bình luận ({comments?.length || 0})
-      </h3>
-      
-      {/* Add Comment */}
-      <div className="mb-6">
-        <div className="flex space-x-3">
-          <div className="flex-1">
-            <textarea
-              ref={textareaRef}
-              value={newComment}
-              onChange={handleCommentChange}
-              onKeyDown={handleKeyDown}
-              placeholder="Thêm bình luận... (Ctrl+Enter để gửi)"
-              rows={3}
-              className="input resize-none"
-              maxLength={MAX_COMMENT_LENGTH}
-            />
-            <div className="flex justify-between items-center mt-1">
-              <span className={`text-xs ${newComment.length > MAX_COMMENT_LENGTH * 0.9 ? 'text-yellow-600' : 'text-gray-500'}`}>
-                {newComment.length} / {MAX_COMMENT_LENGTH} ký tự
-              </span>
-              {newComment.length > MAX_COMMENT_LENGTH * 0.9 && (
-                <span className="text-xs text-yellow-600">
-                  Sắp đạt giới hạn
-                </span>
-              )}
-            </div>
-          </div>
-          <button
-            onClick={handleAddComment}
-            disabled={!newComment.trim() || addCommentMutation.isPending || newComment.length > MAX_COMMENT_LENGTH}
-            className="btn-primary self-start"
-          >
-            <Send className="w-4 h-4" />
-          </button>
-        </div>
+    <section>
+      <h2 className="mb-2.5 text-[17px] font-semibold">Bình luận ({comments?.length || 0})</h2>
+
+      <textarea
+        ref={textareaRef}
+        id="task-comment"
+        aria-label="Bình luận mới"
+        value={newComment}
+        onChange={handleCommentChange}
+        onKeyDown={handleKeyDown}
+        placeholder="Hỏi giảng viên hoặc cả nhóm"
+        rows={2}
+        className="input resize-none"
+        maxLength={MAX_COMMENT_LENGTH}
+      />
+      <div className="mt-2 flex items-center justify-between gap-3">
+        <span className="text-sm text-gray-500">
+          {newComment.length > MAX_COMMENT_LENGTH * 0.9
+            ? `${newComment.length} / ${MAX_COMMENT_LENGTH} ký tự`
+            : 'Ctrl+Enter để gửi'}
+        </span>
+        <button
+          type="button"
+          onClick={handleAddComment}
+          disabled={!newComment.trim() || addCommentMutation.isPending}
+          className="btn-secondary"
+        >
+          Gửi
+        </button>
       </div>
 
-      {/* Comments List */}
-      <div className="space-y-4">
-        {comments?.map((comment) => (
-          <div key={comment.id} className="border-l-4 border-gray-200 pl-4">
-            <div className="flex items-start justify-between">
-              <div className="flex-1">
-                <div className="flex items-center space-x-2 mb-2">
-                  <span className="font-medium text-gray-900">
-                    {comment.author.fullName}
-                  </span>
-                  <span className="text-sm text-gray-500">
-                    {formatDateTime(comment.createdAt)}
-                  </span>
-                </div>
-                <p className="text-gray-700">{comment.content}</p>
+      {comments && comments.length > 0 && (
+        <ul className="mt-4 border-t border-gray-200">
+          {comments.map((comment) => (
+            <li key={comment.id} className="flex gap-3 border-b border-gray-200 py-3.5">
+              <Avatar name={comment.author.fullName} />
+              <div className="min-w-0 flex-1">
+                <p className="flex flex-wrap items-baseline gap-x-2">
+                  <span className="font-medium">{comment.author.fullName}</span>
+                  <span className="text-sm text-gray-500">{formatDateTime(comment.createdAt)}</span>
+                </p>
+                <p className="whitespace-pre-line break-words text-gray-700">{comment.content}</p>
               </div>
-              {/* Show delete button only for own comments */}
               {comment.author.id === currentUserId && (
                 <button
+                  type="button"
                   onClick={() => handleDeleteComment(comment.id)}
                   disabled={deleteCommentMutation.isPending}
-                  className="ml-2 p-1 text-gray-400 hover:text-red-500 transition-colors"
+                  aria-label="Xóa bình luận"
                   title="Xóa bình luận"
+                  className="iconbtn hover:text-error-700"
                 >
-                  <Trash2 className="w-4 h-4" />
+                  <Trash2 aria-hidden className="h-4 w-4" />
                 </button>
               )}
-            </div>
-          </div>
-        ))}
-        
-        {(!comments || comments.length === 0) && (
-          <p className="text-gray-500 text-center py-4">
-            Chưa có bình luận nào. Hãy là người đầu tiên bình luận!
-          </p>
-        )}
-      </div>
-    </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
-

@@ -1,5 +1,9 @@
 import { Router } from 'express';
-import { getAnalytics, getUserActivity, getDetailedAnalytics } from '../controllers/analytics.controller';
+import {
+  getAnalytics,
+  getUserActivity,
+  getDetailedAnalytics,
+} from '../controllers/analytics.controller';
 import { verifyToken } from '../middleware/auth.middleware';
 
 const router = Router();

@@ -1,0 +1,68 @@
+{
+  "name": "research-progress-system",
+  "private": true,
+  "packageManager": "yarn@4.19.0",
+  "engines": {
+    "node": ">=24"
+  },
+  "workspaces": [
+    "backend",
+    "frontend"
+  ],
+  "scripts": {
+    "postinstall": "husky",
+    "setup": "node scripts/setup.mjs",
+    "dev": "yarn workspaces foreach -Api -j unlimited run dev",
+    "dev:backend": "yarn workspace backend dev",
+    "dev:frontend": "yarn workspace frontend dev",
+    "build": "yarn workspaces foreach -Ap run build",
+    "build:backend": "yarn workspace backend build",
+    "build:frontend": "yarn workspace frontend build",
+    "start": "yarn workspace backend start",
+    "preview": "yarn workspace frontend preview",
+    "typecheck": "yarn workspaces foreach -Ap run typecheck",
+    "lint": "eslint --max-warnings 0 .",
+    "lint:fix": "eslint --fix .",
+    "format": "prettier --write --log-level warn .",
+    "format:check": "prettier --check .",
+    "check": "yarn format:check && yarn lint && yarn typecheck",
+    "test": "yarn workspace backend test",
+    "clean": "node -e \"for (const d of ['backend/dist', 'frontend/dist']) fs.rmSync(d, { recursive: true, force: true })\"",
+    "db:up": "docker compose up -d --wait db",
+    "db:migrate": "yarn workspace backend db:migrate",
+    "db:migration": "yarn workspace backend prisma migrate dev --name",
+    "db:seed": "yarn workspace backend prisma db seed",
+    "db:studio": "yarn workspace backend prisma studio",
+    "docker:up": "docker compose up -d --build",
+    "docker:down": "docker compose down",
+    "docker:logs": "docker compose logs -f",
+    "docker:prod": "docker compose -f docker-compose.prod.yml up -d --build"
+  },
+  "lint-staged": {
+    "*.{js,mjs,ts,tsx}": [
+      "eslint --fix --max-warnings 0 --no-warn-ignored",
+      "prettier --write"
+    ],
+    "*.{json,css,html,md,yml}": "prettier --write"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-config-prettier": "^10.2.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "globals": "^17.15.1",
+    "husky": "^9.1.7",
+    "lint-staged": "^17.7.1",
+    "prettier": "^3.10.3",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.77.0"
+  },
+  "resolutions": {
+    "ws": "^8.18.0"
+  },
+  "dependenciesMeta": {
+    "@prisma/engines": {
+      "built": true
+    }
+  }
+}

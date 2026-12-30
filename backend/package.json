@@ -1,14 +1,18 @@
 {
   "name": "backend",
   "version": "1.0.0",
-  "main": "index.js",
   "scripts": {
+    "postinstall": "prisma generate",
     "dev": "nodemon --exec ts-node src/index.ts",
     "build": "tsc",
+    "typecheck": "tsc --noEmit",
     "start": "node dist/src/index.js",
-    "test": "echo \"Error: no test specified\" && exit 1",
+    "test": "node --test --test-concurrency=1 tests/*.test.mjs",
+    "db:migrate": "prisma migrate deploy && prisma generate",
     "sync-embeddings": "ts-node src/scripts/sync-embeddings.ts",
+    "make-admin": "ts-node src/scripts/make-admin.ts",
     "seed-bulk": "ts-node src/scripts/seed-bulk.ts",
+    "measure-search": "ts-node src/scripts/measure-search.ts",
     "eval-search": "ts-node src/scripts/evaluate-semantic-search.ts",
     "eval-list-ids": "ts-node src/scripts/list-ids-for-eval.ts",
     "eval-starter-qrels": "ts-node src/scripts/list-ids-for-eval.ts --starter"
@@ -16,34 +20,22 @@
   "prisma": {
     "seed": "ts-node prisma/seed.ts"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
-  "overrides": {
-    "ws": "^8.18.0"
-  },
   "dependencies": {
     "@prisma/client": "^6.17.0",
-    "@types/nodemailer": "^7.0.3",
-    "@types/socket.io": "^3.0.1",
-    "@types/validator": "^13.15.3",
+    "@types/nodemailer": "^8.0.2",
     "bcrypt": "^6.0.0",
-    "cloudinary": "^2.7.0",
     "cors": "^2.8.5",
     "dotenv": "^17.2.3",
     "express": "^5.1.0",
     "express-rate-limit": "^8.1.0",
-    "firebase": "^12.5.0",
+    "fflate": "^0.8.4",
     "jsonwebtoken": "^9.0.2",
     "multer": "^2.0.2",
-    "nodemailer": "^7.0.10",
-    "openai": "^6.9.1",
+    "nodemailer": "^11.1.0",
     "prisma": "^6.17.0",
     "socket.io": "^4.8.1",
-    "validator": "^13.15.15",
+    "unpdf": "^3.1.0",
     "winston": "^3.18.3",
-    "ws": "^8.18.0",
     "zod": "^4.1.12"
   },
   "devDependencies": {
@@ -56,5 +48,6 @@
     "nodemon": "^3.1.10",
     "ts-node": "^10.9.2",
     "typescript": "^5.9.3"
-  }
+  },
+  "private": true
 }

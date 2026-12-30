@@ -1,8 +1,6 @@
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../utils/prisma';
 import logger from '../utils/logger';
-
-const prisma = new PrismaClient();
 
 /**
  * Get all published help articles
@@ -14,7 +12,7 @@ export const getHelpArticles = async (req: Request, res: Response) => {
     const currentUserRole = req.user?.role;
 
     const where: any = {};
-    
+
     // Only show published articles for non-admin users
     if (currentUserRole !== 'ADMIN') {
       where.isPublished = true;
@@ -60,10 +58,7 @@ export const getHelpArticles = async (req: Request, res: Response) => {
     const articles = await prisma.helpArticle.findMany({
       where,
       select: selectFields,
-      orderBy: [
-        { order: 'asc' },
-        { createdAt: 'desc' },
-      ],
+      orderBy: [{ order: 'asc' }, { createdAt: 'desc' }],
     });
 
     res.json({ articles });
@@ -131,7 +126,7 @@ export const getHelpArticle = async (req: Request, res: Response) => {
 export const getCategories = async (req: Request, res: Response) => {
   try {
     const currentUserRole = req.user?.role;
-    
+
     const where: any = {};
     // Only show published categories for non-admin users
     if (currentUserRole !== 'ADMIN') {
@@ -337,4 +332,3 @@ export const deleteHelpArticle = async (req: Request, res: Response) => {
     res.status(500).json({ error: 'Không thể xóa bài viết' });
   }
 };
-

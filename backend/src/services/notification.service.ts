@@ -1,8 +1,7 @@
-import { PrismaClient, NotificationType } from '@prisma/client';
+import { NotificationType } from '@prisma/client';
+import { prisma } from '../utils/prisma';
 import logger from '../utils/logger';
 import { wsService } from '../index';
-
-const prisma = new PrismaClient();
 
 interface CreateNotificationParams {
   userId: string;
@@ -57,7 +56,7 @@ export async function createNotification(params: CreateNotificationParams): Prom
  */
 export async function createNotificationsForUsers(
   userIds: string[],
-  params: Omit<CreateNotificationParams, 'userId'>
+  params: Omit<CreateNotificationParams, 'userId'>,
 ): Promise<void> {
   try {
     if (userIds.length === 0) return;
@@ -74,4 +73,3 @@ export async function createNotificationsForUsers(
     // Don't throw - notifications are not critical
   }
 }
-

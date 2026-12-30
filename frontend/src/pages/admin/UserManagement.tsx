@@ -1,27 +1,31 @@
-import { useState, useEffect, useCallback } from 'react';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useAuth } from '../../hooks/useAuth';
-import api from '../../lib/axios';
+import { useState } from 'react';
+import { keepPreviousData, useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
-import { 
-  Plus, 
-  Search, 
-  Edit, 
-  Trash2, 
-  UserCheck, 
-  UserX, 
-  MoreVertical,
-  RefreshCw,
-  Download,
-  Upload
-} from 'lucide-react';
-import Pagination from '../../components/ui/Pagination';
+import { Download, Edit, Plus, Trash2, Upload, UserCheck, UserX } from 'lucide-react';
+import { useUrlFilters } from '../../hooks/useUrlFilters';
+import api from '../../lib/axios';
+import Avatar from '../../components/ui/Avatar';
+import {
+  Empty,
+  FilterToggle,
+  LoadError,
+  LoadingRows,
+  PageHeader,
+  SearchField,
+} from '../../components/ui/Page';
+import { PersonCard } from '../../components/features/TrackCards';
+import { useHoverCard } from '../../components/ui/HoverCard';
+import Pagination, { ListTop } from '../../components/ui/Pagination';
+import Segmented from '../../components/ui/Segmented';
 import SelectDropdown from '../../components/ui/SelectDropdown';
-import CreateUserModal from './CreateUserModal';
-import EditUserModal from './EditUserModal';
+import Table from '../../components/ui/Table';
+import UserModal from './UserModal';
 import DeleteUserModal from './DeleteUserModal';
 import BulkImportUsersModal from './BulkImportUsersModal';
 import { getErrorMessage } from '../../utils/errorUtils';
+import { formatDay } from '../../utils/taskUtils';
+import { roleLabels } from '../analytics/utils';
+import { askConfirm } from '../../components/ui/Confirm';
 
 interface User {
   id: string;
@@ -36,253 +40,136 @@ interface User {
   updatedAt: string;
 }
 
-interface UserFilters {
-  search: string;
-  role: string;
-  isActive: string;
-  emailVerified: string;
-  sortBy: string;
-  sortOrder: 'asc' | 'desc';
-}
+const NO_FILTERS = { search: '', role: '', isActive: '', emailVerified: '' };
 
 export default function UserManagement() {
-  const { getCurrentUser } = useAuth();
-  const user = getCurrentUser();
   const queryClient = useQueryClient();
-
-  const [filters, setFilters] = useState<UserFilters>({
-    search: '',
-    role: '',
-    isActive: '',
-    emailVerified: '',
-    sortBy: 'createdAt',
-    sortOrder: 'desc',
+  const hover = useHoverCard();
+  const {
+    filters,
+    query: filterQuery,
+    page,
+    changeFilters,
+    clearFilters,
+    setPage,
+  } = useUrlFilters(NO_FILTERS);
+  const [sort, setSort] = useState<{ by: string; order: 'asc' | 'desc' }>({
+    by: 'createdAt',
+    order: 'desc',
   });
+  const [showFilters, setShowFilters] = useState(false);
+  const [open, setOpen] = useState<'create' | 'import' | { edit: User } | { remove: User } | null>(
+    null,
+  );
 
-  const [currentPage, setCurrentPage] = useState(1);
-  const pageSize = 20;
+  const params = new URLSearchParams(filterQuery);
+  params.append('sortBy', sort.by);
+  params.append('sortOrder', sort.order);
+  const query = params.toString();
 
-  const [createModalOpen, setCreateModalOpen] = useState(false);
-  const [editModalOpen, setEditModalOpen] = useState(false);
-  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
-  const [selectedUser, setSelectedUser] = useState<User | null>(null);
-  const [actionMenuOpen, setActionMenuOpen] = useState<string | null>(null);
-  const [importModalOpen, setImportModalOpen] = useState(false);
-
-  // Fetch users
-  const { data: usersData, isLoading, isError, refetch } = useQuery({
-    queryKey: ['admin-users', filters, currentPage, pageSize],
-    queryFn: async () => {
-      const params = new URLSearchParams();
-      if (filters.search) params.append('search', filters.search);
-      if (filters.role) params.append('role', filters.role);
-      if (filters.isActive) params.append('isActive', filters.isActive);
-      if (filters.emailVerified) params.append('emailVerified', filters.emailVerified);
-      params.append('sortBy', filters.sortBy);
-      params.append('sortOrder', filters.sortOrder);
-      params.append('page', currentPage.toString());
-      params.append('limit', pageSize.toString());
-
-      const response = await api.get(`/admin/users?${params.toString()}`);
-      return response.data;
-    },
+  const { data, isError, refetch } = useQuery({
+    queryKey: ['admin-users', query, page],
+    queryFn: async () => (await api.get(`/admin/users?${query}&page=${page}&limit=20`)).data,
+    placeholderData: keepPreviousData,
   });
+  const users: User[] = data?.users ?? [];
 
-  const users = usersData?.users || [];
-  const pagination = usersData?.pagination;
-
-  // Activate/Deactivate mutation
   const activateMutation = useMutation({
-    mutationFn: async ({ userId, isActive }: { userId: string; isActive: boolean }) => {
-      const response = await api.patch(`/admin/users/${userId}/activate`, { isActive });
-      return response.data;
-    },
-    onSuccess: (data, variables) => {
+    mutationFn: ({ userId, isActive }: { userId: string; isActive: boolean }) =>
+      api.patch(`/admin/users/${userId}/activate`, { isActive }),
+    onSuccess: (_, { isActive }) => {
       queryClient.invalidateQueries({ queryKey: ['admin-users'] });
-      toast.success(
-        variables.isActive 
-          ? 'Người dùng đã được kích hoạt' 
-          : 'Người dùng đã được vô hiệu hóa'
-      );
+      toast.success(isActive ? 'Người dùng đã được kích hoạt' : 'Người dùng đã được vô hiệu hóa');
     },
     onError: (error: any) => {
       toast.error(getErrorMessage(error, 'Không thể cập nhật trạng thái người dùng'));
     },
   });
 
-  // Reset to page 1 when filters change
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [filters.role, filters.isActive, filters.emailVerified, filters.sortBy, filters.sortOrder]);
+  const handleSort = (by: string) => {
+    setSort((prev) => ({ by, order: prev.by === by && prev.order === 'asc' ? 'desc' : 'asc' }));
+    setPage(1);
+  };
 
-  // Close action menu when clicking outside
-  useEffect(() => {
-    const handleClickOutside = () => {
-      setActionMenuOpen(null);
-    };
-    document.addEventListener('click', handleClickOutside);
-    return () => document.removeEventListener('click', handleClickOutside);
-  }, []);
-
-  const handleCreate = useCallback(() => {
-    setCreateModalOpen(true);
-  }, []);
-
-  const handleEdit = useCallback((user: User) => {
-    setSelectedUser(user);
-    setEditModalOpen(true);
-    setActionMenuOpen(null);
-  }, []);
-
-  const handleDelete = useCallback((user: User) => {
-    setSelectedUser(user);
-    setDeleteModalOpen(true);
-    setActionMenuOpen(null);
-  }, []);
-
-  const handleActivate = useCallback((user: User) => {
+  const handleActivate = async (user: User) => {
+    if (
+      user.isActive &&
+      !(await askConfirm({
+        title: `Vô hiệu hóa ${user.fullName}?`,
+        text: 'Người này không đăng nhập được nữa. Bài nộp và nhiệm vụ giữ nguyên, bật lại lúc nào cũng được.',
+        action: 'Vô hiệu hóa',
+      }))
+    )
+      return;
     activateMutation.mutate({ userId: user.id, isActive: !user.isActive });
-    setActionMenuOpen(null);
-  }, [activateMutation]);
+  };
 
-  const handleFilterChange = useCallback((key: keyof UserFilters, value: string) => {
-    setFilters(prev => ({ ...prev, [key]: value }));
-  }, []);
-
-  const handleSort = useCallback((sortBy: string) => {
-    setFilters(prev => ({
-      ...prev,
-      sortBy,
-      sortOrder: prev.sortBy === sortBy && prev.sortOrder === 'asc' ? 'desc' : 'asc',
-    }));
-  }, []);
-
-  const translateRole = useCallback((role: string) => {
-    const roles: { [key: string]: string } = {
-      ADMIN: 'Quản trị viên',
-      LECTURER: 'Giảng viên',
-      STUDENT: 'Sinh viên',
-    };
-    return roles[role] || role;
-  }, []);
-
-  const formatDate = useCallback((dateString: string) => {
-    return new Date(dateString).toLocaleDateString('vi-VN', {
-      year: 'numeric',
-      month: '2-digit',
-      day: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  }, []);
-
-  // Export users to CSV
-  const handleExport = useCallback(async () => {
+  const handleExport = async () => {
     try {
-      const params = new URLSearchParams();
-      if (filters.search) params.append('search', filters.search);
-      if (filters.role) params.append('role', filters.role);
-      if (filters.isActive) params.append('isActive', filters.isActive);
-      if (filters.emailVerified) params.append('emailVerified', filters.emailVerified);
-      params.append('sortBy', filters.sortBy);
-      params.append('sortOrder', filters.sortOrder);
-
-      const response = await api.get(`/admin/users/export?${params.toString()}`, {
-        responseType: 'blob',
-      });
-
-      // Create blob and download
-      const blob = new Blob([response.data], { type: 'text/csv;charset=utf-8;' });
+      const response = await api.get(`/admin/users/export?${query}`, { responseType: 'blob' });
+      const url = URL.createObjectURL(response.data);
       const link = document.createElement('a');
-      const url = URL.createObjectURL(blob);
-      link.setAttribute('href', url);
-      link.setAttribute('download', `users-export-${new Date().toISOString().split('T')[0]}.csv`);
-      link.style.visibility = 'hidden';
-      document.body.appendChild(link);
+      link.href = url;
+      link.download = `users-export-${new Date().toISOString().split('T')[0]}.csv`;
       link.click();
-      document.body.removeChild(link);
-
+      URL.revokeObjectURL(url);
       toast.success('Đã xuất danh sách người dùng thành công');
     } catch (error: any) {
       toast.error(getErrorMessage(error, 'Không thể xuất danh sách người dùng'));
     }
-  }, [filters]);
+  };
 
-  if (!user || user.role !== 'ADMIN') {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center">
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">Không có quyền truy cập</h2>
-          <p className="text-gray-600">Chỉ quản trị viên mới có thể truy cập trang này.</p>
-        </div>
-      </div>
-    );
-  }
+  const close = () => {
+    setOpen(null);
+    queryClient.invalidateQueries({ queryKey: ['admin-users'] });
+  };
+
+  const moreFilters = [filters.isActive, filters.emailVerified].filter(Boolean).length;
 
   return (
-    <div className="w-full">
-      {/* Page Header */}
-      <div className="page-header">
-        <div className="flex justify-between items-start">
-          <div>
-            <h1 className="page-title">Quản lý Người dùng</h1>
-            <p className="page-subtitle">
-              Quản lý tất cả người dùng trong hệ thống, tạo, chỉnh sửa và xóa tài khoản.
-            </p>
-          </div>
-          <div className="flex gap-2">
-            <button onClick={handleExport} className="btn-secondary">
-              <Download className="w-4 h-4 mr-2" />
-              <span className="hidden sm:inline">Xuất CSV</span>
-            </button>
-            <button onClick={() => setImportModalOpen(true)} className="btn-secondary">
-              <Upload className="w-4 h-4 mr-2" />
-              <span className="hidden sm:inline">Nhập CSV</span>
-            </button>
-            <button onClick={handleCreate} className="btn-primary">
-              <Plus className="w-4 h-4 mr-2" />
-              Tạo người dùng
-            </button>
-          </div>
-        </div>
+    <>
+      <PageHeader title="Người dùng" subtitle="Tài khoản, vai trò và quyền đăng nhập.">
+        <button type="button" onClick={handleExport} className="btn-secondary">
+          <Download aria-hidden className="mr-2 h-4 w-4" />
+          Xuất CSV
+        </button>
+        <button type="button" onClick={() => setOpen('import')} className="btn-secondary">
+          <Upload aria-hidden className="mr-2 h-4 w-4" />
+          Nhập CSV
+        </button>
+        <button type="button" onClick={() => setOpen('create')} className="btn-primary">
+          <Plus aria-hidden className="mr-2 h-4 w-4" />
+          Tạo người dùng
+        </button>
+      </PageHeader>
+
+      <div className="mb-5 flex flex-wrap items-center gap-3">
+        <Segmented
+          label="Vai trò"
+          options={[
+            { value: '', label: 'Tất cả' },
+            ...Object.entries(roleLabels).map(([value, label]) => ({ value, label })),
+          ]}
+          value={filters.role}
+          onChange={(role) => changeFilters({ role })}
+        />
+        <SearchField
+          label="Tìm theo tên, email, mã sinh viên"
+          value={filters.search}
+          onChange={(value) => changeFilters({ search: value })}
+        />
+        <FilterToggle
+          isOpen={showFilters}
+          count={moreFilters}
+          controls="user-filters"
+          onToggle={() => setShowFilters(!showFilters)}
+          onClear={() => changeFilters({ isActive: '', emailVerified: '' })}
+        />
       </div>
 
-      {/* Filters */}
-      <div className="card mb-6">
-        <div className="card-body">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-4">
-            {/* Search */}
-            <div className="lg:col-span-2">
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Tìm kiếm
-              </label>
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-4 h-4" />
-                <input
-                  type="text"
-                  placeholder="Tìm kiếm theo tên, email, mã SV..."
-                  className="input pl-10 text-sm min-h-[42px]"
-                  value={filters.search}
-                  onChange={(e) => handleFilterChange('search', e.target.value)}
-                />
-              </div>
-            </div>
-
-            {/* Role Filter */}
-            <SelectDropdown
-              label="Vai trò"
-              options={[
-                { id: '', fullName: 'Tất cả' },
-                { id: 'ADMIN', fullName: 'Quản trị viên' },
-                { id: 'LECTURER', fullName: 'Giảng viên' },
-                { id: 'STUDENT', fullName: 'Sinh viên' },
-              ]}
-              value={filters.role}
-              onChange={(value) => handleFilterChange('role', value)}
-              placeholder="Tất cả vai trò"
-            />
-
-            {/* Active Filter */}
+      {showFilters && (
+        <div id="user-filters" className="mb-6 space-y-4 border-y border-gray-200 py-5">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <SelectDropdown
               label="Trạng thái"
               options={[
@@ -291,276 +178,144 @@ export default function UserManagement() {
                 { id: 'false', fullName: 'Đã vô hiệu hóa' },
               ]}
               value={filters.isActive}
-              onChange={(value) => handleFilterChange('isActive', value)}
-              placeholder="Tất cả trạng thái"
+              onChange={(isActive) => changeFilters({ isActive })}
             />
-
-            {/* Email Verified Filter */}
             <SelectDropdown
-              label="Email xác thực"
+              label="Email"
               options={[
                 { id: '', fullName: 'Tất cả' },
                 { id: 'true', fullName: 'Đã xác thực' },
                 { id: 'false', fullName: 'Chưa xác thực' },
               ]}
               value={filters.emailVerified}
-              onChange={(value) => handleFilterChange('emailVerified', value)}
-              placeholder="Tất cả"
+              onChange={(emailVerified) => changeFilters({ emailVerified })}
             />
           </div>
         </div>
-      </div>
+      )}
 
-      {/* Users Table */}
-      <div className="card">
-        <div className="card-body p-0">
-          {isLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <RefreshCw className="w-6 h-6 text-gray-400 animate-spin" />
-            </div>
-          ) : isError ? (
-            <div className="flex flex-col items-center justify-center py-12">
-              <p className="text-gray-600 mb-4">Không thể tải danh sách người dùng</p>
-              <button onClick={() => refetch()} className="btn-secondary">
-                <RefreshCw className="w-4 h-4 mr-2" />
-                Thử lại
-              </button>
-            </div>
-          ) : users.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12">
-              <p className="text-gray-600 mb-4">Không tìm thấy người dùng nào</p>
-            </div>
-          ) : (
-            <>
-              <div className="overflow-x-auto">
-                <table className="w-full">
-                  <thead className="bg-gray-50 border-b border-gray-200">
-                    <tr>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        <button
-                          onClick={() => handleSort('fullName')}
-                          className="flex items-center hover:text-gray-700"
-                        >
-                          Tên
-                          {filters.sortBy === 'fullName' && (
-                            <span className="ml-1 text-primary-600">
-                              {filters.sortOrder === 'asc' ? '↑' : '↓'}
-                            </span>
-                          )}
-                        </button>
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        <button
-                          onClick={() => handleSort('email')}
-                          className="flex items-center hover:text-gray-700"
-                        >
-                          Email
-                          {filters.sortBy === 'email' && (
-                            <span className="ml-1 text-primary-600">
-                              {filters.sortOrder === 'asc' ? '↑' : '↓'}
-                            </span>
-                          )}
-                        </button>
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Vai trò
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Mã SV
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Trạng thái
-                      </th>
-                      <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        <button
-                          onClick={() => handleSort('createdAt')}
-                          className="flex items-center hover:text-gray-700"
-                        >
-                          Ngày tạo
-                          {filters.sortBy === 'createdAt' && (
-                            <span className="ml-1 text-primary-600">
-                              {filters.sortOrder === 'asc' ? '↑' : '↓'}
-                            </span>
-                          )}
-                        </button>
-                      </th>
-                      <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">
-                        Thao tác
-                      </th>
-                    </tr>
-                  </thead>
-                  <tbody className="bg-white divide-y divide-gray-200">
-                    {users.map((userItem: User) => (
-                      <tr key={userItem.id} className="hover:bg-gray-50">
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="flex items-center">
-                            {userItem.avatarUrl ? (
-                              <img
-                                src={userItem.avatarUrl}
-                                alt={userItem.fullName}
-                                className="w-10 h-10 rounded-full mr-3"
-                              />
-                            ) : (
-                              <div className="w-10 h-10 rounded-full bg-gray-200 flex items-center justify-center mr-3">
-                                <span className="text-gray-600 text-sm font-medium">
-                                  {userItem.fullName.charAt(0).toUpperCase()}
-                                </span>
-                              </div>
-                            )}
-                            <div>
-                              <div className="text-sm font-medium text-gray-900">
-                                {userItem.fullName}
-                              </div>
-                              {!userItem.emailVerified && (
-                                <span className="text-xs text-warning-600">Chưa xác thực email</span>
-                              )}
-                            </div>
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="text-sm text-gray-900">{userItem.email}</div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <span className={`badge ${
-                            userItem.role === 'ADMIN' ? 'badge-primary' :
-                            userItem.role === 'LECTURER' ? 'badge-success' :
-                            'badge-gray'
-                          }`}>
-                            {translateRole(userItem.role)}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="text-sm text-gray-900">
-                            {userItem.studentId || '-'}
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <span className={`badge ${
-                            userItem.isActive ? 'badge-success' : 'badge-gray'
-                          }`}>
-                            {userItem.isActive ? 'Đang hoạt động' : 'Đã vô hiệu hóa'}
-                          </span>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap">
-                          <div className="text-sm text-gray-900">
-                            {formatDate(userItem.createdAt)}
-                          </div>
-                        </td>
-                        <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
-                          <div className="relative">
-                            <button
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setActionMenuOpen(actionMenuOpen === userItem.id ? null : userItem.id);
-                              }}
-                              className="p-2 text-gray-600 hover:text-gray-900 hover:bg-gray-100 rounded-lg transition-colors"
-                            >
-                              <MoreVertical className="w-4 h-4" />
-                            </button>
-                            {actionMenuOpen === userItem.id && (
-                              <div className="absolute right-0 mt-2 w-48 bg-white rounded-lg shadow-lg border border-gray-200 z-10">
-                                <button
-                                  onClick={() => handleEdit(userItem)}
-                                  className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center"
-                                >
-                                  <Edit className="w-4 h-4 mr-2" />
-                                  Chỉnh sửa
-                                </button>
-                                <button
-                                  onClick={() => handleActivate(userItem)}
-                                  className="w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100 flex items-center"
-                                >
-                                  {userItem.isActive ? (
-                                    <>
-                                      <UserX className="w-4 h-4 mr-2" />
-                                      Vô hiệu hóa
-                                    </>
-                                  ) : (
-                                    <>
-                                      <UserCheck className="w-4 h-4 mr-2" />
-                                      Kích hoạt
-                                    </>
-                                  )}
-                                </button>
-                                <button
-                                  onClick={() => handleDelete(userItem)}
-                                  className="w-full text-left px-4 py-2 text-sm text-error-600 hover:bg-error-50 flex items-center"
-                                >
-                                  <Trash2 className="w-4 h-4 mr-2" />
-                                  Xóa
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
+      {isError && !data ? (
+        <LoadError what="danh sách người dùng" onRetry={refetch} />
+      ) : !data ? (
+        <LoadingRows what="danh sách người dùng" />
+      ) : users.length > 0 ? (
+        <>
+          <ListTop
+            what="người dùng"
+            currentPage={page}
+            totalPages={data.pagination.totalPages}
+            totalCount={data.pagination.total}
+            onPageChange={setPage}
+          />
+          <Table
+            label="Người dùng"
+            rows={users}
+            sort={sort}
+            onSort={handleSort}
+            columns={[
+              {
+                label: 'Tên',
+                sortKey: 'fullName',
+                cell: (user) => (
+                  <span className="who font-medium" {...hover(<PersonCard person={user} />)}>
+                    <Avatar name={user.fullName} src={user.avatarUrl} />
+                    {user.fullName}
+                  </span>
+                ),
+              },
+              {
+                label: 'Email',
+                sortKey: 'email',
+                cell: (user) => (
+                  <>
+                    {user.email}
+                    {!user.emailVerified && <span className="st wait ml-2">Chưa xác thực</span>}
+                  </>
+                ),
+              },
+              { label: 'Vai trò', cell: (user) => roleLabels[user.role] },
+              { label: 'Mã sinh viên', cell: (user) => user.studentId || '–' },
+              {
+                label: 'Trạng thái',
+                cell: (user) =>
+                  user.isActive ? 'Đang hoạt động' : <span className="st">Đã vô hiệu hóa</span>,
+              },
+              {
+                label: 'Ngày tạo',
+                sortKey: 'createdAt',
+                cell: (user) => (
+                  <span className="whitespace-nowrap">{formatDay(new Date(user.createdAt))}</span>
+                ),
+              },
+              {
+                label: 'Thao tác',
+                cell: (user) => (
+                  <span className="flex gap-1">
+                    <button
+                      type="button"
+                      onClick={() => setOpen({ edit: user })}
+                      aria-label={`Chỉnh sửa: ${user.fullName}`}
+                      title="Chỉnh sửa"
+                      className="iconbtn"
+                    >
+                      <Edit aria-hidden className="h-4 w-4" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleActivate(user)}
+                      disabled={activateMutation.isPending}
+                      aria-label={`${user.isActive ? 'Vô hiệu hóa' : 'Kích hoạt'}: ${user.fullName}`}
+                      title={user.isActive ? 'Vô hiệu hóa' : 'Kích hoạt'}
+                      className="iconbtn"
+                    >
+                      {user.isActive ? (
+                        <UserX aria-hidden className="h-4 w-4" />
+                      ) : (
+                        <UserCheck aria-hidden className="h-4 w-4" />
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setOpen({ remove: user })}
+                      aria-label={`Xóa: ${user.fullName}`}
+                      title="Xóa"
+                      className="iconbtn hover:text-error-700"
+                    >
+                      <Trash2 aria-hidden className="h-4 w-4" />
+                    </button>
+                  </span>
+                ),
+              },
+            ]}
+          />
+        </>
+      ) : (
+        <Empty text="Không có người dùng nào khớp với bộ lọc.">
+          <button type="button" onClick={clearFilters} className="btn-secondary">
+            Xóa bộ lọc
+          </button>
+        </Empty>
+      )}
 
-              {/* Pagination */}
-              {pagination && pagination.totalPages > 1 && (
-                <div className="px-6 py-4 border-t border-gray-200">
-                  <Pagination
-                    currentPage={currentPage}
-                    totalPages={pagination.totalPages}
-                    totalCount={pagination.total}
-                    limit={pageSize}
-                    onPageChange={setCurrentPage}
-                  />
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Modals */}
-      {createModalOpen && (
-        <CreateUserModal
-          isOpen={createModalOpen}
-          onClose={() => {
-            setCreateModalOpen(false);
-            queryClient.invalidateQueries({ queryKey: ['admin-users'] });
-          }}
+      {data?.pagination && (
+        <Pagination
+          currentPage={page}
+          totalPages={data.pagination.totalPages}
+          totalCount={data.pagination.total}
+          limit={data.pagination.limit}
+          onPageChange={setPage}
+          className="mt-8"
         />
       )}
 
-      {editModalOpen && selectedUser && (
-        <EditUserModal
-          isOpen={editModalOpen}
-          user={selectedUser}
-          onClose={() => {
-            setEditModalOpen(false);
-            setSelectedUser(null);
-            queryClient.invalidateQueries({ queryKey: ['admin-users'] });
-          }}
-        />
+      {open === 'create' && <UserModal onClose={close} />}
+      {open === 'import' && <BulkImportUsersModal onClose={close} />}
+      {open && typeof open === 'object' && 'edit' in open && (
+        <UserModal user={open.edit} onClose={close} />
       )}
-
-      {deleteModalOpen && selectedUser && (
-        <DeleteUserModal
-          isOpen={deleteModalOpen}
-          user={selectedUser}
-          onClose={() => {
-            setDeleteModalOpen(false);
-            setSelectedUser(null);
-            queryClient.invalidateQueries({ queryKey: ['admin-users'] });
-          }}
-        />
+      {open && typeof open === 'object' && 'remove' in open && (
+        <DeleteUserModal user={open.remove} onClose={close} />
       )}
-
-      {importModalOpen && (
-        <BulkImportUsersModal
-          isOpen={importModalOpen}
-          onClose={() => {
-            setImportModalOpen(false);
-            queryClient.invalidateQueries({ queryKey: ['admin-users'] });
-          }}
-        />
-      )}
-    </div>
+    </>
   );
 }
-

@@ -6,6 +6,7 @@ export interface GeneralSettings {
   systemDescription: string;
   logoUrl: string | null;
   faviconUrl: string | null;
+  passwordMinLength: number;
 }
 
 /**
@@ -24,3 +25,4 @@ export const useGeneralSettings = () => {
   });
 };
 
+export const usePasswordMinLength = () => useGeneralSettings().data?.passwordMinLength ?? 8;
