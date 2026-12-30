@@ -1,10 +1,7 @@
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
-import { uploadFile, deleteFile } from '../utils/cloudinary';
-import { cleanupLocalFile } from '../middleware/upload.middleware';
+import { prisma } from '../utils/prisma';
+import { removeFiles, sendStoredFile, storeFile } from '../utils/storage';
 import { isProjectClosed, PROJECT_CLOSED_ERROR } from '../utils/projectStatus';
-
-const prisma = new PrismaClient();
 
 /**
  * Upload multiple attachments to a task
@@ -94,16 +91,13 @@ export const uploadMultipleAttachments = async (req: Request, res: Response) => 
       const description = descriptionsArray[i] || null;
 
       try {
-        // Upload to Cloudinary
-        const cloudinaryResult = await uploadFile(file);
-
-        try {
-          // Save to database
-          const attachment = await prisma.taskAttachment.create({
+        const storedName = await storeFile(file.path);
+        const attachment = await prisma.taskAttachment
+          .create({
             data: {
               taskId,
               fileName: file.originalname,
-              fileUrl: cloudinaryResult.secure_url,
+              fileUrl: storedName,
               fileSize: file.size,
               mimeType: file.mimetype,
               uploadedBy: currentUserId,
@@ -118,32 +112,14 @@ export const uploadMultipleAttachments = async (req: Request, res: Response) => 
                 },
               },
             },
+          })
+          .catch(async (error) => {
+            await removeFiles([storedName]);
+            throw error;
           });
-
-          uploadedAttachments.push(attachment);
-
-          // Delete local file
-          cleanupLocalFile(file.path);
-        } catch (dbError) {
-          // If DB save failed, clean up Cloudinary file
-          console.error('Database save error for file:', file.originalname, dbError);
-          try {
-            await deleteFile(cloudinaryResult.public_id);
-          } catch (cleanupError) {
-            console.error('Cloudinary cleanup error:', cleanupError);
-          }
-
-          // Clean up local file
-          cleanupLocalFile(file.path);
-
-          failedUploads.push({
-            fileName: file.originalname,
-            error: 'Database save failed',
-          });
-        }
+        uploadedAttachments.push(attachment);
       } catch (uploadError) {
         console.error('Upload error for file:', file.originalname, uploadError);
-        cleanupLocalFile(file.path);
         failedUploads.push({
           fileName: file.originalname,
           error: 'Upload failed',
@@ -227,16 +203,13 @@ export const uploadAttachment = async (req: Request, res: Response) => {
       return res.status(409).json({ error: PROJECT_CLOSED_ERROR });
     }
 
-    // Upload to Cloudinary
-    const cloudinaryResult = await uploadFile(req.file);
-
-    try {
-      // Save to database
-      const attachment = await prisma.taskAttachment.create({
+    const storedName = await storeFile(req.file.path);
+    const attachment = await prisma.taskAttachment
+      .create({
         data: {
           taskId,
           fileName: req.file.originalname,
-          fileUrl: cloudinaryResult.secure_url,
+          fileUrl: storedName,
           fileSize: req.file.size,
           mimeType: req.file.mimetype,
           uploadedBy: currentUserId,
@@ -251,29 +224,16 @@ export const uploadAttachment = async (req: Request, res: Response) => {
             },
           },
         },
+      })
+      .catch(async (error) => {
+        await removeFiles([storedName]);
+        throw error;
       });
 
-      // Delete local file
-      cleanupLocalFile(req.file.path);
-
-      res.status(201).json({
-        message: 'Attachment uploaded successfully',
-        attachment,
-      });
-    } catch (dbError) {
-      // If DB save failed, clean up Cloudinary file
-      console.error('Database save error:', dbError);
-      try {
-        await deleteFile(cloudinaryResult.public_id);
-      } catch (cleanupError) {
-        console.error('Cloudinary cleanup error:', cleanupError);
-      }
-
-      // Clean up local file
-      cleanupLocalFile(req.file.path);
-
-      throw dbError;
-    }
+    res.status(201).json({
+      message: 'Attachment uploaded successfully',
+      attachment,
+    });
   } catch (error) {
     console.error('Upload attachment error:', error);
     res.status(500).json({
@@ -282,14 +242,26 @@ export const uploadAttachment = async (req: Request, res: Response) => {
   }
 };
 
+/** Admins, the lecturer, the students of the project and whoever the task is assigned to. */
+const canOpen = (
+  user: { userId: string; role: string },
+  task: {
+    assigneeId: string;
+    project: { lecturerId: string; students: { studentId: string }[] };
+  },
+) =>
+  user.role === 'ADMIN' ||
+  (user.role === 'LECTURER'
+    ? task.project.lecturerId === user.userId
+    : task.assigneeId === user.userId ||
+      task.project.students.some(({ studentId }) => studentId === user.userId));
+
 /**
  * Get attachments for a task
  */
 export const getAttachments = async (req: Request, res: Response) => {
   try {
     const { taskId } = req.params;
-    const currentUserId = req.user!.userId;
-    const currentUserRole = req.user!.role;
 
     // Check if task exists and user has access
     const task = await prisma.task.findUnique({
@@ -317,24 +289,11 @@ export const getAttachments = async (req: Request, res: Response) => {
       });
     }
 
-    // Check access permissions
-    if (currentUserRole === 'STUDENT') {
-      const isStudentInProject = task.project.students.some(
-        (ps: any) => ps.studentId === currentUserId,
-      );
-      if (!isStudentInProject && task.assigneeId !== currentUserId) {
-        return res.status(403).json({
-          error: 'Access denied to this task',
-        });
-      }
-    } else if (currentUserRole === 'LECTURER') {
-      if (task.project.lecturerId !== currentUserId) {
-        return res.status(403).json({
-          error: 'Access denied to this task',
-        });
-      }
+    if (!canOpen(req.user!, task)) {
+      return res.status(403).json({
+        error: 'Access denied to this task',
+      });
     }
-    // ADMIN can access all tasks
 
     const attachments = await prisma.taskAttachment.findMany({
       where: { taskId },
@@ -360,6 +319,32 @@ export const getAttachments = async (req: Request, res: Response) => {
       error: 'Failed to retrieve attachments',
     });
   }
+};
+
+/**
+ * Download the file of an attachment
+ */
+export const downloadAttachment = async (req: Request, res: Response) => {
+  const attachment = await prisma.taskAttachment.findUnique({
+    where: { id: req.params.attachmentId },
+    include: {
+      task: {
+        select: {
+          assigneeId: true,
+          project: {
+            select: { lecturerId: true, students: { select: { studentId: true } } },
+          },
+        },
+      },
+    },
+  });
+  if (!attachment) {
+    return res.status(404).json({ error: 'Attachment not found' });
+  }
+  if (!canOpen(req.user!, attachment.task)) {
+    return res.status(403).json({ error: 'Access denied to this attachment' });
+  }
+  sendStoredFile(res, attachment);
 };
 
 /**
@@ -433,6 +418,7 @@ export const deleteAttachment = async (req: Request, res: Response) => {
     await prisma.taskAttachment.delete({
       where: { id: attachmentId },
     });
+    await removeFiles([attachment.fileUrl]);
 
     res.json({
       message: 'Attachment deleted successfully',

@@ -1,8 +1,7 @@
 import { Request, Response } from 'express';
-import { Prisma, PrismaClient } from '@prisma/client';
+import { Prisma } from '@prisma/client';
+import { prisma } from '../utils/prisma';
 import ActivityService from '../services/activity.service';
-
-const prisma = new PrismaClient();
 
 /**
  * Get analytics data
@@ -51,6 +50,7 @@ export const getAnalytics = async (req: Request, res: Response) => {
     const projects = await prisma.project.findMany({
       where: {
         ...baseWhereClause,
+        isSystemProject: false,
         createdAt: { gte: startDate },
       },
       include: {
@@ -383,6 +383,7 @@ export const getDetailedAnalytics = async (req: Request, res: Response) => {
 
     // Build filters
     const filters: any = {
+      isSystemProject: false,
       createdAt: { gte: start, lte: end },
     };
 

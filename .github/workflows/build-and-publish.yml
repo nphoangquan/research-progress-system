@@ -4,6 +4,7 @@
 # Variable (tuỳ chọn): VITE_API_URL — build frontend image; mặc định /api.
 #
 # DATABASE_URL: job check cần biến giả (Prisma validate không kết nối DB trên runner).
+# Job test chạy các test API với PostgreSQL tạm và dữ liệu mẫu, không cần secret nào.
 
 name: Build & publish
 on:
@@ -51,10 +52,59 @@ jobs:
       - name: Build
         run: yarn build
 
+  test:
+    name: API tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: ci
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: ci
+        ports:
+          - 5432:5432
+        options: --health-cmd "pg_isready -U ci" --health-interval 2s --health-timeout 5s --health-retries 15
+    env:
+      DATABASE_URL: postgresql://ci:ci@127.0.0.1:5432/ci?schema=public
+      JWT_SECRET: only-for-the-throwaway-ci-database
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Enable Yarn
+        run: corepack enable
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: yarn
+
+      - name: Install
+        run: yarn install --immutable
+
+      - name: Prepare database
+        run: |
+          yarn db:migrate
+          yarn db:seed
+
+      - name: Build backend
+        run: yarn build:backend
+
+      - name: Test
+        run: |
+          yarn start > server.log 2>&1 &
+          curl -fsS --retry 30 --retry-delay 1 --retry-connrefused http://localhost:3000/health
+          yarn test
+
+      - name: Server log
+        if: failure()
+        run: cat server.log
+
   docker-publish:
     name: Docker Hub (build & push)
     runs-on: ubuntu-latest
-    needs: check
+    needs: [check, test]
     if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'))
     steps:
       - uses: actions/checkout@v4

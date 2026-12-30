@@ -1,5 +1,6 @@
 import type { ProfileFormState, ProfileErrors, UserProfileData } from '../hooks/useAccountSettings';
 import AvatarUpload from '../../../components/AvatarUpload';
+import { publicFileUrl } from '../../../lib/files';
 import { User, Mail, AlertCircle, Save } from 'lucide-react';
 
 interface ProfileSettingsProps {
@@ -36,7 +37,7 @@ export function ProfileSettings({
           <div className="flex items-center space-x-6 mb-8">
             <div className="flex-shrink-0">
               <AvatarUpload
-                currentAvatarUrl={userProfile?.avatarUrl}
+                currentAvatarUrl={publicFileUrl(userProfile?.avatarUrl)}
                 onAvatarChange={onAvatarChange}
                 isUploading={isUploadingAvatar}
               />

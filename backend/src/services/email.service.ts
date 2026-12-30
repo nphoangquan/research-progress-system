@@ -1,8 +1,6 @@
 import nodemailer from 'nodemailer';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../utils/prisma';
 import logger from '../utils/logger';
-
-const prisma = new PrismaClient();
 
 // Email configuration
 const transporter = nodemailer.createTransport({
@@ -93,7 +91,7 @@ class EmailService {
         to: options.to,
         subject: options.subject,
         html: options.html,
-        text: options.text || options.html.replace(/<[^>]*>/g, ''), // Plain text version
+        text: options.text || options.html.replace(/<style>.*?<\/style>|<[^>]*>/gs, ''), // Plain text version
       };
 
       await transporter.sendMail(mailOptions);

@@ -1,15 +1,12 @@
-import fs from 'fs/promises';
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
-import { uploadFile, deleteFile } from '../utils/cloudinary';
-import { cleanupLocalFile } from '../middleware/upload.middleware';
+import { AccessLevel, Prisma } from '@prisma/client';
+import { prisma } from '../utils/prisma';
+import { removeFiles, sendStoredFile, storeFile } from '../utils/storage';
 import { getStorageSettings } from '../utils/systemSettings';
 import ActivityService from '../services/activity.service';
 import { createNotificationsForUsers } from '../services/notification.service';
 import { indexDocument } from '../services/searchIndexer.service';
 import logger from '../utils/logger';
-
-const prisma = new PrismaClient();
 
 /**
  * Upload document
@@ -32,7 +29,7 @@ export const uploadDocument = async (req: Request, res: Response) => {
     // Determine document category and project
     const documentCategory = category || 'PROJECT';
     let finalProjectId = projectId;
-    let finalAccessLevel = accessLevel || 'RESTRICTED';
+    let finalAccessLevel: AccessLevel = 'RESTRICTED';
     let isPublic = false;
 
     // Handle different document categories
@@ -40,18 +37,12 @@ export const uploadDocument = async (req: Request, res: Response) => {
       case 'REFERENCE':
       case 'TEMPLATE':
       case 'GUIDELINE':
-        // These documents go to system project and are public
+        // These documents go to system project; everyone or only lecturers can open them
         finalProjectId = 'system-library-project';
-        finalAccessLevel = 'STUDENT';
+        finalAccessLevel = accessLevel === 'LECTURER' ? 'LECTURER' : 'STUDENT';
         isPublic = true;
         break;
       case 'SYSTEM':
-        // Only admins can upload system documents
-        if (userRole !== 'ADMIN') {
-          return res.status(403).json({
-            error: 'Only admins can upload system documents',
-          });
-        }
         finalProjectId = 'system-library-project';
         finalAccessLevel = 'PUBLIC';
         isPublic = true;
@@ -92,21 +83,26 @@ export const uploadDocument = async (req: Request, res: Response) => {
 
     // Check permissions (ADMIN has access to all projects)
     if (userRole !== 'ADMIN') {
-      if (!project.isSystemProject) {
-        if (userRole === 'STUDENT') {
-          const isStudentInProject = project.students.some((ps: any) => ps.studentId === userId);
-          if (!isStudentInProject) {
-            return res.status(403).json({
-              error: 'Access denied to this project',
-            });
-          }
-        }
+      // However it was addressed: by category or by project id
+      if (project.isSystemProject) {
+        return res.status(403).json({
+          error: 'Chỉ quản trị viên mới được đăng tài liệu vào thư viện chung',
+        });
+      }
 
-        if (userRole === 'LECTURER' && project.lecturerId !== userId) {
+      if (userRole === 'STUDENT') {
+        const isStudentInProject = project.students.some((ps: any) => ps.studentId === userId);
+        if (!isStudentInProject) {
           return res.status(403).json({
             error: 'Access denied to this project',
           });
         }
+      }
+
+      if (userRole === 'LECTURER' && project.lecturerId !== userId) {
+        return res.status(403).json({
+          error: 'Access denied to this project',
+        });
       }
     }
 
@@ -123,16 +119,14 @@ export const uploadDocument = async (req: Request, res: Response) => {
       }
     }
 
-    // Upload to Cloudinary
-    const cloudinaryResult = await uploadFile(req.file);
+    const storedName = await storeFile(req.file.path);
 
-    try {
-      // Save to database
-      const document = await prisma.document.create({
+    const document = await prisma.document
+      .create({
         data: {
           projectId: finalProjectId,
           fileName: req.file.originalname,
-          fileUrl: cloudinaryResult.secure_url,
+          fileUrl: storedName,
           fileSize: req.file.size,
           mimeType: req.file.mimetype,
           uploadedBy: userId,
@@ -150,99 +144,72 @@ export const uploadDocument = async (req: Request, res: Response) => {
             },
           },
         },
+      })
+      .catch(async (error) => {
+        await removeFiles([storedName]);
+        throw error;
       });
 
-      if (storageSettings.autoIndexing) {
-        const file = await fs.readFile(req.file.path);
-        // In the background; if the server stops midway the indexer picks it up again
-        indexDocument(document.id, file).catch((error) =>
-          logger.error(`Indexing document ${document.id} failed:`, error),
-        );
+    if (storageSettings.autoIndexing) {
+      // In the background; if the server stops midway the indexer picks it up again
+      indexDocument(document.id).catch((error) =>
+        logger.error(`Indexing document ${document.id} failed:`, error),
+      );
+    }
+
+    // Create notifications for project members
+    if (project) {
+      const userIdsToNotify: string[] = [];
+
+      // Notify lecturer
+      if (project.lecturerId !== userId) {
+        userIdsToNotify.push(project.lecturerId);
       }
 
-      // Clean up local file
-      cleanupLocalFile(req.file.path);
-
-      // Create notifications for project members
-      const project = await prisma.project.findUnique({
-        where: { id: finalProjectId },
-        include: {
-          lecturer: { select: { id: true } },
-          students: { select: { studentId: true } },
-        },
+      // Notify students
+      project.students.forEach((ps) => {
+        if (ps.studentId !== userId) {
+          userIdsToNotify.push(ps.studentId);
+        }
       });
 
-      if (project) {
-        const userIdsToNotify: string[] = [];
-
-        // Notify lecturer
-        if (project.lecturerId !== userId) {
-          userIdsToNotify.push(project.lecturerId);
-        }
-
-        // Notify students
-        project.students.forEach((ps) => {
-          if (ps.studentId !== userId) {
-            userIdsToNotify.push(ps.studentId);
-          }
+      if (userIdsToNotify.length > 0) {
+        const uploader = await prisma.user.findUnique({
+          where: { id: userId },
+          select: { fullName: true },
         });
 
-        if (userIdsToNotify.length > 0) {
-          const uploader = await prisma.user.findUnique({
-            where: { id: userId },
-            select: { fullName: true },
-          });
-
-          await createNotificationsForUsers(userIdsToNotify, {
-            projectId: finalProjectId,
-            type: 'DOCUMENT_UPLOADED',
-            title: 'Tài liệu mới được tải lên',
-            message: `${uploader?.fullName || 'Ai đó'} đã tải lên tài liệu "${req.file.originalname}"`,
-          });
-        }
+        await createNotificationsForUsers(userIdsToNotify, {
+          projectId: finalProjectId,
+          type: 'DOCUMENT_UPLOADED',
+          title: 'Tài liệu mới được tải lên',
+          message: `${uploader?.fullName || 'Ai đó'} đã tải lên tài liệu "${req.file.originalname}"`,
+        });
       }
-
-      // Log activity
-      await ActivityService.logActivity({
-        userId: userId,
-        type: 'DOCUMENT_UPLOADED',
-        description: `uploaded ${documentCategory.toLowerCase()} document "${req.file.originalname}"`,
-        projectId: finalProjectId,
-        documentId: document.id,
-        metadata: {
-          fileName: req.file.originalname,
-          fileSize: req.file.size,
-          mimeType: req.file.mimetype,
-          category: documentCategory,
-          accessLevel: finalAccessLevel,
-        },
-      });
-
-      res.status(201).json({
-        message: 'Document uploaded successfully',
-        document,
-      });
-    } catch (dbError) {
-      // If DB save failed, clean up Cloudinary file
-      console.error('Database save error:', dbError);
-      try {
-        await deleteFile(cloudinaryResult.public_id);
-      } catch (cleanupError) {
-        console.error('Cloudinary cleanup error:', cleanupError);
-      }
-
-      // Clean up local file
-      cleanupLocalFile(req.file.path);
-
-      throw dbError; // Re-throw to be caught by outer catch
     }
+
+    // Log activity
+    await ActivityService.logActivity({
+      userId: userId,
+      type: 'DOCUMENT_UPLOADED',
+      description: `uploaded ${documentCategory.toLowerCase()} document "${req.file.originalname}"`,
+      projectId: finalProjectId,
+      documentId: document.id,
+      metadata: {
+        fileName: req.file.originalname,
+        fileSize: req.file.size,
+        mimeType: req.file.mimetype,
+        category: documentCategory,
+        accessLevel: finalAccessLevel,
+      },
+    });
+
+    res.status(201).json({
+      message: 'Document uploaded successfully',
+      document,
+    });
   } catch (error) {
     console.error('Upload document error:', error);
-
-    // Clean up local file if upload failed
-    if (req.file) {
-      cleanupLocalFile(req.file.path);
-    }
 
     res.status(500).json({
       error: 'Upload failed. Please try again.',
@@ -277,7 +244,7 @@ export const getDocuments = async (req: Request, res: Response) => {
 
     // Build filter conditions
     const buildFilters = (baseWhere: any) => {
-      const filters = { ...baseWhere };
+      const filters = { ...baseWhere, ...visibleTo(userRole) };
 
       // Status filter
       if (status) {
@@ -536,14 +503,38 @@ export const getDocuments = async (req: Request, res: Response) => {
   }
 };
 
+/** Members of the project and admins; the library is open to everyone, minus what is for lecturers. */
+const canRead = (
+  user: { userId: string; role: string },
+  {
+    accessLevel,
+    project,
+  }: {
+    accessLevel: AccessLevel;
+    project: {
+      isSystemProject: boolean;
+      lecturerId: string;
+      students: { studentId: string }[];
+    };
+  },
+) =>
+  user.role === 'ADMIN' ||
+  (user.role === 'LECTURER'
+    ? project.isSystemProject || project.lecturerId === user.userId
+    : accessLevel !== 'LECTURER' &&
+      (project.isSystemProject ||
+        project.students.some(({ studentId }) => studentId === user.userId)));
+
+/** The same rule for lists */
+const visibleTo = (role: string): Prisma.DocumentWhereInput =>
+  role === 'STUDENT' ? { accessLevel: { not: 'LECTURER' } } : {};
+
 /**
  * Get document by ID
  */
 export const getDocumentById = async (req: Request, res: Response) => {
   try {
     const { id } = req.params;
-    const userId = req.user!.userId;
-    const userRole = req.user!.role;
 
     const document = await prisma.document.findUnique({
       where: { id },
@@ -577,23 +568,7 @@ export const getDocumentById = async (req: Request, res: Response) => {
       });
     }
 
-    // Check permissions (everyone can read the public library)
-    if (userRole === 'STUDENT' && !document.project.isSystemProject) {
-      const isStudentInProject = document.project.students.some(
-        (ps: any) => ps.studentId === userId,
-      );
-      if (!isStudentInProject) {
-        return res.status(403).json({
-          error: 'Access denied to this document',
-        });
-      }
-    }
-
-    if (
-      userRole === 'LECTURER' &&
-      !document.project.isSystemProject &&
-      document.project.lecturerId !== userId
-    ) {
+    if (!canRead(req.user!, document)) {
       return res.status(403).json({
         error: 'Access denied to this document',
       });
@@ -609,6 +584,31 @@ export const getDocumentById = async (req: Request, res: Response) => {
       error: 'Failed to retrieve document',
     });
   }
+};
+
+/**
+ * Download the file of a document
+ */
+export const downloadDocument = async (req: Request, res: Response) => {
+  const document = await prisma.document.findUnique({
+    where: { id: req.params.id },
+    include: {
+      project: {
+        select: {
+          isSystemProject: true,
+          lecturerId: true,
+          students: { select: { studentId: true } },
+        },
+      },
+    },
+  });
+  if (!document) {
+    return res.status(404).json({ error: 'Document not found' });
+  }
+  if (!canRead(req.user!, document)) {
+    return res.status(403).json({ error: 'Access denied to this document' });
+  }
+  sendStoredFile(res, document);
 };
 
 /**
@@ -664,7 +664,7 @@ export const updateDocument = async (req: Request, res: Response) => {
     }
 
     // Prepare update data
-    const updateData: any = {};
+    const updateData: any = { updatedAt: new Date() };
     if (description !== undefined) {
       updateData.description = description || null;
     }
@@ -769,21 +769,10 @@ export const deleteDocument = async (req: Request, res: Response) => {
       });
     }
 
-    // Delete from Cloudinary
-    try {
-      const publicId = existingDocument.fileUrl.split('/').pop()?.split('.')[0];
-      if (publicId) {
-        await deleteFile(`research-documents/${publicId}`);
-      }
-    } catch (cloudinaryError) {
-      console.error('Cloudinary delete error:', cloudinaryError);
-      // Continue with database deletion even if Cloudinary fails
-    }
-
-    // Delete from database
     await prisma.document.delete({
       where: { id },
     });
+    await removeFiles([existingDocument.fileUrl]);
 
     res.json({
       message: 'Document deleted successfully',
@@ -810,7 +799,7 @@ export const updateIndexStatus = async (req: Request, res: Response) => {
         indexStatus,
         chunkCount,
         errorMessage,
-        indexedAt: indexStatus === 'INDEXED' ? new Date() : null,
+        indexedAt: ['PROCESSING', 'INDEXED'].includes(indexStatus) ? new Date() : null,
       },
     });
 
@@ -836,7 +825,7 @@ export const getDocumentStats = async (req: Request, res: Response) => {
     const userRole = req.user!.role;
 
     // Build base where clause
-    const whereClause: any = {};
+    const whereClause: any = visibleTo(userRole);
 
     if (projectId) {
       // Check if project exists and user has access
@@ -882,50 +871,12 @@ export const getDocumentStats = async (req: Request, res: Response) => {
       }
 
       whereClause.projectId = projectId as string;
-    } else {
-      // For all documents, apply role-based filtering
-      if (userRole === 'STUDENT') {
-        // Students can only see documents from their projects + public documents
-        const studentProjects = await prisma.projectStudent.findMany({
-          where: { studentId: userId },
-          select: { projectId: true },
-        });
-
-        const projectIds = studentProjects.map((p) => p.projectId);
-
-        // Ensure system project exists
-        const systemProject = await prisma.project.findUnique({
-          where: { id: 'system-library-project' },
-          select: { id: true },
-        });
-
-        if (systemProject) {
-          projectIds.push('system-library-project');
-        }
-
-        whereClause.projectId = { in: projectIds };
-      } else if (userRole === 'LECTURER') {
-        // Lecturers can see documents from their projects + public documents
-        const lecturerProjects = await prisma.project.findMany({
-          where: { lecturerId: userId },
-          select: { id: true },
-        });
-
-        const projectIds = lecturerProjects.map((p) => p.id);
-
-        // Ensure system project exists
-        const systemProject = await prisma.project.findUnique({
-          where: { id: 'system-library-project' },
-          select: { id: true },
-        });
-
-        if (systemProject) {
-          projectIds.push('system-library-project');
-        }
-
-        whereClause.projectId = { in: projectIds };
-      }
-      // ADMIN can see all documents
+    } else if (userRole !== 'ADMIN') {
+      // The same documents as the list; the library has its own page
+      whereClause.project =
+        userRole === 'STUDENT'
+          ? { students: { some: { studentId: userId } } }
+          : { lecturerId: userId };
     }
 
     // Get statistics by category

@@ -2089,7 +2089,6 @@ __metadata:
     "@types/node": "npm:^24.7.0"
     "@types/nodemailer": "npm:^8.0.2"
     bcrypt: "npm:^6.0.0"
-    cloudinary: "npm:^2.7.0"
     cors: "npm:^2.8.5"
     dotenv: "npm:^17.2.3"
     express: "npm:^5.1.0"
@@ -2329,15 +2328,6 @@ __metadata:
   version: 0.2.2
   resolution: "citty@npm:0.2.2"
   checksum: 10c0/c896c9dcd187d2a16685706d11428dcdec9eb59aa13fe50aff7b12e1d3521f1bf434d6a5316fe75a341f8ba5ce1d2beceb84f7f261d018985a73d3f6f2a793e3
-  languageName: node
-  linkType: hard
-
-"cloudinary@npm:^2.7.0":
-  version: 2.12.1
-  resolution: "cloudinary@npm:2.12.1"
-  dependencies:
-    lodash: "npm:^4.17.23"
-  checksum: 10c0/e8fabf79962e804fb8733c1f7fb677e267e1c72884d5736701150f7c9c218b803a6b3e61e78d51bfeca0ec48271e08e3437c546b78f2f978a51387536ce81fbb
   languageName: node
   linkType: hard
 
@@ -3995,13 +3985,6 @@ __metadata:
   version: 4.1.1
   resolution: "lodash.once@npm:4.1.1"
   checksum: 10c0/46a9a0a66c45dd812fcc016e46605d85ad599fe87d71a02f6736220554b52ffbe82e79a483ad40f52a8a95755b0d1077fba259da8bfb6694a7abbf4a48f1fc04
-  languageName: node
-  linkType: hard
-
-"lodash@npm:^4.17.23":
-  version: 4.18.1
-  resolution: "lodash@npm:4.18.1"
-  checksum: 10c0/757228fc68805c59789e82185135cf85f05d0b2d3d54631d680ca79ec21944ec8314d4533639a14b8bcfbd97a517e78960933041a5af17ecb693ec6eecb99a27
   languageName: node
   linkType: hard
 

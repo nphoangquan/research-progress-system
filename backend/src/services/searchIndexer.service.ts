@@ -1,10 +1,11 @@
-import { PrismaClient } from '@prisma/client';
+import { Prisma } from '@prisma/client';
+import { prisma } from '../utils/prisma';
 import { embedDocuments, isEmbeddingAvailable } from './embedding.service';
 import logger from '../utils/logger';
-import { extractText, splitText } from '../utils/extractText';
+import { splitText } from '../utils/extractText';
+import { readFileText } from '../utils/readFileText';
+import { storedFilePath } from '../utils/storage';
 import { getStorageSettings } from '../utils/systemSettings';
-
-const prisma = new PrismaClient();
 
 const RUN_EVERY_MS = 15_000;
 /** After the AI service fails, wait this long before asking again (its limits are per minute). */
@@ -12,8 +13,6 @@ const EMBEDDING_RETRY_MS = 60_000;
 /** A document still PROCESSING after this was cut off by a restart. */
 const STUCK_AFTER_MS = 15 * 60_000;
 const EMBEDDING_BATCH = 50;
-const DOWNLOAD_TIMEOUT_MS = 30_000;
-const FILE_HOST = 'https://res.cloudinary.com/';
 
 let running: Promise<IndexStats> | null = null;
 let embeddingPausedUntil = 0;
@@ -25,27 +24,27 @@ export interface IndexStats {
   missingEmbeddings: number;
 }
 
-/**
- * Reads a document into the search index.
- * @param file its bytes when at hand, otherwise they are downloaded
- */
-export async function indexDocument(id: string, file?: Buffer): Promise<boolean> {
+/** Not read yet, or cut off while being read. indexedAt holds the start time until reading is done. */
+const waiting = (): Prisma.DocumentWhereInput => ({
+  OR: [
+    { indexStatus: 'PENDING' },
+    { indexStatus: 'PROCESSING', indexedAt: null },
+    { indexStatus: 'PROCESSING', indexedAt: { lt: new Date(Date.now() - STUCK_AFTER_MS) } },
+  ],
+});
+
+/** Reads a document into the search index. */
+export async function indexDocument(id: string): Promise<boolean> {
   // Claimed in one step, so two servers never read the same document
   const { count } = await prisma.document.updateMany({
-    where: {
-      id,
-      OR: [
-        { indexStatus: 'PENDING' },
-        { indexStatus: 'PROCESSING', updatedAt: { lt: new Date(Date.now() - STUCK_AFTER_MS) } },
-      ],
-    },
-    data: { indexStatus: 'PROCESSING' },
+    where: { id, ...waiting() },
+    data: { indexStatus: 'PROCESSING', indexedAt: new Date() },
   });
   if (count === 0) return true;
 
   try {
     const document = await prisma.document.findUniqueOrThrow({ where: { id } });
-    const text = await extractText(file ?? (await download(document.fileUrl)), document.mimeType);
+    const text = await readFileText(await storedFilePath(document.fileUrl), document.mimeType);
     const parts = text ? splitText(text) : [];
     await prisma.$transaction([
       prisma.$executeRaw`DELETE FROM search_entries WHERE type = 'document' AND entity_id = ${id} AND position > 0`,
@@ -72,6 +71,7 @@ export async function indexDocument(id: string, file?: Buffer): Promise<boolean>
       where: { id },
       data: {
         indexStatus: 'FAILED',
+        indexedAt: null,
         errorMessage: error instanceof Error ? error.message.slice(0, 500) : 'Lỗi không rõ',
       },
     });
@@ -79,23 +79,11 @@ export async function indexDocument(id: string, file?: Buffer): Promise<boolean>
   }
 }
 
-async function download(url: string): Promise<Buffer> {
-  if (!url.startsWith(FILE_HOST)) throw new Error('Địa chỉ tệp không hợp lệ');
-  const response = await fetch(url, { signal: AbortSignal.timeout(DOWNLOAD_TIMEOUT_MS) });
-  if (!response.ok) throw new Error(`Không tải được tệp (${response.status})`);
-  return Buffer.from(await response.arrayBuffer());
-}
-
 async function indexPendingDocuments(stats: IndexStats): Promise<void> {
   const { autoIndexing } = await getStorageSettings();
   if (!autoIndexing) return;
   const documents = await prisma.document.findMany({
-    where: {
-      OR: [
-        { indexStatus: 'PENDING' },
-        { indexStatus: 'PROCESSING', updatedAt: { lt: new Date(Date.now() - STUCK_AFTER_MS) } },
-      ],
-    },
+    where: waiting(),
     select: { id: true },
     orderBy: { createdAt: 'desc' },
   });

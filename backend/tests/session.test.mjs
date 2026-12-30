@@ -95,3 +95,10 @@ test('a forwarded IP cannot pass the maintenance whitelist unless a trusted prox
     });
   }
 });
+
+test("a profile cannot take someone else's email", async () => {
+  const { token, user } = await login('student3@gmail.com', 'student123');
+  const save = (email) => call('PUT', `/users/${user.id}`, token, { email });
+  assert.equal((await save('student4@gmail.com')).status, 409);
+  assert.equal((await save('student3@gmail.com')).status, 200);
+});

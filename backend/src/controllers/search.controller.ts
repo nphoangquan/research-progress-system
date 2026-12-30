@@ -2,12 +2,10 @@
  * API tìm kiếm toàn cục: kết hợp tìm theo từ và theo nghĩa, xem services/search.service.ts.
  */
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../utils/prisma';
 import { hybridSearch, SEARCH_TYPES, SearchHit } from '../services/search.service';
 import logger from '../utils/logger';
 import { makeSnippet, matchedWords } from '../utils/searchText';
-
-const prisma = new PrismaClient();
 
 const MAX_RESULTS = 20;
 const MAX_QUERY_LENGTH = 200;

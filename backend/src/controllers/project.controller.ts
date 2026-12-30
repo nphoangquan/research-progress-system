@@ -1,10 +1,9 @@
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../utils/prisma';
 import { wsService } from '../index';
 import { createNotificationsForUsers } from '../services/notification.service';
 import { PROJECT_STATUS_LABELS } from '../utils/projectStatus';
-
-const prisma = new PrismaClient();
+import { findStoredFiles, removeFiles } from '../utils/storage';
 
 const notifyAddedToProject = (userIds: string[], project: { id: string; title: string }) =>
   createNotificationsForUsers(userIds, {
@@ -13,6 +12,8 @@ const notifyAddedToProject = (userIds: string[], project: { id: string; title: s
     title: 'Bạn được thêm vào dự án',
     message: `Bạn đã được thêm vào dự án "${project.title}"`,
   });
+
+const LIBRARY_ERROR = 'Thư viện chung không sửa hay xóa như một dự án được';
 
 /**
  * Create a new project
@@ -230,7 +231,7 @@ export const getProjects = async (req: Request, res: Response) => {
       limit = 10,
     } = req.query;
 
-    const whereClause: any = {};
+    const whereClause: any = { isSystemProject: false };
 
     // Filter by user role
     if (currentUserRole === 'STUDENT') {
@@ -500,6 +501,7 @@ export const updateProject = async (req: Request, res: Response) => {
         status: true,
         lecturerId: true,
         startDate: true,
+        isSystemProject: true,
         students: {
           select: {
             studentId: true,
@@ -513,6 +515,10 @@ export const updateProject = async (req: Request, res: Response) => {
       return res.status(404).json({
         error: 'Project not found',
       });
+    }
+
+    if (existingProject.isSystemProject) {
+      return res.status(403).json({ error: LIBRARY_ERROR });
     }
 
     // Check permissions
@@ -755,13 +761,17 @@ export const deleteProject = async (req: Request, res: Response) => {
     // Check if project exists
     const existingProject = await prisma.project.findUnique({
       where: { id },
-      select: { id: true, lecturerId: true },
+      select: { id: true, lecturerId: true, isSystemProject: true },
     });
 
     if (!existingProject) {
       return res.status(404).json({
         error: 'Project not found',
       });
+    }
+
+    if (existingProject.isSystemProject) {
+      return res.status(403).json({ error: LIBRARY_ERROR });
     }
 
     // Check permissions (only admin and lecturer can delete)
@@ -777,9 +787,14 @@ export const deleteProject = async (req: Request, res: Response) => {
       });
     }
 
+    const files = await findStoredFiles({
+      documents: { projectId: id },
+      attachments: { task: { projectId: id } },
+    });
     await prisma.project.delete({
       where: { id },
     });
+    await removeFiles(files);
 
     res.json({
       message: 'Project deleted successfully',

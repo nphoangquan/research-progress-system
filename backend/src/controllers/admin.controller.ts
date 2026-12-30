@@ -1,5 +1,5 @@
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../utils/prisma';
 import bcrypt from 'bcrypt';
 import crypto from 'crypto';
 import emailService from '../services/email.service';
@@ -8,8 +8,7 @@ import { getSecuritySettings } from '../utils/systemSettings';
 import { validatePassword } from '../utils/passwordValidator';
 import { deleteUserSessions } from '../services/session.service';
 import { isIndexerRunning, retryIndexer } from '../services/searchIndexer.service';
-
-const prisma = new PrismaClient();
+import { removeAvatar } from '../utils/storage';
 
 /**
  * Helper function to log admin actions
@@ -662,6 +661,7 @@ export const deleteUser = async (req: Request, res: Response) => {
       }),
       prisma.user.delete({ where: { id } }),
     ]);
+    await removeAvatar(user.avatarUrl);
 
     // Log admin action
     await logAdminAction(

@@ -81,6 +81,80 @@ test('everyone can open a library document, only admins can change it', async ()
   assert.equal((await call('PUT', path, lecturer.token, { description: 'x' })).status, 403);
 });
 
+test('only admins can add to the library, by category or by project id', async () => {
+  const list = async () =>
+    (await call('GET', '/documents?projectId=system-library-project', admin.token)).body.pagination
+      .totalCount;
+  const upload = async (who, fields) => {
+    const form = new FormData();
+    Object.entries(fields).forEach(([name, value]) => form.append(name, value));
+    form.append('file', new Blob(['x'], { type: 'text/plain' }), 'x.txt');
+    const res = await fetch(`${API}/documents/upload`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${who.token}` },
+      body: form,
+    });
+    return { status: res.status, id: (await res.json()).document?.id };
+  };
+  const before = await list();
+  for (const who of [newcomer.body, lecturer]) {
+    for (const category of ['REFERENCE', 'TEMPLATE', 'GUIDELINE', 'SYSTEM'])
+      assert.equal((await upload(who, { category })).status, 403, category);
+    const byId = { category: 'PROJECT', projectId: 'system-library-project' };
+    assert.equal((await upload(who, byId)).status, 403);
+    // Their own project still works
+    assert.equal((await upload(who, { projectId: project.id })).status, 201);
+  }
+  assert.equal(await list(), before);
+
+  const { status, id } = await upload(admin, { category: 'SYSTEM' });
+  assert.equal(status, 201);
+  await call('DELETE', `/documents/${id}`, admin.token);
+});
+
+test('a library document for lecturers is hidden from students everywhere', async () => {
+  const upload = async (accessLevel) => {
+    const form = new FormData();
+    form.append('category', 'REFERENCE');
+    form.append('accessLevel', accessLevel);
+    form.append('description', 'dapanzyx');
+    form.append(
+      'file',
+      new Blob(['dap an'], { type: 'text/plain' }),
+      `dapanzyx-${accessLevel}.txt`,
+    );
+    const res = await fetch(`${API}/documents/upload`, {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${admin.token}` },
+      body: form,
+    });
+    return (await res.json()).document;
+  };
+  const [secret, open] = [await upload('LECTURER'), await upload('STUDENT')];
+  const student = newcomer.body;
+  const get = (path, who) => call('GET', path, who.token);
+  const listed = async (who) =>
+    (
+      await get('/documents?projectId=system-library-project&search=dapanzyx', who)
+    ).body.documents.map(({ id }) => id);
+  const searched = async (who) =>
+    (await get('/search?q=dapanzyx', who)).body.results.map(({ id }) => id);
+  const both = [open.id, secret.id].sort();
+  try {
+    assert.equal((await get(`/documents/${secret.id}`, student)).status, 403);
+    assert.equal((await get(`/documents/${secret.id}/file`, student)).status, 403);
+    assert.equal((await get(`/documents/${open.id}/file`, student)).status, 200);
+    assert.deepEqual(await listed(student), [open.id]);
+    assert.deepEqual(await searched(student), [open.id]);
+
+    assert.equal((await get(`/documents/${secret.id}/file`, lecturer)).status, 200);
+    assert.deepEqual((await listed(lecturer)).sort(), both);
+    assert.deepEqual((await searched(lecturer)).sort(), both);
+  } finally {
+    for (const id of both) await call('DELETE', `/documents/${id}`, admin.token);
+  }
+});
+
 test('project documents stay private to their project', async () => {
   const docs = (await call('GET', '/documents?category=PROJECT&limit=100', admin.token)).body
     .documents;
@@ -124,4 +198,30 @@ test('deleting read notifications keeps the unread ones', async () => {
   assert.equal(res.status, 200);
   assert.equal(res.body.deleted, 1);
   assert.equal((await list()).length, before.length - 1);
+});
+
+test('forms can tell the password length the server asks for', async () => {
+  const { passwordMinLength } = (await call('GET', '/settings/general')).body.settings;
+  const register = (length) =>
+    call('POST', '/auth/register', null, {
+      email: `small-${length}-${Date.now()}@example.com`,
+      password: 'Aa1!'.repeat(40).slice(0, length),
+      fullName: 'Small Fixes Test',
+    });
+  const refused = await register(passwordMinLength - 1);
+  assert.equal(refused.status, 400);
+  assert.match(refused.body.error, new RegExp(`${passwordMinLength} ký tự`));
+  const accepted = await register(passwordMinLength);
+  assert.equal(accepted.status, 201);
+  users.push(accepted.body.user.id);
+});
+
+test('the library is not a project anyone can list, change or delete', async () => {
+  const { projects } = (await call('GET', '/projects?limit=100', admin.token)).body;
+  assert.ok(!projects.some(({ id }) => id === 'system-library-project'));
+  const path = '/projects/system-library-project';
+  assert.equal((await call('PUT', path, admin.token, { status: 'ARCHIVED' })).status, 403);
+  assert.equal((await call('DELETE', path, admin.token)).status, 403);
+  const docs = await call('GET', '/documents?projectId=system-library-project', admin.token);
+  assert.ok(docs.body.documents.length > 0);
 });

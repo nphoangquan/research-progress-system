@@ -7,6 +7,7 @@ import ProjectFilterSelector from '../../components/ui/ProjectFilterSelector';
 import UserFilterSelector from '../../components/ui/UserFilterSelector';
 import Pagination from '../../components/ui/Pagination';
 import api from '../../lib/axios';
+import { downloadFile } from '../../lib/files';
 import toast from 'react-hot-toast';
 import { sanitizeHTML } from '../../utils/sanitize';
 import { getErrorMessage } from '../../utils/errorUtils';
@@ -258,15 +259,10 @@ export default function DocumentList() {
     [deleteDocumentMutation],
   );
 
-  const handleDownload = useCallback((doc: Document) => {
-    const link = document.createElement('a');
-    link.href = doc.fileUrl;
-    link.download = doc.fileName;
-    link.target = '_blank';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  }, []);
+  const handleDownload = useCallback(
+    (doc: Document) => downloadFile(`/documents/${doc.id}/file`, doc.fileName),
+    [],
+  );
 
   const handleView = useCallback(
     (doc: Document) => {

@@ -1,10 +1,8 @@
 // Submit -> review -> approve. Same setup as security.test.mjs.
-// The file tests really upload, so they run only when TEST_UPLOADS=1 (needs Cloudinary keys).
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 
 const API = process.env.API_URL || 'http://localhost:3000/api';
-const uploads = { skip: process.env.TEST_UPLOADS !== '1' && 'set TEST_UPLOADS=1' };
 
 async function call(method, path, token, body) {
   const isForm = body instanceof FormData;
@@ -148,7 +146,7 @@ test('every hand-in is kept, with the feedback it was sent back with', async () 
   assert.equal((await getTask(task.id)).submissions[0].approved, false);
 });
 
-test('files stay with their own hand-in and cannot be removed once reviewed', uploads, async () => {
+test('files stay with their own hand-in and cannot be removed once reviewed', async () => {
   const task = await newTask();
   await submit(task.id, 'x', ['v1.pdf']);
   await setStatus(task.id, 'IN_PROGRESS');
@@ -175,11 +173,10 @@ test('an empty submission is refused', async () => {
   assert.equal((await getTask(task.id)).status, 'TODO');
 });
 
-test('submitted files are stored, with or without text', uploads, async () => {
+test('submitted files are stored, with or without text', async () => {
   const task = await newTask();
   assert.equal((await submit(task.id, '', ['báo cáo.pdf', 'b.pdf'])).status, 200);
   const { attachments } = (await call('GET', `/task-attachments/${task.id}`, lecturer.token)).body;
   assert.deepEqual(attachments.map((a) => a.fileName).sort(), ['b.pdf', 'báo cáo.pdf']);
-  assert.ok(attachments.every((a) => /^https?:/.test(a.fileUrl)));
   assert.equal((await getTask(task.id)).status, 'REVIEW');
 });

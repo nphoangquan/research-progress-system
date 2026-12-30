@@ -4,6 +4,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../hooks/useAuth';
 import { sanitizeHTML } from '../../utils/sanitize';
 import api from '../../lib/axios';
+import { downloadFile, viewFile } from '../../lib/files';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/errorUtils';
 import {
@@ -154,25 +155,19 @@ export default function DocumentDetail() {
   const handleDownload = useCallback(() => {
     if (!document) return;
 
-    const link = window.document.createElement('a');
-    link.href = document.fileUrl;
-    link.download = document.fileName;
-    link.target = '_blank';
-    window.document.body.appendChild(link);
-    link.click();
-    window.document.body.removeChild(link);
+    downloadFile(`/documents/${document.id}/file`, document.fileName);
   }, [document]);
 
   const handleView = useCallback(() => {
     if (!document) return;
-    window.open(document.fileUrl, '_blank');
+    viewFile(`/documents/${document.id}/file`, document.fileName, document.mimeType);
   }, [document]);
 
   const handleCopyLink = useCallback(async () => {
     if (!document) return;
 
     try {
-      await navigator.clipboard.writeText(document.fileUrl);
+      await navigator.clipboard.writeText(window.location.href);
       toast.success('Đã sao chép liên kết vào clipboard!');
     } catch (error) {
       toast.error('Không thể sao chép liên kết');
@@ -374,7 +369,7 @@ export default function DocumentDetail() {
                     {translateStatus(document.indexStatus)}
                   </span>
                 </div>
-                {document.indexedAt && (
+                {document.indexStatus === 'INDEXED' && document.indexedAt && (
                   <div className="text-sm text-gray-500">
                     Đã lập chỉ mục: {formatDate(document.indexedAt)}
                   </div>

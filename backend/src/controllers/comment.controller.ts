@@ -1,10 +1,8 @@
 import { Request, Response } from 'express';
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../utils/prisma';
 import { wsService } from '../index';
 import ActivityService from '../services/activity.service';
 import { createNotificationsForUsers } from '../services/notification.service';
-
-const prisma = new PrismaClient();
 
 /**
  * Get comments for a task

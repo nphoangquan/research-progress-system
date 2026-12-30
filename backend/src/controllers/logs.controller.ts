@@ -1,10 +1,9 @@
 import { Request, Response } from 'express';
-import { PrismaClient, ActivityType } from '@prisma/client';
+import { ActivityType } from '@prisma/client';
+import { prisma } from '../utils/prisma';
 import logger from '../utils/logger';
 import fs from 'fs';
 import path from 'path';
-
-const prisma = new PrismaClient();
 
 /**
  * Get activity logs with filters
@@ -367,8 +366,7 @@ export const getSystemLogs = async (req: Request, res: Response) => {
     const { level, limit = '100', startDate, endDate } = req.query;
     const limitNum = Math.min(parseInt(limit as string, 10) || 100, 1000); // Max 1000 lines
 
-    const logsDir = path.join(process.cwd(), 'logs');
-    const logFile = path.join(logsDir, 'combined.log');
+    const logFile = path.resolve(process.env.LOG_DIR || 'logs', 'combined.log');
 
     if (!fs.existsSync(logFile)) {
       return res.json({
@@ -448,7 +446,10 @@ export const exportLogs = async (req: Request, res: Response) => {
       case 'activities': {
         const where: any = {};
         if (filters.userId) where.userId = filters.userId as string;
-        if (filters.type) where.type = filters.type as ActivityType;
+        // `type` already names the log
+        if (filters.activityType) where.type = filters.activityType as ActivityType;
+        if (filters.search)
+          where.description = { contains: filters.search as string, mode: 'insensitive' };
         if (filters.projectId) where.projectId = filters.projectId as string;
         if (filters.startDate || filters.endDate) {
           where.createdAt = {};

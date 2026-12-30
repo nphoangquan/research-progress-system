@@ -1,8 +1,7 @@
-import { PrismaClient, NotificationType } from '@prisma/client';
+import { NotificationType } from '@prisma/client';
+import { prisma } from '../utils/prisma';
 import logger from '../utils/logger';
 import { wsService } from '../index';
-
-const prisma = new PrismaClient();
 
 interface CreateNotificationParams {
   userId: string;

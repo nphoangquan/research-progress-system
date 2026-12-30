@@ -5,6 +5,7 @@ import { useAuth } from '../../hooks/useAuth';
 import SelectDropdown from '../../components/ui/SelectDropdown';
 import Pagination from '../../components/ui/Pagination';
 import api from '../../lib/axios';
+import { downloadFile } from '../../lib/files';
 import {
   BookOpen,
   Search,
@@ -155,15 +156,8 @@ export default function PublicLibrary() {
     });
   };
 
-  const handleDownload = (doc: PublicDocument) => {
-    const link = window.document.createElement('a');
-    link.href = doc.fileUrl;
-    link.download = doc.fileName;
-    link.target = '_blank';
-    window.document.body.appendChild(link);
-    link.click();
-    window.document.body.removeChild(link);
-  };
+  const handleDownload = (doc: PublicDocument) =>
+    downloadFile(`/documents/${doc.id}/file`, doc.fileName);
 
   const handleView = (doc: PublicDocument) => {
     navigate(`/documents/${doc.id}`);

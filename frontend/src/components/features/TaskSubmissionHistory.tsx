@@ -5,7 +5,7 @@ import { sanitizeHTML } from '../../utils/sanitize';
 
 interface TaskSubmissionHistoryProps {
   submissions: TaskSubmission[]; // Newest first
-  onDownload: (fileUrl: string, fileName: string) => void;
+  onDownload: (attachmentId: string, fileName: string) => void;
 }
 
 const getResult = (approved: boolean | null, isLatest: boolean) => {
@@ -68,7 +68,7 @@ export default function TaskSubmissionHistory({
                   <button
                     key={file.id}
                     type="button"
-                    onClick={() => onDownload(file.fileUrl, file.fileName)}
+                    onClick={() => onDownload(file.id, file.fileName)}
                     className="flex items-center gap-2 text-left text-sm text-primary-600 hover:underline"
                   >
                     <Download className="w-4 h-4 shrink-0" />

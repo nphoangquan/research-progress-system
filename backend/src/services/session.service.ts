@@ -1,8 +1,6 @@
-import { PrismaClient } from '@prisma/client';
+import { prisma } from '../utils/prisma';
 import { getSecuritySettings } from '../utils/systemSettings';
 import logger from '../utils/logger';
-
-const prisma = new PrismaClient();
 
 export interface CreateSessionParams {
   userId: string;

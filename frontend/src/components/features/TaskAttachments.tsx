@@ -25,7 +25,7 @@ interface TaskAttachmentsProps {
   currentUserId?: string;
   userRole?: string;
   onUploadClick: () => void;
-  onDownload: (fileUrl: string, fileName: string) => void;
+  onDownload: (attachmentId: string, fileName: string) => void;
   onDelete: (attachmentId: string) => void;
   taskStatus: string;
   projectStatus?: string;
@@ -101,7 +101,7 @@ export default function TaskAttachments({
                 </div>
                 <div className="flex items-center space-x-2">
                   <button
-                    onClick={() => onDownload(attachment.fileUrl, attachment.fileName)}
+                    onClick={() => onDownload(attachment.id, attachment.fileName)}
                     className="btn-ghost p-2 text-green-600 hover:text-green-800"
                     title="Tải xuống tệp"
                   >
