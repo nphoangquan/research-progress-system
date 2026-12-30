@@ -4,19 +4,14 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { useDebounce } from 'use-debounce';
 import api from '../lib/axios';
-import { translatePriority, translateStatus } from '../pages/analytics/utils';
 import {
-  Search,
-  X,
-  Clock,
-  TrendingUp,
-  FileText,
-  CheckSquare,
-  FolderOpen,
-  Filter,
-  ArrowRight,
-  Loader2,
-} from 'lucide-react';
+  documentStatusLabels,
+  translatePriority,
+  translateProjectStatus,
+} from '../pages/analytics/utils';
+import { formatDay, translateTaskStatus } from '../utils/taskUtils';
+import Segmented from './ui/Segmented';
+import { CheckSquare, Clock, FileText, FolderOpen, Search, TrendingUp, X } from 'lucide-react';
 
 interface SearchResult {
   id: string;
@@ -39,6 +34,20 @@ interface SearchSuggestion {
   type: 'recent' | 'popular' | 'suggestion';
 }
 
+const translateStatus = {
+  project: translateProjectStatus,
+  task: translateTaskStatus,
+  document: (status: string) => documentStatusLabels[status as 'PENDING'] ?? status,
+};
+
+const TYPES = {
+  project: { label: 'Dự án', path: '/projects', icon: FolderOpen },
+  task: { label: 'Nhiệm vụ', path: '/tasks', icon: CheckSquare },
+  document: { label: 'Tài liệu', path: '/documents', icon: FileText },
+};
+
+const SUGGESTION_ICONS = { recent: Clock, popular: TrendingUp, suggestion: Search };
+
 const OPTION_ID = 'global-search-option-';
 
 const removeAccents = (text: string) =>
@@ -51,7 +60,7 @@ function Highlight({ text, words }: { text: string; words: string[] }) {
     .split(/([\p{L}\p{N}]+)/u)
     .map((part, i) =>
       words.includes(removeAccents(part)) ? (
-        <mark key={i} className="bg-yellow-100 text-inherit rounded-sm">
+        <mark key={i} className="rounded-sm bg-gray-300 text-gray-900">
           {part}
         </mark>
       ) : (
@@ -65,12 +74,7 @@ export default function GlobalSearch() {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState('');
   const [selectedIndex, setSelectedIndex] = useState(-1);
-  const [filters, setFilters] = useState({
-    types: ['project', 'task', 'document'],
-    status: '',
-    priority: '',
-    dateRange: '',
-  });
+  const [type, setType] = useState<SearchResult['type'] | ''>('');
   const showSuggestions = !query.trim();
 
   // Debounce query để tránh spam API calls
@@ -86,16 +90,11 @@ export default function GlobalSearch() {
     isError: searchFailed,
     isPlaceholderData,
   } = useQuery<SearchResult[]>({
-    queryKey: ['globalSearch', debouncedQuery, filters],
+    queryKey: ['globalSearch', debouncedQuery, type],
     queryFn: async () => {
-      const params = new URLSearchParams();
-      params.append('q', debouncedQuery.trim());
-      params.append('types', filters.types.join(','));
-      if (filters.status) params.append('status', filters.status);
-      if (filters.priority) params.append('priority', filters.priority);
-      if (filters.dateRange) params.append('dateRange', filters.dateRange);
-
-      const response = await api.get(`/search?${params.toString()}`);
+      const response = await api.get('/search', {
+        params: { q: debouncedQuery.trim(), types: type || Object.keys(TYPES).join(',') },
+      });
       return response.data.results;
     },
     enabled: !!debouncedQuery.trim() && isOpen,
@@ -131,6 +130,7 @@ export default function GlobalSearch() {
       // Ctrl/Cmd + K to open search
       if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
         e.preventDefault();
+        if (document.querySelector('[aria-modal="true"]')) return; // a dialog is open
         setIsOpen(true);
         searchInputRef.current?.select(); // already open
       }
@@ -181,23 +181,6 @@ export default function GlobalSearch() {
     setSelectedIndex(value.trim() ? 0 : -1);
   }, []);
 
-  const navigateToResult = useCallback(
-    (result: SearchResult) => {
-      switch (result.type) {
-        case 'project':
-          navigate(`/projects/${result.id}`);
-          break;
-        case 'task':
-          navigate(`/tasks/${result.id}`);
-          break;
-        case 'document':
-          navigate(`/documents/${result.id}`);
-          break;
-      }
-    },
-    [navigate],
-  );
-
   const handleItemClick = useCallback(
     (item: SearchResult | SearchSuggestion) => {
       if ('text' in item) {
@@ -209,10 +192,10 @@ export default function GlobalSearch() {
         return;
       }
       saveSearchHistory(query.trim());
-      navigateToResult(item);
+      navigate(`${TYPES[item.type].path}/${item.id}`);
       setIsOpen(false);
     },
-    [navigateToResult, saveSearchHistory, query],
+    [navigate, saveSearchHistory, query],
   );
 
   const items: (SearchResult | SearchSuggestion)[] =
@@ -253,76 +236,45 @@ export default function GlobalSearch() {
     searchInputRef.current?.focus();
   }, []);
 
-  const getResultIcon = (type: string) => {
-    switch (type) {
-      case 'project':
-        return <FolderOpen className="w-4 h-4 text-blue-500" />;
-      case 'task':
-        return <CheckSquare className="w-4 h-4 text-green-500" />;
-      case 'document':
-        return <FileText className="w-4 h-4 text-purple-500" />;
-      default:
-        return <Search className="w-4 h-4 text-gray-500" />;
-    }
-  };
-
-  const getSuggestionIcon = (type: string) => {
-    switch (type) {
-      case 'recent':
-        return <Clock className="w-4 h-4 text-gray-400" />;
-      case 'popular':
-        return <TrendingUp className="w-4 h-4 text-orange-500" />;
-      default:
-        return <Search className="w-4 h-4 text-gray-400" />;
-    }
-  };
-
-  const formatDate = useCallback((dateString: string) => {
-    return new Date(dateString).toLocaleDateString('vi-VN', {
-      month: 'short',
-      day: 'numeric',
-      year: 'numeric',
-    });
-  }, []);
-
   return (
     <>
       {/* Search Trigger Button */}
       <button
         onClick={() => setIsOpen(true)}
-        className="flex items-center space-x-2 px-3 py-2 text-gray-500 hover:text-gray-700 hover:bg-gray-100 rounded-lg transition-colors duration-200"
+        aria-label="Tìm kiếm"
+        aria-keyshortcuts="Control+K"
+        className="find"
       >
-        <Search className="w-4 h-4" />
-        <span className="hidden sm:block text-sm">Tìm kiếm...</span>
-        <kbd className="hidden sm:block text-xs bg-gray-200 px-1.5 py-0.5 rounded">⌘K</kbd>
+        <Search aria-hidden className="h-4 w-4 shrink-0" />
+        <span>Tìm kiếm</span>
+        <kbd>Ctrl K</kbd>
       </button>
 
-      {/* Search Modal: rendered in body, the header sits below the sidebar */}
+      {/* Rendered in body, above the header */}
       {isOpen &&
         createPortal(
-          <div className="fixed inset-0 z-[9999] flex items-start justify-center p-4 sm:pt-[12vh] pointer-events-none">
+          <div className="pointer-events-none fixed inset-0 z-[9999] flex items-start justify-center p-4 sm:pt-[12vh]">
             <div
               ref={searchRef}
               role="dialog"
               aria-label="Tìm kiếm"
-              className="w-full max-w-2xl bg-white rounded-xl shadow-2xl pointer-events-auto"
+              className="search raised pointer-events-auto"
             >
-              {/* Search Input */}
-              <div className="flex items-center px-4 py-3 border-b border-gray-200">
-                <Search className="w-5 h-5 text-gray-400 mr-3" />
+              <div className="flex items-center gap-3 px-5 pt-4">
+                <Search aria-hidden className="h-5 w-5 shrink-0 text-gray-500" />
                 <input
                   ref={searchInputRef}
                   type="text"
                   maxLength={200}
                   role="combobox"
-                  aria-label="Tìm kiếm dự án, nhiệm vụ, tài liệu"
+                  aria-label="Tìm dự án, nhiệm vụ, tài liệu"
                   aria-expanded={items.length > 0}
                   aria-controls="global-search-list"
                   aria-activedescendant={
                     items[selectedIndex] ? OPTION_ID + selectedIndex : undefined
                   }
-                  placeholder="Tìm kiếm dự án, nhiệm vụ, tài liệu..."
-                  className="flex-1 min-w-0 text-lg outline-none placeholder-gray-400"
+                  placeholder="Tìm dự án, nhiệm vụ, tài liệu"
+                  className="min-w-0 flex-1 bg-white py-1 text-lg outline-none"
                   value={query}
                   onChange={handleInputChange}
                   onKeyDown={handleKeyDown}
@@ -331,184 +283,119 @@ export default function GlobalSearch() {
                 />
                 {query && (
                   <button
+                    type="button"
                     onClick={clearSearch}
                     aria-label="Xóa nội dung tìm kiếm"
-                    className="p-1 text-gray-400 hover:text-gray-600"
+                    className="iconbtn -mr-2"
                   >
-                    <X className="w-4 h-4" />
+                    <X aria-hidden className="h-4 w-4" />
                   </button>
                 )}
               </div>
-
-              {/* Search Filters */}
-              <div className="px-4 py-2 border-b border-gray-100">
-                <div className="flex items-center space-x-4 flex-wrap">
-                  <div className="flex items-center space-x-2">
-                    <Filter className="w-4 h-4 text-gray-400" />
-                    <span className="text-sm text-gray-600">Bộ lọc:</span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    {['project', 'task', 'document'].map((type) => (
-                      <label key={type} className="flex items-center space-x-1">
-                        <input
-                          type="checkbox"
-                          checked={filters.types.includes(type)}
-                          onChange={(e) => {
-                            if (e.target.checked) {
-                              setFilters((prev) => ({
-                                ...prev,
-                                types: [...prev.types, type],
-                              }));
-                            } else {
-                              setFilters((prev) => ({
-                                ...prev,
-                                types: prev.types.filter((t) => t !== type),
-                              }));
-                            }
-                          }}
-                          className="rounded"
-                        />
-                        <span className="text-sm capitalize">
-                          {type === 'project' ? 'Dự án' : type === 'task' ? 'Nhiệm vụ' : 'Tài liệu'}
-                        </span>
-                      </label>
-                    ))}
-                  </div>
-                </div>
+              <div className="border-b border-gray-200 px-5 py-3">
+                <Segmented
+                  label="Tìm trong"
+                  options={[
+                    { value: '', label: 'Tất cả' },
+                    ...Object.entries(TYPES).map(([value, { label }]) => ({
+                      value: value as SearchResult['type'],
+                      label,
+                    })),
+                  ]}
+                  value={type}
+                  onChange={(next) => {
+                    setType(next);
+                    setSelectedIndex(query.trim() ? 0 : -1);
+                    searchInputRef.current?.focus();
+                  }}
+                />
               </div>
 
-              {/* Search Results */}
               <div
                 id="global-search-list"
                 role="listbox"
                 aria-label={showSuggestions ? 'Gợi ý' : 'Kết quả'}
-                className="max-h-96 overflow-y-auto"
+                aria-busy={isStale || isSearching}
+                className="max-h-[min(26rem,55vh)] overflow-y-auto p-2"
               >
-                {isSearching && (
-                  <div className="flex items-center justify-center py-8">
-                    <Loader2 className="w-6 h-6 animate-spin text-primary-600" />
-                    <span className="ml-2 text-gray-600">Đang tìm kiếm...</span>
-                  </div>
-                )}
-
-                {!isSearching && showSuggestions && suggestions && (
-                  <div className="py-2">
-                    <div className="px-4 py-2 text-xs font-medium text-gray-500 uppercase tracking-wide">
-                      Gợi ý
-                    </div>
-                    {suggestions.map((suggestion, index) => (
-                      <button
-                        key={suggestion.id}
-                        id={OPTION_ID + index}
-                        role="option"
-                        aria-selected={selectedIndex === index}
-                        onClick={() => handleItemClick(suggestion)}
-                        className={`w-full flex items-center space-x-3 px-4 py-2 hover:bg-gray-50 ${
-                          selectedIndex === index ? 'bg-gray-100' : ''
-                        }`}
-                      >
-                        {getSuggestionIcon(suggestion.type)}
-                        <span className="text-sm text-gray-700">{suggestion.text}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                {!isSearching && !showSuggestions && searchFailed && (
-                  <p className="px-4 py-8 text-center text-gray-500">
-                    Không tìm kiếm được, vui lòng thử lại.
+                {showSuggestions
+                  ? suggestions?.map((suggestion, index) => {
+                      const Icon = SUGGESTION_ICONS[suggestion.type];
+                      return (
+                        <button
+                          key={suggestion.id}
+                          type="button"
+                          id={OPTION_ID + index}
+                          role="option"
+                          aria-selected={selectedIndex === index}
+                          onClick={() => handleItemClick(suggestion)}
+                          className="search-item"
+                        >
+                          <Icon aria-hidden className="mt-[3px] h-4 w-4 shrink-0 text-gray-500" />
+                          <span className="min-w-0 break-words">{suggestion.text}</span>
+                        </button>
+                      );
+                    })
+                  : searchResults?.map((result, index) => {
+                      const { icon: Icon, label } = TYPES[result.type];
+                      return (
+                        <button
+                          key={`${result.type}-${result.id}`}
+                          type="button"
+                          id={OPTION_ID + index}
+                          role="option"
+                          aria-selected={selectedIndex === index}
+                          onClick={() => handleItemClick(result)}
+                          className="search-item"
+                        >
+                          <Icon aria-hidden className="mt-[3px] h-4 w-4 shrink-0 text-gray-600" />
+                          <span className="min-w-0 flex-1">
+                            <span className="block break-words font-medium">
+                              <Highlight text={result.title} words={result.matches} />
+                            </span>
+                            {result.snippet && (
+                              <span className="mt-0.5 line-clamp-2 break-words text-sm text-gray-600">
+                                {result.inContent && 'Trong tệp: '}
+                                <Highlight text={result.snippet} words={result.matches} />
+                              </span>
+                            )}
+                            <span className="mt-0.5 block text-[13px] text-gray-600">
+                              {[
+                                label,
+                                result.status && translateStatus[result.type](result.status),
+                                result.priority &&
+                                  `ưu tiên ${translatePriority(result.priority).toLowerCase()}`,
+                                result.projectTitle,
+                                `cập nhật ${formatDay(new Date(result.updatedAt))}`,
+                              ]
+                                .filter(Boolean)
+                                .join(', ')}
+                            </span>
+                          </span>
+                        </button>
+                      );
+                    })}
+                {!showSuggestions && (
+                  <p role="status" className="px-3 text-gray-600">
+                    {isSearching ? (
+                      <span className="block py-5">Đang tìm...</span>
+                    ) : searchFailed ? (
+                      <span className="block py-5">
+                        Không tìm được. Kiểm tra kết nối rồi thử lại.
+                      </span>
+                    ) : searchResults?.length === 0 ? (
+                      <span className="block py-5">
+                        Không có gì khớp với “{debouncedQuery}”. Thử ít từ hơn hoặc tìm trong Tất
+                        cả.
+                      </span>
+                    ) : null}
                   </p>
                 )}
-
-                {!isSearching && !showSuggestions && searchResults && (
-                  <div className={`py-2 transition-opacity ${isStale ? 'opacity-60' : ''}`}>
-                    {searchResults.length === 0 ? (
-                      <div className="px-4 py-8 text-center text-gray-500">
-                        <Search className="w-8 h-8 mx-auto mb-2 text-gray-300" />
-                        <p>Không tìm thấy kết quả cho "{debouncedQuery}"</p>
-                      </div>
-                    ) : (
-                      <>
-                        <div className="px-4 py-2">
-                          <div className="text-xs font-medium text-gray-500 uppercase tracking-wide">
-                            Kết quả ({searchResults.length})
-                          </div>
-                        </div>
-                        {searchResults.map((result, index) => (
-                          <button
-                            key={`${result.type}-${result.id}`}
-                            id={OPTION_ID + index}
-                            role="option"
-                            aria-selected={selectedIndex === index}
-                            onClick={() => handleItemClick(result)}
-                            className={`w-full flex items-center space-x-3 px-4 py-3 hover:bg-gray-50 ${
-                              selectedIndex === index ? 'bg-gray-100' : ''
-                            }`}
-                          >
-                            {getResultIcon(result.type)}
-                            <div className="flex-1 min-w-0 text-left">
-                              <div className="flex items-center space-x-2 flex-wrap">
-                                <span className="font-medium text-gray-900 break-words">
-                                  <Highlight text={result.title} words={result.matches} />
-                                </span>
-                                <span className="text-xs px-2 py-0.5 bg-gray-100 text-gray-600 rounded-full capitalize">
-                                  {result.type === 'project'
-                                    ? 'Dự án'
-                                    : result.type === 'task'
-                                      ? 'Nhiệm vụ'
-                                      : 'Tài liệu'}
-                                </span>
-                                {result.status && (
-                                  <span className="text-xs px-2 py-0.5 bg-blue-100 text-blue-600 rounded-full">
-                                    {translateStatus(result.status)}
-                                  </span>
-                                )}
-                                {result.priority && (
-                                  <span className="text-xs px-2 py-0.5 bg-orange-100 text-orange-600 rounded-full">
-                                    {translatePriority(result.priority)}
-                                  </span>
-                                )}
-                              </div>
-                              {result.snippet && (
-                                <p className="text-sm text-gray-600 mt-1 line-clamp-3 break-words">
-                                  {result.inContent && (
-                                    <span className="text-gray-500">Trong tệp: </span>
-                                  )}
-                                  <Highlight text={result.snippet} words={result.matches} />
-                                </p>
-                              )}
-                              {result.projectTitle && (
-                                <p className="text-xs text-gray-500 mt-1">
-                                  Dự án: {result.projectTitle}
-                                </p>
-                              )}
-                              <p className="text-xs text-gray-400 mt-1">
-                                Cập nhật {formatDate(result.updatedAt)}
-                              </p>
-                            </div>
-                            <ArrowRight className="w-4 h-4 text-gray-400" />
-                          </button>
-                        ))}
-                      </>
-                    )}
-                  </div>
-                )}
               </div>
 
-              {/* Footer */}
-              <div className="px-4 py-2 border-t border-gray-100 bg-gray-50 rounded-b-xl">
-                <div className="flex items-center justify-between text-xs text-gray-500">
-                  <div className="flex items-center space-x-4">
-                    <span>↑↓ Điều hướng</span>
-                    <span>↵ Chọn</span>
-                    <span>Esc Đóng</span>
-                  </div>
-                  <div className="flex items-center space-x-1">
-                    <kbd className="bg-white px-1.5 py-0.5 rounded">⌘K</kbd>
-                    <span>để tìm kiếm</span>
-                  </div>
-                </div>
-              </div>
+              <p className="border-t border-gray-200 px-5 py-2.5 text-[13px] text-gray-600 max-sm:hidden">
+                Phím lên xuống để chọn, Enter để mở, Esc để đóng
+              </p>
             </div>
           </div>,
           document.body,

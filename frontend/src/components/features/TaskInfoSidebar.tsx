@@ -1,235 +1,130 @@
-import { useMemo } from 'react';
-import { Calendar, User, Clock, CheckCircle } from 'lucide-react';
 import SelectDropdown from '../ui/SelectDropdown';
 import DatePicker from '../ui/DatePicker';
-import LabelChip from '../ui/LabelChip';
-import type { Label } from '../../types/label';
+import Chip from '../ui/Chip';
+import Avatar from '../ui/Avatar';
+import { useHoverCard } from '../ui/HoverCard';
+import { PersonCard } from './TrackCards';
+import type { TaskData } from '../../types/task';
+import {
+  TASK_STATUSES,
+  formatDateTime,
+  formatDay,
+  getDue,
+  getDueDateEnd,
+} from '../../utils/taskUtils';
+import { STATE_LABELS, getTaskState } from '../../utils/track';
+import { translatePriority } from '../../pages/analytics/utils';
+
+interface EditData {
+  status: string;
+  priority: string;
+  assigneeId: string;
+  dueDate: string;
+}
 
 interface TaskInfoSidebarProps {
-  task: {
-    status: string;
-    priority: string;
-    assignee: {
-      id: string;
-      fullName: string;
-    };
-    dueDate: string | null;
-    labels?: Label[];
-    createdAt: string;
-    completedAt: string | null;
-  };
+  task: TaskData;
   isEditing: boolean;
-  editData: {
-    status: string;
-    priority: string;
-    assigneeId: string;
-    dueDate: string;
-  };
-  onEditDataChange: (data: Partial<TaskInfoSidebarProps['editData']>) => void;
-  projectMembers?: Array<{
-    id: string;
-    fullName: string;
-    role?: string;
-  }>;
-  users?: Array<{
-    id: string;
-    fullName: string;
-    role?: string;
-  }>;
-  getStatusColor: (status: string) => string;
-  getPriorityColor: (priority: string) => string;
-  isOverdue: (dueDate: string | null, status: string) => boolean;
-  formatDate: (dateString: string | null) => string | null;
-  formatDateTime: (dateString: string) => string;
+  editData: EditData;
+  onEditDataChange: (data: Partial<EditData>) => void;
+  projectMembers?: { id: string; fullName: string; role?: string }[];
 }
+
+const PRIORITIES = ['LOW', 'MEDIUM', 'HIGH', 'URGENT'].map((id) => ({
+  id,
+  fullName: translatePriority(id),
+}));
 
 export default function TaskInfoSidebar({
   task,
   isEditing,
   editData,
   onEditDataChange,
-  projectMembers,
-  users,
-  getStatusColor,
-  getPriorityColor,
-  isOverdue,
-  formatDate,
-  formatDateTime,
+  projectMembers = [],
 }: TaskInfoSidebarProps) {
-  // Use users if provided, otherwise use projectMembers
-  const assigneeOptions = useMemo(() => {
-    const options = users || projectMembers || [];
-    return options.map((member) => ({
-      id: member.id,
-      fullName: member.role ? `${member.fullName} (${member.role})` : member.fullName,
-    }));
-  }, [users, projectMembers]);
+  const hover = useHoverCard();
+  const { when, tone } = getDue(task);
+  const state = getTaskState(task);
 
-  const statusOptions = useMemo(
-    () => [
-      { id: 'TODO', fullName: 'Cần làm' },
-      { id: 'IN_PROGRESS', fullName: 'Đang thực hiện' },
-      { id: 'REVIEW', fullName: 'Đang xem xét' },
-      { id: 'COMPLETED', fullName: 'Hoàn thành' },
-    ],
-    [],
-  );
-
-  const statusLabels = useMemo<Record<string, string>>(
-    () => ({
-      TODO: 'Cần làm',
-      IN_PROGRESS: 'Đang thực hiện',
-      REVIEW: 'Đang xem xét',
-      COMPLETED: 'Hoàn thành',
-    }),
-    [],
-  );
-
-  const priorityOptions = useMemo(
-    () => [
-      { id: 'LOW', fullName: 'Thấp' },
-      { id: 'MEDIUM', fullName: 'Trung bình' },
-      { id: 'HIGH', fullName: 'Cao' },
-      { id: 'URGENT', fullName: 'Khẩn cấp' },
-    ],
-    [],
-  );
-
-  const priorityLabels = useMemo<Record<string, string>>(
-    () => ({
-      LOW: 'Thấp',
-      MEDIUM: 'Trung bình',
-      HIGH: 'Cao',
-      URGENT: 'Khẩn cấp',
-    }),
-    [],
-  );
+  if (isEditing) {
+    return (
+      <aside className="space-y-4">
+        <h2 className="text-[17px] font-semibold">Thông tin</h2>
+        <SelectDropdown
+          label="Trạng thái"
+          options={TASK_STATUSES}
+          value={editData.status}
+          onChange={(status) => onEditDataChange({ status })}
+        />
+        <SelectDropdown
+          label="Mức độ ưu tiên"
+          options={PRIORITIES}
+          value={editData.priority}
+          onChange={(priority) => onEditDataChange({ priority })}
+        />
+        <SelectDropdown
+          label="Người được giao"
+          options={projectMembers.map(({ id, fullName, role }) => ({
+            id,
+            fullName: role ? `${fullName} (${role})` : fullName,
+          }))}
+          value={editData.assigneeId}
+          onChange={(assigneeId) => onEditDataChange({ assigneeId })}
+          placeholder="Chọn người được giao"
+        />
+        <DatePicker
+          label="Hạn nộp"
+          value={editData.dueDate || null}
+          onChange={(value) => onEditDataChange({ dueDate: value || '' })}
+          placeholder="Chưa đặt hạn"
+        />
+      </aside>
+    );
+  }
 
   return (
-    <div className="space-y-6">
-      {/* Task Info */}
-      <div className="card">
-        <div className="card-header">
-          <h3 className="text-lg font-semibold text-gray-900">Thông tin nhiệm vụ</h3>
+    <aside className="space-y-8">
+      <section>
+        <h2 className="mb-1.5 text-[17px] font-semibold">Người làm</h2>
+        <div className="member" tabIndex={0} {...hover(<PersonCard person={task.assignee} />)}>
+          <Avatar name={task.assignee.fullName} />
+          <span className="min-w-0 break-words">{task.assignee.fullName}</span>
         </div>
-        <div className="card-body space-y-4">
-          {/* Status */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Trạng thái</label>
-            {isEditing ? (
-              <SelectDropdown
-                label=""
-                options={statusOptions}
-                value={editData.status}
-                onChange={(status: string) => onEditDataChange({ status })}
-                placeholder="Chọn trạng thái..."
-              />
-            ) : (
-              <span
-                className={`px-3 py-1 text-sm font-medium rounded-full whitespace-nowrap ${getStatusColor(task.status)}`}
-              >
-                {statusLabels[task.status] ?? task.status.replace('_', ' ')}
-              </span>
-            )}
-          </div>
-
-          {/* Priority */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Mức độ ưu tiên</label>
-            {isEditing ? (
-              <SelectDropdown
-                label=""
-                options={priorityOptions}
-                value={editData.priority}
-                onChange={(priority: string) => onEditDataChange({ priority })}
-                placeholder="Chọn mức độ ưu tiên..."
-              />
-            ) : (
-              <span className={`text-sm font-medium ${getPriorityColor(task.priority)}`}>
-                {priorityLabels[task.priority] ?? task.priority}
-              </span>
-            )}
-          </div>
-
-          {/* Assignee */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Người được gán</label>
-            {isEditing ? (
-              <SelectDropdown
-                label=""
-                options={assigneeOptions}
-                value={editData.assigneeId}
-                onChange={(assigneeId: string) => onEditDataChange({ assigneeId })}
-                placeholder="Chọn người được gán..."
-              />
-            ) : (
-              <div className="flex items-center">
-                <User className="w-4 h-4 text-gray-400 mr-2" />
-                <span className="text-sm text-gray-900">
-                  {task.assignee?.fullName || 'Chưa được gán'}
-                </span>
-              </div>
-            )}
-          </div>
-
-          {/* Due Date */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Hạn chót</label>
-            {isEditing ? (
-              <DatePicker
-                value={editData.dueDate || null}
-                onChange={(value) => onEditDataChange({ dueDate: value || '' })}
-                placeholder="Chọn hạn chót (tùy chọn)"
-              />
-            ) : (
-              <div className="flex items-center">
-                <Calendar className="w-4 h-4 text-gray-400 mr-2" />
-                <span
-                  className={`text-sm ${isOverdue(task.dueDate, task.status) ? 'text-red-600' : 'text-gray-900'}`}
-                >
-                  {formatDate(task.dueDate) || 'Chưa có hạn chót'}
-                </span>
-              </div>
-            )}
-          </div>
-
-          {/* Labels */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Nhãn</label>
-            {task.labels && task.labels.length > 0 ? (
-              <div className="flex flex-wrap gap-2">
-                {task.labels.map((label) => (
-                  <LabelChip key={label.id} label={label} size="sm" />
-                ))}
-              </div>
-            ) : (
-              <span className="text-sm text-gray-500">Chưa có nhãn</span>
-            )}
-          </div>
-
-          {/* Created Date */}
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-2">Ngày tạo</label>
-            <div className="flex items-center">
-              <Clock className="w-4 h-4 text-gray-400 mr-2" />
-              <span className="text-sm text-gray-900">{formatDateTime(task.createdAt)}</span>
-            </div>
-          </div>
-
-          {/* Completed Date */}
+      </section>
+      <section>
+        <h2 className="mb-2 text-[17px] font-semibold">Thông tin</h2>
+        <dl className="kv">
+          <dt>Trạng thái</dt>
+          <dd>{STATE_LABELS[state]}</dd>
+          <dt>Hạn nộp</dt>
+          <dd>
+            {task.dueDate ? formatDay(getDueDateEnd(task.dueDate)) : 'Chưa đặt'}
+            {tone && <span className={`row-when ${tone} block`}>{when}</span>}
+          </dd>
+          <dt>Ưu tiên</dt>
+          <dd>{translatePriority(task.priority)}</dd>
+          <dt>Số lần nộp</dt>
+          <dd>{task.submissions.length}</dd>
+          <dt>Tạo lúc</dt>
+          <dd>{formatDateTime(task.createdAt)}</dd>
           {task.completedAt && (
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">
-                Ngày hoàn thành
-              </label>
-              <div className="flex items-center">
-                <CheckCircle className="w-4 h-4 text-green-500 mr-2" />
-                <span className="text-sm text-gray-900">{formatDateTime(task.completedAt)}</span>
-              </div>
-            </div>
+            <>
+              <dt>Duyệt lúc</dt>
+              <dd>{formatDateTime(task.completedAt)}</dd>
+            </>
           )}
-        </div>
-      </div>
-    </div>
+        </dl>
+      </section>
+      {task.labels && task.labels.length > 0 && (
+        <section>
+          <h2 className="mb-2 text-[17px] font-semibold">Nhãn</h2>
+          <div className="flex flex-wrap gap-2">
+            {task.labels.map((label) => (
+              <Chip key={label.id}>{label.name}</Chip>
+            ))}
+          </div>
+        </section>
+      )}
+    </aside>
   );
 }

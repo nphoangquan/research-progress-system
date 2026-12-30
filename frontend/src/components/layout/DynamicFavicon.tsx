@@ -20,7 +20,7 @@ export default function DynamicFavicon() {
       link.href = settings.faviconUrl;
     } else {
       // Default favicon
-      link.href = '/vite.svg';
+      link.href = '/favicon.svg';
     }
   }, [settings?.faviconUrl]);
 

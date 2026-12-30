@@ -112,7 +112,7 @@ export const useAuth = () => {
     }
   };
 
-  const logout = () => {
+  const logout = (message = 'Đăng xuất thành công') => {
     // Prevent duplicate logout calls across all instances
     // Use sessionStorage instead of localStorage for temporary flag
     if (sessionStorage.getItem(LOGOUT_FLAG_KEY) === 'true') {
@@ -132,7 +132,7 @@ export const useAuth = () => {
     localStorage.removeItem('token');
     localStorage.removeItem('user');
     notifyAuthChanged();
-    toast.success('Đăng xuất thành công');
+    toast.success(message);
     navigate('/login');
 
     // Clear flag after navigation completes

@@ -20,19 +20,13 @@ export const useWebSocketEvents = ({
   onNotification,
   onNotificationCount,
 }: UseWebSocketEventsProps) => {
-  const { socket, isConnected, joinProject, leaveProject } = useWebSocket();
+  const { socket, isConnected, joinProject } = useWebSocket();
   const queryClient = useQueryClient();
 
-  // Join/leave project room when projectId changes
+  // Never left again: the same room also feeds the pages that show every project
   useEffect(() => {
-    if (projectId && isConnected) {
-      joinProject(projectId);
-
-      return () => {
-        leaveProject(projectId);
-      };
-    }
-  }, [projectId, isConnected, joinProject, leaveProject]);
+    if (projectId && isConnected) joinProject(projectId);
+  }, [projectId, isConnected, joinProject]);
 
   // Task events handler
   useEffect(() => {

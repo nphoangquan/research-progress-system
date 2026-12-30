@@ -1,26 +1,16 @@
-export interface Document {
+import type { documentCategoryLabels, documentStatusLabels } from '../pages/analytics/utils';
+
+export interface DocumentData {
   id: string;
-  projectId: string;
   fileName: string;
-  fileUrl: string;
   fileSize: number;
   mimeType: string;
-  uploadedBy: string;
-  description?: string;
+  description?: string | null;
+  category: keyof typeof documentCategoryLabels;
+  accessLevel: 'RESTRICTED' | 'STUDENT' | 'LECTURER' | 'PUBLIC';
+  status: keyof typeof documentStatusLabels;
   indexStatus: 'PENDING' | 'PROCESSING' | 'INDEXED' | 'FAILED';
-  indexedAt?: string;
-  chunkCount?: number;
-  errorMessage?: string;
   createdAt: string;
-  updatedAt: string;
-  project: {
-    id: string;
-    title: string;
-  };
-}
-
-export interface UploadDocumentRequest {
-  projectId: string;
-  description?: string;
-  file: File;
+  project: { id: string; title: string };
+  uploader?: { id: string; fullName: string };
 }

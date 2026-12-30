@@ -4,22 +4,17 @@ import { useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../hooks/useAuth';
 import SelectDropdown from '../../components/ui/SelectDropdown';
-import ProjectSelector from '../../components/ui/ProjectSelector';
+import { Field } from '../../components/ui/Field';
+import ProjectPicker from '../../components/ui/ProjectPicker';
 import DatePicker from '../../components/ui/DatePicker';
-import LabelSelector from '../../components/ui/LabelSelector';
-import { addLabelToTask, removeLabelFromTask, createLabel } from '../../lib/labelApi';
+import LabelPicker from '../../components/ui/LabelPicker';
+import { addLabelToTask, removeLabelFromTask } from '../../lib/labelApi';
 import api from '../../lib/axios';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/errorUtils';
-import {
-  ArrowLeft,
-  Save,
-  User,
-  FileText,
-  AlertCircle,
-  CheckSquare,
-  AlertTriangle,
-} from 'lucide-react';
+import { LoadError, LoadingRows, PageHeader } from '../../components/ui/Page';
+import { translateRole } from '../analytics/utils';
+import { TASK_STATUSES } from '../../utils/taskUtils';
 
 interface TaskFormData {
   title: string;
@@ -111,19 +106,6 @@ export default function TaskForm() {
     enabled: (user?.role === 'ADMIN' || user?.role === 'LECTURER') && !!projectId,
   });
 
-  // Fetch projects for project dropdown
-  const { data: projects } = useQuery({
-    queryKey: ['projects'],
-    queryFn: async () => {
-      const response = await api.get('/projects?limit=1000');
-      return response.data.projects;
-    },
-    enabled: !isEditing,
-  });
-
-  // Suppress unused variable warning - projects is used in ProjectSelector
-  void projects;
-
   // Populate form when task data is loaded
   useEffect(() => {
     if (task) {
@@ -134,7 +116,7 @@ export default function TaskForm() {
         priority: task.priority || 'MEDIUM',
         assigneeId: task.assignee?.id || '',
         projectIds: task.project?.id ? [task.project.id] : [],
-        dueDate: task.dueDate ? new Date(task.dueDate).toISOString().split('T')[0] : '',
+        dueDate: task.dueDate?.slice(0, 10) ?? '',
         labelIds: task.labels?.map((l: { id: string }) => l.id) || [],
       });
     }
@@ -221,7 +203,7 @@ export default function TaskForm() {
       // Invalidate queries to refresh task lists
       queryClient.invalidateQueries({ queryKey: ['tasks'] });
       queryClient.invalidateQueries({ queryKey: ['labels'] });
-      toast.success(`Nhiệm vụ${taskCount > 1 ? '' : ''} đã được tạo thành công!`);
+      toast.success(taskCount > 1 ? `Đã tạo ${taskCount} nhiệm vụ` : 'Đã tạo nhiệm vụ');
       navigate(projectId ? `/projects/${projectId}/tasks` : '/tasks');
     },
     onError: (error: any) => {
@@ -292,7 +274,8 @@ export default function TaskForm() {
       newErrors.title = 'Tiêu đề nhiệm vụ là bắt buộc';
     }
 
-    if (formData.dueDate) {
+    // A task that is already late can still be edited
+    if (formData.dueDate && formData.dueDate !== task?.dueDate?.slice(0, 10)) {
       const dueDate = new Date(formData.dueDate);
       const today = new Date();
       today.setHours(0, 0, 0, 0);
@@ -308,7 +291,7 @@ export default function TaskForm() {
 
     setErrors(newErrors);
     return Object.keys(newErrors).length === 0;
-  }, [formData]);
+  }, [formData, task]);
 
   const handleSubmit = useCallback(
     (e: FormEvent) => {
@@ -329,269 +312,126 @@ export default function TaskForm() {
 
   const assigneeOptions = useMemo(
     () => [
-      { id: '', fullName: 'Không gán cụ thể (Chỉ dự án)' },
+      { id: '', fullName: 'Cả dự án, không giao riêng ai' },
       ...((projectId ? projectMembers : users)?.map((user: any) => ({
         id: user.id,
-        fullName: projectId ? `${user.fullName} (${user.role})` : user.fullName,
+        fullName: projectId ? `${user.fullName} (${translateRole(user.role)})` : user.fullName,
         email: user.email,
       })) || []),
     ],
     [projectId, projectMembers, users],
   );
 
-  if (taskLoading) {
-    return (
-      <div className="w-full">
-        <div className="text-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Đang tải nhiệm vụ...</p>
-        </div>
-      </div>
-    );
-  }
+  if (taskLoading) return <LoadingRows what="nhiệm vụ" tall />;
+  if (taskError && isEditing) return <LoadError what="nhiệm vụ" onRetry={refetchTask} />;
 
-  if (taskError && isEditing) {
-    return (
-      <div className="w-full">
-        <div className="text-center py-12 space-y-4">
-          <AlertCircle className="w-16 h-16 text-red-400 mx-auto" />
-          <h3 className="text-lg font-medium text-gray-900">Không thể tải nhiệm vụ</h3>
-          <p className="text-gray-600">Đã xảy ra lỗi khi tải dữ liệu nhiệm vụ. Vui lòng thử lại.</p>
-          <button type="button" onClick={() => refetchTask()} className="btn-primary">
-            Thử lại
-          </button>
-        </div>
-      </div>
-    );
-  }
+  const listPath = projectId ? `/projects/${projectId}/tasks` : '/tasks';
+  const isSaving = createTaskMutation.isPending || updateTaskMutation.isPending;
 
   return (
-    <div className="w-full">
-      {/* Header */}
-      <div className="page-header">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <button
-              onClick={() => navigate(projectId ? `/projects/${projectId}/tasks` : '/tasks')}
-              className="btn-ghost p-2"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </button>
-            <div>
-              <h1 className="page-title">
-                {isEditing ? 'Chỉnh sửa Nhiệm vụ' : 'Tạo Nhiệm vụ Mới'}
-              </h1>
-              <p className="page-subtitle">
-                {isEditing
-                  ? 'Cập nhật chi tiết và cài đặt nhiệm vụ.'
-                  : 'Thêm nhiệm vụ mới để theo dõi công việc và tiến độ.'}
-              </p>
-            </div>
-          </div>
+    <>
+      <PageHeader
+        back={{ to: listPath, label: projectId ? 'Nhiệm vụ của dự án' : 'Tất cả nhiệm vụ' }}
+        title={isEditing ? 'Chỉnh sửa nhiệm vụ' : 'Tạo nhiệm vụ'}
+        subtitle={isEditing ? task?.title : 'Người được giao sẽ nhận thông báo ngay.'}
+      />
+      <form onSubmit={handleSubmit} className="form">
+        <Field label="Tên nhiệm vụ" required error={errors.title}>
+          <input
+            name="title"
+            type="text"
+            required
+            className={errors.title ? 'input-error' : 'input'}
+            value={formData.title}
+            onChange={handleChange}
+          />
+        </Field>
+
+        <Field label="Mô tả" error={errors.description}>
+          <textarea
+            name="description"
+            rows={4}
+            className={errors.description ? 'input-error' : 'input'}
+            placeholder="Yêu cầu và mục tiêu của nhiệm vụ"
+            value={formData.description}
+            onChange={handleChange}
+          />
+        </Field>
+
+        {!isEditing && (
+          <ProjectPicker
+            label="Dự án"
+            required
+            selectedProjects={formData.projectIds}
+            onSelectionChange={(projectIds) => {
+              setFormData((prev) => ({ ...prev, projectIds }));
+              setErrors((prev) => ({ ...prev, projectIds: undefined }));
+            }}
+            placeholder="Chọn dự án"
+            error={errors.projectIds}
+          />
+        )}
+
+        <div>
+          <SelectDropdown
+            label="Người được giao"
+            options={assigneeOptions}
+            value={formData.assigneeId}
+            onChange={(assigneeId) => setFormData((prev) => ({ ...prev, assigneeId }))}
+            error={errors.assigneeId}
+            placeholder="Chưa giao cho ai"
+          />
         </div>
-      </div>
 
-      {/* Form */}
-      <div className="max-w-4xl mx-auto">
-        <div className="card shadow-lg">
-          <div className="card-body p-8">
-            <form onSubmit={handleSubmit} className="space-y-8">
-              {/* Task Title */}
-              <div className="space-y-2">
-                <label htmlFor="title" className="block text-sm font-semibold text-gray-700">
-                  Tiêu đề Nhiệm vụ *
-                </label>
-                <div className="relative">
-                  <FileText className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-                  <input
-                    id="title"
-                    name="title"
-                    type="text"
-                    required
-                    className={`input pl-10 h-12 text-base ${errors.title ? 'input-error' : ''}`}
-                    placeholder="Nhập tiêu đề nhiệm vụ"
-                    value={formData.title}
-                    onChange={handleChange}
-                  />
-                </div>
-                {errors.title && (
-                  <p className="text-sm text-error-600 flex items-center">
-                    <AlertCircle className="w-4 h-4 mr-1" />
-                    {errors.title}
-                  </p>
-                )}
-              </div>
-
-              {/* Task Description */}
-              <div className="space-y-2">
-                <label htmlFor="description" className="block text-sm font-semibold text-gray-700">
-                  Mô tả
-                </label>
-                <textarea
-                  id="description"
-                  name="description"
-                  rows={4}
-                  className={`input ${errors.description ? 'input-error' : ''}`}
-                  placeholder="Mô tả yêu cầu và mục tiêu của nhiệm vụ"
-                  value={formData.description}
-                  onChange={handleChange}
-                />
-                {errors.description && (
-                  <p className="text-sm text-error-600 flex items-center">
-                    <AlertCircle className="w-4 h-4 mr-1" />
-                    {errors.description}
-                  </p>
-                )}
-              </div>
-
-              {/* Project Selection */}
-              {!isEditing && (
-                <div className="space-y-2">
-                  <label className="block text-sm font-semibold text-gray-700">Dự án *</label>
-                  <ProjectSelector
-                    selectedProjects={formData.projectIds}
-                    onSelectionChange={(projectIds) =>
-                      setFormData((prev) => ({ ...prev, projectIds }))
-                    }
-                    multiple={true}
-                    placeholder="Chọn dự án..."
-                    className="w-full"
-                  />
-                  {errors.projectIds && (
-                    <p className="text-sm text-error-600 flex items-center">
-                      <AlertCircle className="w-4 h-4 mr-1" />
-                      {errors.projectIds}
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {/* Assignee Selection */}
-              <div className="space-y-2">
-                <SelectDropdown
-                  label="Người được gán (Tùy chọn)"
-                  options={assigneeOptions}
-                  value={formData.assigneeId}
-                  onChange={(assigneeId) => setFormData((prev) => ({ ...prev, assigneeId }))}
-                  error={errors.assigneeId}
-                  placeholder="Chọn người được gán (tùy chọn)..."
-                  icon={<User className="w-5 h-5" />}
-                />
-                <p className="text-sm text-gray-500">
-                  Để trống để gán nhiệm vụ cho dự án (không gán cho người cụ thể)
-                </p>
-              </div>
-
-              {/* Status and Priority */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <div className="space-y-2">
-                  <SelectDropdown
-                    label="Trạng thái"
-                    options={[
-                      { id: 'TODO', fullName: 'Cần làm' },
-                      { id: 'IN_PROGRESS', fullName: 'Đang thực hiện' },
-                      { id: 'REVIEW', fullName: 'Đang xem xét' },
-                      { id: 'COMPLETED', fullName: 'Hoàn thành' },
-                    ]}
-                    value={formData.status}
-                    onChange={(status) => setFormData((prev) => ({ ...prev, status }))}
-                    placeholder="Chọn trạng thái..."
-                    icon={<CheckSquare className="w-5 h-5" />}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <SelectDropdown
-                    label="Mức độ ưu tiên"
-                    options={[
-                      { id: 'LOW', fullName: 'Thấp' },
-                      { id: 'MEDIUM', fullName: 'Trung bình' },
-                      { id: 'HIGH', fullName: 'Cao' },
-                      { id: 'URGENT', fullName: 'Khẩn cấp' },
-                    ]}
-                    value={formData.priority}
-                    onChange={(priority) => setFormData((prev) => ({ ...prev, priority }))}
-                    placeholder="Chọn mức độ ưu tiên..."
-                    icon={<AlertTriangle className="w-5 h-5" />}
-                  />
-                </div>
-              </div>
-
-              {/* Due Date */}
-              <div className="space-y-2">
-                <label htmlFor="dueDate" className="block text-sm font-semibold text-gray-700">
-                  Hạn chót
-                </label>
-                <DatePicker
-                  value={formData.dueDate || null}
-                  onChange={(value) => setFormData((prev) => ({ ...prev, dueDate: value || '' }))}
-                  placeholder="Chọn hạn chót (tùy chọn)"
-                  className={errors.dueDate ? 'border-red-500' : ''}
-                />
-                {errors.dueDate && (
-                  <p className="text-sm text-error-600 flex items-center">
-                    <AlertCircle className="w-4 h-4 mr-1" />
-                    {errors.dueDate}
-                  </p>
-                )}
-              </div>
-
-              {/* Labels */}
-              <div className="space-y-2">
-                <LabelSelector
-                  projectId={projectId || formData.projectIds[0]}
-                  selectedLabelIds={formData.labelIds}
-                  onSelectionChange={(labelIds) => setFormData((prev) => ({ ...prev, labelIds }))}
-                  allowCreate={user?.role === 'ADMIN' || user?.role === 'LECTURER'}
-                  onCreateLabel={async (name, color) => {
-                    const newLabel = await createLabel({
-                      name,
-                      color,
-                      projectId: projectId || formData.projectIds[0] || null,
-                    });
-                    return newLabel;
-                  }}
-                  className={errors.labelIds ? 'border-red-500' : ''}
-                />
-                {errors.labelIds && (
-                  <p className="text-sm text-error-600 flex items-center">
-                    <AlertCircle className="w-4 h-4 mr-1" />
-                    {errors.labelIds}
-                  </p>
-                )}
-              </div>
-
-              {/* Form Actions */}
-              <div className="flex items-center justify-end space-x-4 pt-8 border-t border-gray-200">
-                <button
-                  type="button"
-                  onClick={() => navigate(projectId ? `/projects/${projectId}/tasks` : '/tasks')}
-                  className="btn-secondary px-6 py-3"
-                >
-                  Hủy
-                </button>
-                <button
-                  type="submit"
-                  disabled={createTaskMutation.isPending || updateTaskMutation.isPending}
-                  className="btn-primary px-6 py-3"
-                >
-                  {createTaskMutation.isPending || updateTaskMutation.isPending ? (
-                    <>
-                      <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                      {isEditing ? 'Đang cập nhật...' : 'Đang tạo...'}
-                    </>
-                  ) : (
-                    <>
-                      <Save className="w-4 h-4 mr-2" />
-                      {isEditing ? 'Cập nhật Nhiệm vụ' : 'Tạo Nhiệm vụ'}
-                    </>
-                  )}
-                </button>
-              </div>
-            </form>
-          </div>
+        <div className="grid gap-6 md:grid-cols-2">
+          {isEditing && (
+            <SelectDropdown
+              label="Trạng thái"
+              options={TASK_STATUSES}
+              value={formData.status}
+              onChange={(status) => setFormData((prev) => ({ ...prev, status }))}
+            />
+          )}
+          <SelectDropdown
+            label="Mức độ ưu tiên"
+            options={[
+              { id: 'LOW', fullName: 'Thấp' },
+              { id: 'MEDIUM', fullName: 'Trung bình' },
+              { id: 'HIGH', fullName: 'Cao' },
+              { id: 'URGENT', fullName: 'Khẩn cấp' },
+            ]}
+            value={formData.priority}
+            onChange={(priority) => setFormData((prev) => ({ ...prev, priority }))}
+          />
+          <DatePicker
+            label="Hạn chót"
+            value={formData.dueDate || null}
+            onChange={(value) => {
+              setFormData((prev) => ({ ...prev, dueDate: value || '' }));
+              setErrors((prev) => ({ ...prev, dueDate: undefined }));
+            }}
+            placeholder="Không có hạn"
+            error={errors.dueDate}
+          />
         </div>
-      </div>
-    </div>
+
+        <LabelPicker
+          projectId={projectId || formData.projectIds[0]}
+          selectedLabelIds={formData.labelIds}
+          onSelectionChange={(labelIds) => setFormData((prev) => ({ ...prev, labelIds }))}
+          allowCreate={user?.role === 'ADMIN' || user?.role === 'LECTURER'}
+          placeholder="Không có nhãn"
+        />
+
+        <div className="form-actions">
+          <button type="submit" disabled={isSaving} className="btn-primary">
+            {isSaving ? 'Đang lưu...' : isEditing ? 'Lưu thay đổi' : 'Tạo nhiệm vụ'}
+          </button>
+          <button type="button" onClick={() => navigate(listPath)} className="btn-secondary">
+            Hủy
+          </button>
+        </div>
+      </form>
+    </>
   );
 }

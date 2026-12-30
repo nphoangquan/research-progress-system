@@ -1,627 +1,321 @@
-import { useMemo, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
+import type { DragEvent } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { Edit } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
+import { getMoves, useMoveTask } from '../../hooks/useMoveTask';
+import { useTaskPanel } from '../../hooks/useTaskPanel';
+import { useUrlFilters } from '../../hooks/useUrlFilters';
 import { useWebSocketEvents } from '../../hooks/useWebSocketEvents';
-import UserFilterSelector from '../../components/ui/UserFilterSelector';
-import LabelFilter from '../../components/ui/LabelFilter';
-import LabelChip from '../../components/ui/LabelChip';
+import TaskPanel from '../../components/features/TaskPanel';
+import { TaskCard } from '../../components/features/TrackCards';
+import Avatar, { shortName } from '../../components/ui/Avatar';
+import Chip from '../../components/ui/Chip';
+import { useHoverCard } from '../../components/ui/HoverCard';
+import LabelPicker from '../../components/ui/LabelPicker';
+import { FilterToggle, LoadError, SearchField } from '../../components/ui/Page';
+import PeoplePicker from '../../components/ui/PeoplePicker';
+import StateMark from '../../components/ui/StateMark';
 import api from '../../lib/axios';
 import type { Label } from '../../types/label';
-import toast from 'react-hot-toast';
-import { getErrorMessage } from '../../utils/errorUtils';
-import { sanitizeHTML } from '../../utils/sanitize';
-import { isOverdue } from '../../utils/taskUtils';
-import {
-  Plus,
-  Search,
-  Calendar,
-  User,
-  Clock,
-  CheckCircle,
-  AlertCircle,
-  Edit,
-  ArrowLeft,
-} from 'lucide-react';
+import type { TrackTask } from '../../types/track';
+import { TASK_STATUSES, formatNumber, getDue } from '../../utils/taskUtils';
+import { getTaskState } from '../../utils/track';
+import { translatePriority } from '../analytics/utils';
+import TaskHeader from './TaskHeader';
 
-interface Task {
-  id: string;
-  title: string;
-  description: string | null;
-  status: 'TODO' | 'IN_PROGRESS' | 'REVIEW' | 'COMPLETED';
+type Task = TrackTask & {
+  description?: string | null;
   priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
-  dueDate: string | null;
-  completedAt: string | null;
-  assignee: {
-    id: string;
-    fullName: string;
-    email: string;
-  };
-  project: {
-    id: string;
-    title: string;
-  };
+  project?: { id: string; title: string; status: string; lecturer: { fullName: string } }; // Left out on a project's own board
   labels?: Label[];
-  createdAt: string;
-  updatedAt: string;
-}
+};
 
-interface KanbanColumn {
-  id: string;
-  title: string;
-  status: string;
-  color: string;
-  icon: React.ReactNode;
-}
+const CARDS_PER_STEP = 30;
+const LABELS_PER_CARD = 2;
 
-const columns: KanbanColumn[] = [
-  {
-    id: 'todo',
-    title: 'Cần làm',
-    status: 'TODO',
-    color: 'bg-gray-100 text-gray-800',
-    icon: <AlertCircle className="w-4 h-4" />,
-  },
-  {
-    id: 'in-progress',
-    title: 'Đang thực hiện',
-    status: 'IN_PROGRESS',
-    color: 'bg-blue-100 text-blue-800',
-    icon: <Clock className="w-4 h-4" />,
-  },
-  {
-    id: 'review',
-    title: 'Đang xem xét',
-    status: 'REVIEW',
-    color: 'bg-yellow-100 text-yellow-800',
-    icon: <AlertCircle className="w-4 h-4" />,
-  },
-  {
-    id: 'completed',
-    title: 'Hoàn thành',
-    status: 'COMPLETED',
-    color: 'bg-green-100 text-green-800',
-    icon: <CheckCircle className="w-4 h-4" />,
-  },
-];
+// Named like the task list's, so they come along when switching to it
+const NO_FILTERS = { assignee: [] as string[], search: '', labelIds: [] as string[] };
 
 export default function TaskKanban() {
   const { projectId } = useParams<{ projectId?: string }>();
-  const navigate = useNavigate();
-  const { getCurrentUser } = useAuth();
-  const user = getCurrentUser();
-  const queryClient = useQueryClient();
+  const user = useAuth().getCurrentUser();
+  useWebSocketEvents({ projectId, enableTaskEvents: true, enableCommentEvents: false });
 
-  // Must call hooks before any conditional returns
-  // WebSocket integration
-  useWebSocketEvents({
-    projectId: projectId,
-    enableTaskEvents: true,
-    enableCommentEvents: false,
-  });
+  const { filters, query, changeFilters } = useUrlFilters(NO_FILTERS);
+  const [showFilters, setShowFilters] = useState(false);
+  const { taskId, openTask, closeTask } = useTaskPanel();
+  const { move, movedId } = useMoveTask();
+  const [dragged, setDragged] = useState<Task | null>(null);
 
-  const [filters, setFilters] = useState({
-    assignees: [] as string[],
-    search: '',
-    labelIds: [] as string[],
-  });
+  if (!user) return null;
 
-  const [draggedTask, setDraggedTask] = useState<Task | null>(null);
-  const [showConfirmModal, setShowConfirmModal] = useState(false);
-  const [pendingStatusChange, setPendingStatusChange] = useState<{
-    task: Task;
-    newStatus: string;
-  } | null>(null);
-
-  // Fetch tasks
-  const {
-    data: tasks,
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery({
-    queryKey: ['tasks', projectId, filters],
-    queryFn: async () => {
-      const params = new URLSearchParams();
-      if (projectId) params.append('projectId', projectId);
-      filters.assignees.forEach((assignee) => params.append('assignee', assignee));
-      if (filters.search) params.append('search', filters.search);
-      if (filters.labelIds.length > 0) {
-        filters.labelIds.forEach((labelId) => params.append('labelIds', labelId));
-      }
-
-      // A board needs every task: when the first page is not enough, ask again for the full count
-      const load = async (limit: number) => {
-        params.set('limit', String(limit));
-        return (await api.get(`/tasks?${params.toString()}`)).data;
-      };
-      const firstPage = await load(200);
-      return (
-        firstPage.pagination.hasNext ? await load(firstPage.pagination.totalCount) : firstPage
-      ).tasks;
-    },
-  });
-
-  // Update task status mutation
-  const updateTaskStatusMutation = useMutation({
-    mutationFn: async ({ taskId, status }: { taskId: string; status: string }) => {
-      const response = await api.put(`/tasks/${taskId}`, { status });
-      return response.data;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['tasks'] });
-      toast.success('Cập nhật trạng thái nhiệm vụ thành công!');
-    },
-    onError: (error: any) => {
-      toast.error(getErrorMessage(error, 'Cập nhật trạng thái nhiệm vụ thất bại'));
-    },
-  });
-
-  const priorityLabels = useMemo<Record<Task['priority'], string>>(
-    () => ({
-      LOW: 'Thấp',
-      MEDIUM: 'Trung bình',
-      HIGH: 'Cao',
-      URGENT: 'Khẩn cấp',
-    }),
-    [],
-  );
-
-  const getPriorityColor = (priority: string) => {
-    switch (priority) {
-      case 'LOW':
-        return 'text-gray-600';
-      case 'MEDIUM':
-        return 'text-yellow-600';
-      case 'HIGH':
-        return 'text-orange-600';
-      case 'URGENT':
-        return 'text-red-600';
-      default:
-        return 'text-gray-600';
-    }
-  };
-
-  const formatDate = (dateString: string | null) => {
-    if (!dateString) return null;
-    const date = new Date(dateString);
-    if (Number.isNaN(date.getTime())) return 'Ngày không hợp lệ';
-    return date.toLocaleDateString('vi-VN', {
-      day: '2-digit',
-      month: '2-digit',
-    });
-  };
-
-  const handleDragStart = (e: React.DragEvent, task: Task) => {
-    setDraggedTask(task);
-    e.dataTransfer.effectAllowed = 'move';
-  };
-
-  const handleDragOver = (e: React.DragEvent) => {
-    e.preventDefault();
-    e.dataTransfer.dropEffect = 'move';
-  };
-
-  const handleDrop = (e: React.DragEvent, newStatus: string) => {
-    e.preventDefault();
-    if (draggedTask && draggedTask.status !== newStatus) {
-      // Show confirmation modal instead of directly updating
-      setPendingStatusChange({
-        task: draggedTask,
-        newStatus: newStatus,
-      });
-      setShowConfirmModal(true);
-    }
-    setDraggedTask(null);
-  };
-
-  const handleConfirmStatusChange = () => {
-    if (pendingStatusChange) {
-      updateTaskStatusMutation.mutate({
-        taskId: pendingStatusChange.task.id,
-        status: pendingStatusChange.newStatus,
-      });
-    }
-    setShowConfirmModal(false);
-    setPendingStatusChange(null);
-  };
-
-  const handleCancelStatusChange = () => {
-    setShowConfirmModal(false);
-    setPendingStatusChange(null);
-  };
-
-  const getTasksByStatus = (status: string) => {
-    return tasks?.filter((task: Task) => task.status === status) || [];
-  };
-
-  if (!user) {
-    return (
-      <div className="flex items-center justify-center">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary-600"></div>
-      </div>
-    );
-  }
-
-  if (isLoading) {
-    return (
-      <div className="w-full">
-        <div className="text-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Đang tải bảng Kanban...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (isError) {
-    return (
-      <div className="w-full">
-        <div className="text-center py-12 space-y-4">
-          <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto">
-            <AlertCircle className="w-8 h-8 text-red-500" />
-          </div>
-          <h3 className="text-lg font-medium text-gray-900">Không thể tải bảng Kanban</h3>
-          <p className="text-gray-600">Đã xảy ra lỗi khi truy vấn dữ liệu. Vui lòng thử lại.</p>
-          <button
-            type="button"
-            onClick={() => refetch()}
-            className="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500"
-          >
-            Thử lại
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  const translateStatus = (status: Task['status']) =>
-    columns.find((col) => col.status === status)?.title || status;
+  const isStudent = user.role === 'STUDENT';
+  const canCreate = !isStudent || Boolean(projectId); // Same as the task list
+  const activeFilters = [filters.assignee, filters.labelIds].filter((ids) => ids.length > 0).length;
 
   return (
-    <div className="w-full">
-      {/* Header */}
-      <div className="page-header">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-4">
-            {projectId && (
-              <button
-                onClick={() => navigate(`/projects/${projectId}`)}
-                className="btn-ghost p-2 hover:bg-gray-100 rounded-lg"
-                title="Quay lại Dự án"
-              >
-                <ArrowLeft className="w-5 h-5" />
-              </button>
-            )}
-            <div>
-              <h1 className="page-title">Bảng Kanban</h1>
-              <p className="page-subtitle">
-                {projectId ? 'Nhiệm vụ dự án' : 'Tất cả nhiệm vụ'} - Kéo và thả để quản lý quy trình
-                làm việc
-              </p>
-            </div>
-          </div>
+    <>
+      <TaskHeader view="/kanban" projectId={projectId} canCreate={canCreate} />
 
-          <div className="flex items-center space-x-3">
-            <button
-              onClick={() => navigate(projectId ? `/projects/${projectId}/tasks` : '/tasks')}
-              className="btn-secondary"
-            >
-              Xem Danh sách
-            </button>
-            <button
-              onClick={() =>
-                navigate(projectId ? `/projects/${projectId}/tasks/new` : '/tasks/new')
-              }
-              className="btn-primary"
-            >
-              <Plus className="w-4 h-4 mr-2" />
-              Tạo nhiệm vụ
-            </button>
-          </div>
-        </div>
+      <div className="mb-5 flex flex-wrap items-center gap-3">
+        <SearchField
+          label="Tìm nhiệm vụ"
+          value={filters.search}
+          onChange={(search) => changeFilters({ search })}
+        />
+        <FilterToggle
+          isOpen={showFilters}
+          count={activeFilters}
+          controls="board-filters"
+          onToggle={() => setShowFilters(!showFilters)}
+          onClear={() => changeFilters({ assignee: [], labelIds: [] })}
+        />
       </div>
 
-      {/* Filters */}
-      <div className="card mb-6">
-        <div className="card-body p-4">
-          <div className="space-y-4">
-            {/* Search Row */}
-            <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
-              {/* Search */}
-              <div className="flex-1 min-w-0">
-                <label className="block text-sm font-medium text-gray-700 mb-2">Tìm kiếm</label>
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5 pointer-events-none" />
-                  <input
-                    type="text"
-                    placeholder="Tìm kiếm nhiệm vụ..."
-                    className="input pl-10 w-full text-sm min-h-[42px]"
-                    value={filters.search}
-                    onChange={(e) =>
-                      setFilters((prev) => ({
-                        ...prev,
-                        search: e.target.value,
-                      }))
-                    }
-                  />
-                </div>
-              </div>
-
-              {/* Clear Filters */}
-              <button
-                onClick={() => setFilters({ assignees: [], search: '', labelIds: [] })}
-                className="btn-ghost whitespace-nowrap h-10 px-4"
-              >
-                Xóa bộ lọc
-              </button>
-            </div>
-
-            {/* Assignee Filter Row - Only show for Admin/Lecturer or when projectId is provided */}
-            {(user.role === 'ADMIN' || user.role === 'LECTURER' || projectId) && (
-              <div className="flex justify-start">
-                <div className="w-full sm:w-64">
-                  <UserFilterSelector
-                    projectId={projectId}
-                    selectedUsers={filters.assignees}
-                    onSelectionChange={(userIds: string[]) =>
-                      setFilters((prev) => ({ ...prev, assignees: userIds }))
-                    }
-                    multiple={true}
-                    placeholder="Tất cả người được gán"
-                    className="w-full"
-                    label="Người được gán"
-                  />
-                </div>
-              </div>
-            )}
-
-            {/* Label Filter Row */}
-            <div className="flex justify-start">
-              <div className="w-full">
-                <LabelFilter
-                  projectId={projectId}
-                  selectedLabelIds={filters.labelIds}
-                  onSelectionChange={(labelIds) => setFilters((prev) => ({ ...prev, labelIds }))}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* Kanban Board */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 lg:gap-6">
-        {columns.map((column) => {
-          const columnTasks = getTasksByStatus(column.status);
-
-          return (
-            <div
-              key={column.id}
-              className="bg-white rounded-lg shadow-sm border border-gray-200"
-              onDragOver={handleDragOver}
-              onDrop={(e) => handleDrop(e, column.status)}
-            >
-              {/* Column Header */}
-              <div className="p-4 border-b border-gray-200">
-                <div className="flex items-center space-x-2">
-                  {column.icon}
-                  <h3 className="font-medium text-gray-900">{column.title}</h3>
-                  <span className="bg-gray-100 text-gray-600 text-xs px-2 py-1 rounded-full">
-                    {columnTasks.length}
-                  </span>
-                </div>
-              </div>
-
-              {/* Column Tasks */}
-              <div className="p-4 space-y-3 min-h-[400px]">
-                {columnTasks.map((task: Task) => (
-                  <div
-                    key={task.id}
-                    draggable
-                    onDragStart={(e) => handleDragStart(e, task)}
-                    onClick={() =>
-                      navigate(
-                        projectId ? `/projects/${projectId}/tasks/${task.id}` : `/tasks/${task.id}`,
-                      )
-                    }
-                    className="bg-white border border-gray-200 rounded-lg p-3 shadow-sm hover:shadow-md transition-shadow cursor-pointer"
-                  >
-                    <div className="flex items-start justify-between mb-2 gap-2">
-                      <h4
-                        className="font-medium text-gray-900 text-sm line-clamp-2 flex-1 min-w-0"
-                        title={task.title}
-                      >
-                        {task.title}
-                      </h4>
-                      <div className="flex items-center gap-1 flex-shrink-0">
-                        <span
-                          className={`text-xs font-medium whitespace-nowrap ${getPriorityColor(
-                            task.priority,
-                          )}`}
-                        >
-                          {priorityLabels[task.priority]}
-                        </span>
-                        {(user.role === 'ADMIN' || user.role === 'LECTURER') && (
-                          <button
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              navigate(
-                                projectId
-                                  ? `/projects/${projectId}/tasks/${task.id}/edit`
-                                  : `/tasks/${task.id}/edit`,
-                              );
-                            }}
-                            className="p-1 text-gray-400 hover:text-gray-600"
-                            title="Chỉnh sửa"
-                          >
-                            <Edit className="w-3 h-3" />
-                          </button>
-                        )}
-                      </div>
-                    </div>
-
-                    {task.description && (
-                      <div
-                        className="text-gray-600 text-xs mb-2 line-clamp-2 prose prose-sm max-w-none"
-                        title={task.description}
-                      >
-                        <div dangerouslySetInnerHTML={{ __html: sanitizeHTML(task.description) }} />
-                      </div>
-                    )}
-
-                    {/* Labels */}
-                    {task.labels && task.labels.length > 0 && (
-                      <div className="flex flex-wrap gap-1 mb-2">
-                        {task.labels.map((label) => (
-                          <LabelChip key={label.id} label={label} size="sm" />
-                        ))}
-                      </div>
-                    )}
-
-                    <div className="flex items-center justify-between text-xs text-gray-500 gap-2">
-                      <div className="flex items-center min-w-0">
-                        <User className="w-3 h-3 mr-1 flex-shrink-0" />
-                        <span className="truncate max-w-[100px]" title={task.assignee.fullName}>
-                          {task.assignee.fullName}
-                        </span>
-                      </div>
-                      {task.dueDate && (
-                        <div
-                          className={`flex items-center whitespace-nowrap flex-shrink-0 ${
-                            isOverdue(task.dueDate, task.status) ? 'text-red-600' : ''
-                          }`}
-                        >
-                          <Calendar className="w-3 h-3 mr-1" />
-                          <span>{formatDate(task.dueDate)}</span>
-                        </div>
-                      )}
-                    </div>
-
-                    {!projectId && (
-                      <div
-                        className="mt-2 text-xs text-gray-400 truncate"
-                        title={task.project.title}
-                      >
-                        {task.project.title}
-                      </div>
-                    )}
-                  </div>
-                ))}
-
-                {columnTasks.length === 0 && (
-                  <div className="text-center py-8 text-gray-500">
-                    <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-2">
-                      {column.icon}
-                    </div>
-                    <p className="text-sm">Không có nhiệm vụ</p>
-                  </div>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Empty State */}
-      {tasks && tasks.length === 0 && (
-        <div className="card">
-          <div className="card-body text-center py-12">
-            <div className="w-16 h-16 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-4">
-              <AlertCircle className="w-8 h-8 text-gray-400" />
-            </div>
-            <h3 className="text-lg font-medium text-gray-900 mb-2">Không tìm thấy nhiệm vụ</h3>
-            <p className="text-gray-600 mb-6">
-              {filters.search || filters.assignees.length > 0 || filters.labelIds.length > 0
-                ? 'Thử điều chỉnh bộ lọc để xem thêm nhiệm vụ.'
-                : 'Bắt đầu bằng cách tạo nhiệm vụ đầu tiên.'}
-            </p>
-            <button
-              onClick={() =>
-                navigate(projectId ? `/projects/${projectId}/tasks/new` : '/tasks/new')
-              }
-              className="btn-primary"
-            >
-              <Plus className="w-4 h-4 mr-2" />
-              Tạo nhiệm vụ
-            </button>
-          </div>
+      {showFilters && (
+        <div
+          id="board-filters"
+          className="mb-6 grid gap-4 border-y border-gray-200 py-5 sm:grid-cols-2"
+        >
+          {(!isStudent || projectId) && (
+            <PeoplePicker
+              projectId={projectId}
+              selectedUsers={filters.assignee}
+              onSelectionChange={(assignee) => changeFilters({ assignee })}
+              placeholder="Tất cả người được giao"
+              label="Người được giao"
+            />
+          )}
+          <LabelPicker
+            projectId={projectId}
+            selectedLabelIds={filters.labelIds}
+            onSelectionChange={(labelIds) => changeFilters({ labelIds })}
+            placeholder="Tất cả nhãn"
+          />
         </div>
       )}
 
-      {/* Confirmation Modal */}
-      {showConfirmModal && pendingStatusChange && (
-        <div className="fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white p-6 rounded-lg shadow-xl max-w-md w-full mx-4">
-            <div className="flex items-center mb-4">
-              <AlertCircle className="w-6 h-6 text-blue-500 mr-3" />
-              <h3 className="text-lg font-medium text-gray-900">Xác nhận Thay đổi Trạng thái</h3>
+      <div className="board">
+        {TASK_STATUSES.map(({ id, fullName }) => (
+          <Column
+            // A new search starts from the top of the column again
+            key={`${id} ${query}`}
+            status={id}
+            title={fullName}
+            query={query}
+            projectId={projectId}
+            canEdit={!isStudent}
+            openId={taskId}
+            movedId={movedId}
+            draggedId={dragged?.id}
+            canDrop={dragged !== null && getMoves(dragged, user).some((next) => next.id === id)}
+            canDrag={(task) => getMoves(task, user).length > 0}
+            onDrag={setDragged}
+            onDrop={() => {
+              if (dragged) void move(dragged, id);
+              setDragged(null);
+            }}
+            onOpen={openTask}
+          />
+        ))}
+      </div>
+
+      <TaskPanel taskId={taskId} onClose={closeTask} />
+    </>
+  );
+}
+
+interface ColumnProps {
+  status: string;
+  title: string;
+  query: string;
+  projectId?: string;
+  canEdit: boolean;
+  openId: string | null;
+  movedId?: string;
+  draggedId?: string;
+  canDrop: boolean;
+  canDrag: (task: Task) => boolean;
+  onDrag: (task: Task | null) => void;
+  onDrop: () => void;
+  onOpen: (taskId: string) => void;
+}
+
+/** Loads its own cards, a step at a time: a board of thousands opens as fast as a small one */
+function Column({ status, title, query, projectId, canDrop, onDrop, ...card }: ColumnProps) {
+  const [limit, setLimit] = useState(CARDS_PER_STEP);
+  const [isOver, setIsOver] = useState(false);
+
+  const { data, isError, isFetching, refetch } = useQuery<{
+    tasks: Task[];
+    pagination: { totalCount: number };
+  }>({
+    queryKey: ['tasks', 'board', projectId, query, status, limit],
+    queryFn: async () => {
+      const params = new URLSearchParams(query);
+      params.set('status', status);
+      params.set('limit', String(limit));
+      if (projectId) params.set('projectId', projectId);
+      return (await api.get(`/tasks?${params}`)).data;
+    },
+    placeholderData: keepPreviousData,
+  });
+  const total = data?.pagination.totalCount ?? 0;
+  const hidden = total - (data?.tasks.length ?? 0);
+
+  return (
+    <section
+      aria-label={title}
+      aria-busy={isFetching}
+      className={`board-col ${canDrop ? 'open' : ''} ${canDrop && isOver ? 'over' : ''}`}
+      onDragOver={(event) => {
+        if (!canDrop) return;
+        event.preventDefault();
+        event.dataTransfer.dropEffect = 'move';
+        setIsOver(true);
+      }}
+      onDragLeave={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node)) setIsOver(false);
+      }}
+      onDrop={(event) => {
+        event.preventDefault();
+        setIsOver(false);
+        if (canDrop) onDrop();
+      }}
+    >
+      <h2 className="board-head">
+        {title}
+        {data && <span className="font-medium text-gray-600">{formatNumber(total)}</span>}
+      </h2>
+      {isError && !data ? (
+        <LoadError what="cột này" onRetry={refetch} />
+      ) : !data ? (
+        <div role="status">
+          <span className="sr-only">Đang tải {title}...</span>
+          {[0, 1, 2].map((bone) => (
+            <div key={bone} aria-hidden className="board-card grid gap-2.5">
+              <span className="bone h-3.5 w-4/5" />
+              <span className="bone h-2.5 w-3/5" />
+              <span className="bone h-5 w-2/5" />
             </div>
-
-            <div className="mb-6">
-              <p className="text-gray-700 mb-3">Bạn có chắc chắn muốn di chuyển nhiệm vụ này?</p>
-
-              <div className="bg-gray-50 p-3 rounded-lg mb-3">
-                <h4 className="font-medium text-gray-900 mb-1">{pendingStatusChange.task.title}</h4>
-                <p className="text-sm text-gray-600">{pendingStatusChange.task.description}</p>
-              </div>
-
-              <div className="flex items-center justify-between">
-                <div className="flex items-center">
-                  <span className="text-sm text-gray-500 mr-2">Từ:</span>
-                  <span
-                    className={`px-2 py-1 rounded-full text-xs font-medium ${
-                      pendingStatusChange.task.status === 'TODO'
-                        ? 'bg-gray-100 text-gray-800'
-                        : pendingStatusChange.task.status === 'IN_PROGRESS'
-                          ? 'bg-blue-100 text-blue-800'
-                          : pendingStatusChange.task.status === 'REVIEW'
-                            ? 'bg-yellow-100 text-yellow-800'
-                            : 'bg-green-100 text-green-800'
-                    }`}
-                  >
-                    {translateStatus(pendingStatusChange.task.status)}
-                  </span>
-                </div>
-
-                <div className="flex items-center">
-                  <span className="text-sm text-gray-500 mr-2">Đến:</span>
-                  <span
-                    className={`px-2 py-1 rounded-full text-xs font-medium ${
-                      pendingStatusChange.newStatus === 'TODO'
-                        ? 'bg-gray-100 text-gray-800'
-                        : pendingStatusChange.newStatus === 'IN_PROGRESS'
-                          ? 'bg-blue-100 text-blue-800'
-                          : pendingStatusChange.newStatus === 'REVIEW'
-                            ? 'bg-yellow-100 text-yellow-800'
-                            : 'bg-green-100 text-green-800'
-                    }`}
-                  >
-                    {translateStatus(pendingStatusChange.newStatus as Task['status'])}
-                  </span>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex justify-end space-x-3">
+          ))}
+        </div>
+      ) : (
+        <ul className="board-list" tabIndex={-1}>
+          {data.tasks.map((task) => (
+            <Card key={task.id} task={task} projectId={projectId} {...card} />
+          ))}
+          {total === 0 && (
+            <li className="px-1 pb-2 text-sm text-gray-600">
+              {query ? 'Không có việc nào khớp.' : 'Không có nhiệm vụ.'}
+            </li>
+          )}
+          {hidden > 0 && (
+            <li>
               <button
-                onClick={handleCancelStatusChange}
-                className="btn-secondary"
-                disabled={updateTaskStatusMutation.isPending}
+                type="button"
+                disabled={isFetching}
+                onClick={() => setLimit(limit + CARDS_PER_STEP)}
+                className="btn-secondary btn-sm w-full"
               >
-                Hủy
+                {isFetching ? 'Đang tải...' : `Xem thêm (còn ${formatNumber(hidden)})`}
               </button>
-              <button
-                onClick={handleConfirmStatusChange}
-                className="btn-primary"
-                disabled={updateTaskStatusMutation.isPending}
-              >
-                {updateTaskStatusMutation.isPending ? 'Đang cập nhật...' : 'Xác nhận'}
-              </button>
-            </div>
-          </div>
+            </li>
+          )}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+type CardProps = Pick<
+  ColumnProps,
+  'projectId' | 'canEdit' | 'openId' | 'movedId' | 'draggedId' | 'canDrag' | 'onDrag' | 'onOpen'
+> & { task: Task };
+
+function Card({
+  task,
+  projectId,
+  canEdit,
+  openId,
+  movedId,
+  draggedId,
+  canDrag,
+  onDrag,
+  onOpen,
+}: CardProps) {
+  const hover = useHoverCard();
+  const path = `${projectId ? `/projects/${projectId}` : ''}/tasks/${task.id}`;
+  const { when, tone } = getDue(task);
+  const labels = task.labels ?? [];
+
+  return (
+    <li
+      draggable={canDrag(task)}
+      onDragStart={(event: DragEvent) => {
+        event.dataTransfer.effectAllowed = 'move';
+        onDrag(task);
+      }}
+      onDragEnd={() => onDrag(null)}
+      onClick={(event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+        event.preventDefault();
+        onOpen(task.id);
+      }}
+      className={`board-card ${openId === task.id ? 'on' : ''} ${
+        draggedId === task.id ? 'dragged' : ''
+      } ${movedId === task.id ? 'landed' : ''}`}
+      {...hover(<TaskCard task={task} lecturer={task.project?.lecturer.fullName} isFull />)}
+    >
+      <div className="flex items-start gap-2.5">
+        <span className="mt-0.5">
+          <StateMark state={getTaskState(task)} size={18} />
+        </span>
+        <Link
+          to={path}
+          draggable={false}
+          className="hv line-clamp-3 min-w-0 flex-1 break-words font-medium"
+        >
+          {task.title}
+        </Link>
+        {canEdit && (
+          <Link
+            to={`${path}/edit`}
+            draggable={false}
+            onClick={(event) => event.stopPropagation()}
+            aria-label={`Chỉnh sửa: ${task.title}`}
+            title="Chỉnh sửa"
+            className="iconbtn -my-1 -mr-1.5 h-7 w-7"
+          >
+            <Edit aria-hidden className="h-4 w-4" />
+          </Link>
+        )}
+      </div>
+      {task.project && <p className="row-sub mt-1">{task.project.title}</p>}
+      {labels.length > 0 && (
+        <div className="mt-2 flex flex-wrap items-center gap-1">
+          {labels.slice(0, LABELS_PER_CARD).map((label) => (
+            <Chip key={label.id}>{label.name}</Chip>
+          ))}
+          {labels.length > LABELS_PER_CARD && (
+            <span className="text-sm text-gray-600">+{labels.length - LABELS_PER_CARD}</span>
+          )}
         </div>
       )}
-    </div>
+      <div className="mt-2.5 flex items-center justify-between gap-2 text-sm">
+        <span className="who">
+          <Avatar name={task.assignee.fullName} />
+          <span className="truncate">{shortName(task.assignee.fullName)}</span>
+        </span>
+        <span className={`row-when ${tone ?? ''}`}>{when}</span>
+      </div>
+      {task.status !== 'COMPLETED' && ['HIGH', 'URGENT'].includes(task.priority) && (
+        <p className="mt-2 text-sm font-medium text-error-700">
+          Ưu tiên {translatePriority(task.priority).toLocaleLowerCase('vi')}
+        </p>
+      )}
+    </li>
   );
 }

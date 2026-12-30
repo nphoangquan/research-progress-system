@@ -14,6 +14,16 @@ export const getLabels = async (projectId?: string): Promise<Label[]> => {
   return response.data;
 };
 
+/** What is wrong with a label's name, or '' */
+export const labelNameError = (name: string): string => {
+  const { length } = name.trim();
+  if (length < 2) return 'Tên nhãn phải có ít nhất 2 ký tự';
+  if (length > 50) return 'Tên nhãn không được vượt quá 50 ký tự';
+  if (!/^[\p{L}\p{N}\s\-_]+$/u.test(name))
+    return 'Tên nhãn chỉ được chứa chữ cái, số, khoảng trắng, dấu gạch ngang và gạch dưới';
+  return '';
+};
+
 /**
  * Create a new label
  */

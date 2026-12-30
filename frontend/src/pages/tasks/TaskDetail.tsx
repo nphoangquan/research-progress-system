@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../hooks/useAuth';
 import { useWebSocketEvents } from '../../hooks/useWebSocketEvents';
@@ -9,48 +9,23 @@ import TaskInfoSidebar from '../../components/features/TaskInfoSidebar';
 import TaskAttachmentUploadModal from '../../components/features/TaskAttachmentUploadModal';
 import TaskGradeSummary from '../../components/features/TaskGradeSummary';
 import TaskSubmissionHistory from '../../components/features/TaskSubmissionHistory';
+import TaskSubmissionForm from '../../components/features/TaskSubmission';
 import TaskReviewActions from '../../components/features/TaskReviewActions';
+import StudentNotice from '../../components/features/StudentNotice';
+import { ExtensionDecision } from '../../components/features/TaskExtension';
 import TaskGradeModal from '../../components/features/TaskGradeModal';
-import {
-  getStatusColor,
-  getPriorityColor,
-  formatDate,
-  formatDateTime,
-  isOverdue,
-} from '../../utils/taskUtils';
+import { formatDateTime } from '../../utils/taskUtils';
+import { STATE_LABELS, getTaskState } from '../../utils/track';
 import api from '../../lib/axios';
+import { refreshTask } from '../../lib/queryClient';
+import { taskQuery } from '../../lib/taskQuery';
 import { downloadFile } from '../../lib/files';
-import type { Label } from '../../types/label';
-import type { TaskGrade, TaskSubmission } from '../../types/task';
+import { getTaskAccess } from '../../utils/taskAccess';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/errorUtils';
-import { ArrowLeft, Edit, Trash2, AlertCircle } from 'lucide-react';
-
-interface TaskData {
-  id: string;
-  title: string;
-  description: string | null;
-  status: 'TODO' | 'IN_PROGRESS' | 'REVIEW' | 'COMPLETED';
-  priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
-  dueDate: string | null;
-  completedAt: string | null;
-  submissions: TaskSubmission[];
-  assignee: {
-    id: string;
-    fullName: string;
-    email: string;
-  };
-  project: {
-    id: string;
-    title: string;
-    lecturerId?: string;
-    status?: string;
-  };
-  labels?: Label[];
-  createdAt: string;
-  updatedAt: string;
-  grade?: TaskGrade | null;
-}
+import { Edit, Trash2 } from 'lucide-react';
+import { Empty, LoadError, LoadingRows, PageHeader } from '../../components/ui/Page';
+import { askConfirm, deleteTaskQuestion } from '../../components/ui/Confirm';
 
 interface Comment {
   id: string;
@@ -67,7 +42,6 @@ interface Comment {
 interface Attachment {
   id: string;
   fileName: string;
-  fileUrl: string;
   fileSize: number;
   mimeType: string;
   description: string | null;
@@ -81,8 +55,10 @@ interface Attachment {
   updatedAt: string;
 }
 
+/** Also shown at /projects/:projectId/tasks/:id */
 export default function TaskDetail() {
-  const { id } = useParams<{ id: string }>();
+  const { id, projectId } = useParams<{ id: string; projectId?: string }>();
+  const listPath = projectId ? `/projects/${projectId}/tasks` : '/tasks';
   const navigate = useNavigate();
   const { getCurrentUser } = useAuth();
   const user = getCurrentUser();
@@ -108,19 +84,7 @@ export default function TaskDetail() {
   });
 
   // Fetch task data
-  const {
-    data: task,
-    isLoading,
-    isError,
-    refetch,
-  } = useQuery<TaskData>({
-    queryKey: ['task', id],
-    queryFn: async () => {
-      const response = await api.get(`/tasks/${id}`);
-      return response.data.task;
-    },
-    enabled: !!id,
-  });
+  const { data: task, isLoading, isError, refetch } = useQuery(taskQuery(id));
 
   // Fetch comments
   const { data: comments } = useQuery<Comment[]>({
@@ -142,14 +106,18 @@ export default function TaskDetail() {
     enabled: !!id,
   });
 
-  // Fetch users for assignee dropdown (only for admin/lecturer)
-  const { data: users } = useQuery<any[]>({
-    queryKey: ['users'],
+  // Only project members can be given the task
+  const memberProjectId = task?.project.id;
+  const { data: projectMembers } = useQuery({
+    queryKey: ['project-members', memberProjectId],
     queryFn: async () => {
-      const response = await api.get('/users');
-      return response.data.users;
+      const { project } = (await api.get(`/projects/${memberProjectId}`)).data;
+      return [
+        { ...project.lecturer, role: 'Giảng viên' },
+        ...project.students.map(({ student }: any) => ({ ...student, role: 'Sinh viên' })),
+      ];
     },
-    enabled: user?.role === 'ADMIN' || user?.role === 'LECTURER',
+    enabled: user?.role !== 'STUDENT' && !!memberProjectId,
   });
 
   // Update task mutation
@@ -159,12 +127,13 @@ export default function TaskDetail() {
       return response.data;
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['task', id] });
+      refreshTask(id);
       setIsEditing(false);
       toast.success('Cập nhật nhiệm vụ thành công!');
     },
     onError: (error: any) => {
       toast.error(getErrorMessage(error, 'Cập nhật nhiệm vụ thất bại'));
+      queryClient.invalidateQueries({ queryKey: ['task', id] }); // Shows the newer hand-in, if that is why
     },
   });
 
@@ -176,7 +145,8 @@ export default function TaskDetail() {
     },
     onSuccess: () => {
       toast.success('Xóa nhiệm vụ thành công!');
-      navigate(task?.project?.id ? `/projects/${task.project.id}/tasks` : '/tasks');
+      queryClient.invalidateQueries({ queryKey: ['tasks'] });
+      navigate(listPath);
     },
     onError: (error: any) => {
       toast.error(getErrorMessage(error, 'Xóa nhiệm vụ thất bại'));
@@ -228,234 +198,207 @@ export default function TaskDetail() {
     updateTaskMutation.mutate(editData);
   };
 
-  const handleDeleteAttachment = (attachmentId: string) => {
-    if (confirm('Bạn có chắc chắn muốn xóa tệp đính kèm này?')) {
-      deleteAttachmentMutation.mutate(attachmentId);
-    }
+  const handleDeleteAttachment = async (attachmentId: string) => {
+    const isSure = await askConfirm({
+      title: 'Xóa tệp đính kèm này?',
+      text: 'Tệp bị xóa hẳn khỏi nhiệm vụ và không khôi phục được.',
+      action: 'Xóa tệp',
+      danger: true,
+    });
+    if (isSure) deleteAttachmentMutation.mutate(attachmentId);
   };
 
   const handleDownloadFile = (attachmentId: string, fileName: string) =>
     downloadFile(`/task-attachments/${attachmentId}/file`, fileName);
 
-  if (isLoading) {
-    return (
-      <div className="w-full">
-        <div className="text-center py-12">
-          <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto"></div>
-          <p className="mt-4 text-gray-600">Đang tải nhiệm vụ...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (isError) {
-    return (
-      <div className="w-full">
-        <div className="text-center py-12 space-y-4">
-          <div className="w-16 h-16 bg-red-50 rounded-full flex items-center justify-center mx-auto">
-            <AlertCircle className="w-8 h-8 text-red-500" />
-          </div>
-          <h3 className="text-lg font-medium text-gray-900">Không thể tải nhiệm vụ</h3>
-          <p className="text-gray-600">Đã xảy ra lỗi khi truy vấn dữ liệu. Vui lòng thử lại.</p>
-          <button
-            type="button"
-            onClick={() => refetch()}
-            className="inline-flex items-center px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-primary-500"
-          >
-            Thử lại
-          </button>
-        </div>
-      </div>
-    );
-  }
-
+  if (isLoading) return <LoadingRows what="nhiệm vụ" tall />;
+  if (isError) return <LoadError what="nhiệm vụ" onRetry={refetch} />;
   if (!task) {
     return (
-      <div className="w-full">
-        <div className="text-center py-12">
-          <h3 className="text-lg font-medium text-gray-900 mb-2">Không tìm thấy nhiệm vụ</h3>
-          <p className="text-gray-600 mb-6">
-            Nhiệm vụ bạn đang tìm không tồn tại hoặc bạn không có quyền truy cập.
-          </p>
-          <button onClick={() => navigate('/tasks')} className="btn-primary">
-            Quay lại Danh sách Nhiệm vụ
-          </button>
-        </div>
-      </div>
+      <Empty text="Nhiệm vụ không tồn tại hoặc bạn không có quyền xem.">
+        <Link to={listPath} className="btn-secondary">
+          Về danh sách nhiệm vụ
+        </Link>
+      </Empty>
     );
   }
 
-  const canManageGrade =
-    user?.role === 'ADMIN' || (user?.role === 'LECTURER' && task.project?.lecturerId === user.id);
+  const access = getTaskAccess(task, user);
+  const { canManageGrade, sentBack, canSubmit } = access;
+  const reviewing = access.canReview && !isEditing;
+  const canDecideExtension = access.canDecideExtension && !isEditing;
+  const [extension] = task.extensionRequests;
+
+  const gradeSummary = (
+    <TaskGradeSummary
+      grade={task.grade}
+      canManage={canManageGrade}
+      onManage={() => setShowGradeModal(true)}
+      formatDateTime={formatDateTime}
+    />
+  );
+
+  const history = task.submissions.length > 0 && (
+    <TaskSubmissionHistory
+      submissions={task.submissions}
+      openLatest={!(sentBack && user?.role === 'STUDENT')}
+      onDownload={handleDownloadFile}
+    />
+  );
+
+  const state = getTaskState(task);
 
   return (
-    <div className="w-full">
-      {/* Header */}
-      <div className="page-header">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <button
-              onClick={() => {
-                // Always navigate back to global tasks for admin TaskDetail
-                navigate('/tasks');
-              }}
-              className="btn-ghost p-2"
-            >
-              <ArrowLeft className="w-5 h-5" />
-            </button>
+    <>
+      <PageHeader
+        back={{ to: listPath, label: projectId ? 'Nhiệm vụ của dự án' : 'Tất cả nhiệm vụ' }}
+        title={
+          isEditing ? (
+            <input
+              type="text"
+              aria-label="Tên nhiệm vụ"
+              value={editData.title}
+              onChange={(e) => setEditData((prev) => ({ ...prev, title: e.target.value }))}
+              className="input text-xl font-semibold"
+              autoFocus
+            />
+          ) : (
+            task.title
+          )
+        }
+        subtitle={
+          <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <span className={`st ${state}`}>{STATE_LABELS[state]}</span>
+            <Link to={`/projects/${task.project.id}`} className="hv">
+              {task.project.title}
+            </Link>
+          </span>
+        }
+      >
+        {user?.role !== 'STUDENT' &&
+          (isEditing ? (
+            <>
+              <button type="button" onClick={() => setIsEditing(false)} className="btn-secondary">
+                Hủy
+              </button>
+              <button
+                type="button"
+                onClick={handleSave}
+                disabled={updateTaskMutation.isPending}
+                className="btn-primary"
+              >
+                Lưu
+              </button>
+            </>
+          ) : (
+            <>
+              <button type="button" onClick={handleEdit} className="btn-secondary">
+                <Edit aria-hidden className="mr-2 h-4 w-4" />
+                Chỉnh sửa
+              </button>
+              <button
+                type="button"
+                onClick={async () => {
+                  if (await askConfirm(deleteTaskQuestion(task.title))) deleteTaskMutation.mutate();
+                }}
+                disabled={deleteTaskMutation.isPending}
+                aria-label="Xóa nhiệm vụ"
+                title="Xóa nhiệm vụ"
+                className="iconbtn hover:text-error-700"
+              >
+                <Trash2 aria-hidden className="h-5 w-5" />
+              </button>
+            </>
+          ))}
+      </PageHeader>
+
+      <div className="two">
+        <div className="min-w-0 space-y-9">
+          {user?.role === 'STUDENT' && (
+            <StudentNotice
+              task={task}
+              onAskLecturer={() => document.getElementById('task-comment')?.focus()}
+            />
+          )}
+          {canDecideExtension && <ExtensionDecision taskId={task.id} request={extension} />}
+          {task.grade && !reviewing && gradeSummary}
+
+          {reviewing && (
+            <>
+              {history}
+              <TaskReviewActions
+                disabled={updateTaskMutation.isPending}
+                currentScore={task.grade?.score}
+                onReview={(review) =>
+                  updateTaskMutation.mutate({
+                    ...review,
+                    submissionId: task.submissions[0]?.id ?? null,
+                  })
+                }
+              />
+            </>
+          )}
+
+          <details open={!reviewing} className="card">
+            <summary className="mb-2 cursor-pointer">Yêu cầu</summary>
             <div>
-              <h1 className="page-title">
-                {isEditing ? (
-                  <input
-                    type="text"
-                    value={editData.title}
-                    onChange={(e) =>
-                      setEditData((prev) => ({
-                        ...prev,
-                        title: e.target.value,
-                      }))
-                    }
-                    className="bg-transparent border-b border-gray-300 focus:border-primary-500 outline-none"
-                  />
-                ) : (
-                  task.title
-                )}
-              </h1>
-              <p className="page-subtitle">
-                {task.project?.title} • Tạo {formatDateTime(task.createdAt)}
-              </p>
+              {isEditing ? (
+                <textarea
+                  aria-label="Mô tả nhiệm vụ"
+                  value={editData.description}
+                  onChange={(e) =>
+                    setEditData((prev) => ({
+                      ...prev,
+                      description: e.target.value,
+                    }))
+                  }
+                  className="input"
+                  rows={4}
+                  placeholder="Thêm mô tả..."
+                />
+              ) : (
+                <p className="max-w-prose whitespace-pre-line break-words text-gray-700">
+                  {task.description || 'Chưa có mô tả.'}
+                </p>
+              )}
             </div>
-          </div>
+          </details>
 
-          <div className="flex items-center space-x-3">
-            {(user?.role === 'ADMIN' || user?.role === 'LECTURER') && (
-              <>
-                {isEditing ? (
-                  <>
-                    <button onClick={() => setIsEditing(false)} className="btn-secondary">
-                      Hủy
-                    </button>
-                    <button
-                      onClick={handleSave}
-                      disabled={updateTaskMutation.isPending}
-                      className="btn-primary"
-                    >
-                      Lưu
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <button onClick={handleEdit} className="btn-secondary">
-                      <Edit className="w-4 h-4 mr-2" />
-                      Chỉnh sửa
-                    </button>
-                    <button
-                      onClick={() => {
-                        if (
-                          window.confirm(
-                            `Bạn có chắc chắn muốn xóa "${task.title}"? Hành động này không thể hoàn tác.`,
-                          )
-                        ) {
-                          deleteTaskMutation.mutate();
-                        }
-                      }}
-                      disabled={deleteTaskMutation.isPending}
-                      className="btn-danger"
-                    >
-                      <Trash2 className="w-4 h-4 mr-2" />
-                      Xóa
-                    </button>
-                  </>
-                )}
-              </>
-            )}
-          </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        {/* Main Content */}
-        <div className="lg:col-span-2 space-y-6">
-          <TaskGradeSummary
-            grade={task.grade}
-            canManage={Boolean(canManageGrade)}
-            onManage={() => setShowGradeModal(true)}
-            formatDateTime={formatDateTime}
-          />
-
-          {canManageGrade && !isEditing && task.status === 'REVIEW' && (
-            <TaskReviewActions
-              disabled={updateTaskMutation.isPending}
-              onReview={(review) => updateTaskMutation.mutate(review)}
+          {canSubmit && (
+            <TaskSubmissionForm
+              taskId={task.id}
+              open={task.status !== 'REVIEW'}
+              title={
+                task.status === 'REVIEW'
+                  ? 'Nộp bản khác'
+                  : sentBack
+                    ? `Bài nộp lần ${task.submissions.length + 1}`
+                    : 'Bài nộp'
+              }
             />
           )}
 
-          {/* Task Details */}
-          <div className="card">
-            <div className="card-header">
-              <h2 className="text-xl font-semibold text-gray-900">Chi tiết nhiệm vụ</h2>
-            </div>
-            <div className="card-body">
-              {/* Description */}
-              <div className="mb-6">
-                <h3 className="text-sm font-medium text-gray-700 mb-2">Mô tả</h3>
-                {isEditing ? (
-                  <textarea
-                    value={editData.description}
-                    onChange={(e) =>
-                      setEditData((prev) => ({
-                        ...prev,
-                        description: e.target.value,
-                      }))
-                    }
-                    className="input"
-                    rows={4}
-                    placeholder="Thêm mô tả..."
-                  />
-                ) : (
-                  <div className="text-gray-600">
-                    {task.description ? <p>{task.description}</p> : <p>Chưa có mô tả.</p>}
-                  </div>
-                )}
-              </div>
+          {!reviewing && history}
+          {!task.grade && canManageGrade && !reviewing && gradeSummary}
 
-              {/* Comments */}
-              <TaskComments taskId={id!} comments={comments} currentUserId={user?.id} />
-            </div>
-          </div>
+          <TaskComments taskId={id!} comments={comments} currentUserId={user?.id} />
 
-          {task.submissions.length > 0 && (
-            <TaskSubmissionHistory submissions={task.submissions} onDownload={handleDownloadFile} />
-          )}
-
-          {/* Attachments */}
           <TaskAttachments
-            taskId={id!}
             attachments={attachments}
             currentUserId={user?.id}
             userRole={user?.role}
             onUploadClick={() => setShowUploadModal(true)}
             onDownload={handleDownloadFile}
             onDelete={handleDeleteAttachment}
-            taskStatus={task.status}
-            projectStatus={task.project?.status}
-            sentBack={task.submissions.length > 0 && task.status !== 'REVIEW'}
-            taskDueDate={task.dueDate}
           />
         </div>
 
-        {/* Sidebar */}
         <TaskInfoSidebar
           task={task}
           isEditing={isEditing}
           editData={editData}
           onEditDataChange={(data) => setEditData((prev) => ({ ...prev, ...data }))}
-          users={users}
-          getStatusColor={getStatusColor}
-          getPriorityColor={getPriorityColor}
-          isOverdue={isOverdue}
-          formatDate={formatDate}
-          formatDateTime={formatDateTime}
+          projectMembers={projectMembers}
         />
       </div>
 
@@ -471,16 +414,17 @@ export default function TaskDetail() {
         }}
       />
 
-      <TaskGradeModal
-        open={showGradeModal}
-        onClose={() => setShowGradeModal(false)}
-        taskId={id!}
-        grade={task.grade}
-        onSuccess={() => {
-          refetch();
-          queryClient.invalidateQueries({ queryKey: ['task', id] });
-        }}
-      />
-    </div>
+      {showGradeModal && (
+        <TaskGradeModal
+          onClose={() => setShowGradeModal(false)}
+          taskId={id!}
+          grade={task.grade}
+          onSuccess={() => {
+            refetch();
+            queryClient.invalidateQueries({ queryKey: ['task', id] });
+          }}
+        />
+      )}
+    </>
   );
 }

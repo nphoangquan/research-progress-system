@@ -17,9 +17,10 @@ export interface TaskSubmission {
   submittedAt: string;
   approved: boolean | null; // null = not reviewed, false = sent back
   feedback: string | null;
+  reviewedAt: string | null;
   submitter: Pick<User, 'id' | 'fullName'> | null;
   reviewer: Pick<User, 'id' | 'fullName'> | null;
-  attachments: { id: string; fileName: string; fileUrl: string; fileSize: number }[];
+  attachments: { id: string; fileName: string; fileSize: number }[];
 }
 
 export interface Task {
@@ -39,6 +40,7 @@ export interface Task {
     id: string;
     title: string;
     lecturerId?: string;
+    status?: string;
   };
   labels?: Label[];
   grade?: TaskGrade | null;
@@ -60,4 +62,44 @@ export interface UpdateTaskRequest {
   priority?: Task['priority'];
   dueDate?: string;
   assigneeId?: string;
+}
+
+export interface ExtensionRequest {
+  id: string;
+  requestedDate: string;
+  reason: string;
+  approved: boolean | null; // null = waiting for the lecturer
+  response: string | null;
+  decidedAt: string | null;
+  createdAt: string;
+  requester: { id: string; fullName: string };
+}
+
+/** One task with everything its page shows */
+export interface TaskData {
+  id: string;
+  title: string;
+  description: string | null;
+  status: 'TODO' | 'IN_PROGRESS' | 'REVIEW' | 'COMPLETED';
+  priority: 'LOW' | 'MEDIUM' | 'HIGH' | 'URGENT';
+  dueDate: string | null;
+  submittedAt: string | null;
+  completedAt: string | null;
+  submissions: TaskSubmission[];
+  extensionRequests: ExtensionRequest[]; // Only the latest
+  assignee: {
+    id: string;
+    fullName: string;
+    email: string;
+  };
+  project: {
+    id: string;
+    title: string;
+    lecturerId?: string;
+    status?: string;
+  };
+  labels?: Label[];
+  createdAt: string;
+  updatedAt: string;
+  grade?: TaskGrade | null;
 }
