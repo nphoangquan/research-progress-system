@@ -37,6 +37,7 @@ services:
       context: .
       dockerfile: backend/Dockerfile
     image: nphoangquan/research-progress-backend:1.0.0
+    stop_grace_period: 30s # Đủ để trả lời xong các yêu cầu đang chạy
     env_file:
       - .env.docker
     environment:

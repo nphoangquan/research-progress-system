@@ -206,6 +206,7 @@ export async function sendDailyEmails(): Promise<number> {
   let sent = 0;
   let refused: string[] = []; // in a row
   for (const user of users) {
+    if (isStopping) break;
     if ((user.preferences as Prisma.JsonObject | null)?.dailyEmail === false) continue;
     // Marked before sending, so a second server or a restart never sends it twice
     const { count } = await prisma.user.updateMany({
@@ -242,26 +243,33 @@ export async function sendDailyEmails(): Promise<number> {
   return sent;
 }
 
+let isStopping = false;
+let running: Promise<void> | null = null;
+
+/** Lets the email on its way go out: its receiver is already marked as having today's */
+export async function stopDailyEmails(): Promise<void> {
+  isStopping = true;
+  await running;
+}
+
 export function startDailyEmails(): void {
   // Production only: a developer's data may hold addresses of people who never signed up
   if (process.env.NODE_ENV !== 'production' || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
     return;
   }
 
-  let isRunning = false;
-  const run = async () => {
+  const run = () => {
     const hour = new Date().getHours();
-    if (isRunning || hour < FROM_HOUR || hour >= UNTIL_HOUR) return;
-    isRunning = true;
-    try {
-      const sent = await sendDailyEmails();
-      if (sent > 0) logger.info(`Daily emails sent: ${sent}`);
-    } catch (error) {
-      logger.error('Error sending daily emails:', error);
-    } finally {
-      isRunning = false;
-    }
+    if (running || hour < FROM_HOUR || hour >= UNTIL_HOUR) return;
+    running = sendDailyEmails()
+      .then(
+        (sent) => void (sent > 0 && logger.info(`Daily emails sent: ${sent}`)),
+        (error) => void logger.error('Error sending daily emails:', error),
+      )
+      .finally(() => {
+        running = null;
+      });
   };
-  void run();
+  run();
   setInterval(run, CHECK_EVERY_MS);
 }
