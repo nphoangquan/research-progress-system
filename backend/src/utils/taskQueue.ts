@@ -3,7 +3,7 @@ import { CLOSED_PROJECT_STATUSES } from './projectStatus';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-export const TASK_QUEUES = ['sent_back', 'due_soon', 'overdue', 'to_review'] as const;
+export const TASK_QUEUES = ['sent_back', 'due_soon', 'overdue', 'to_review', 'extension'] as const;
 export type TaskQueue = (typeof TASK_QUEUES)[number];
 
 export const isTaskQueue = (value: unknown): value is TaskQueue =>
@@ -17,8 +17,8 @@ export const startOfToday = () => {
 
 /**
  * What needs doing next. The home page and the task list share this, so their numbers agree,
- * and no task is in two queues: work that was sent back can still be handed in late, so it
- * is never "overdue".
+ * and no task is in two queues: work that was sent back was handed in before, so it is never
+ * "overdue". Only 'extension', open requests for more time, overlaps with the others.
  */
 export const taskQueueWhere = (queue: TaskQueue): Prisma.TaskWhereInput => {
   const today = startOfToday();
@@ -30,6 +30,8 @@ export const taskQueueWhere = (queue: TaskQueue): Prisma.TaskWhereInput => {
       return { project, status: 'REVIEW' };
     case 'sent_back':
       return { project, status, submittedAt: { not: null } };
+    case 'extension':
+      return { project, status, extensionRequests: { some: { approved: null } } };
     case 'overdue':
       return { project, status, submittedAt: null, dueDate: { lt: today } };
     case 'due_soon':

@@ -76,14 +76,11 @@ before(async () => {
 
 after(() => project && call('DELETE', `/projects/${project.id}`, admin.token));
 
-test('approving moves the due date, so the work can be handed in', async () => {
+test('approving moves the due date', async () => {
   const task = await newTask('approve');
-  assert.equal((await submit(task)).status, 409);
-
   const asked = await ask(task, { reason: '  Bị ốm  ' });
   assert.equal(asked.status, 201);
   assert.equal(asked.body.extensionRequest.reason, 'Bị ốm');
-  assert.equal((await submit(task)).status, 409, 'asking alone opens nothing');
   assert.ok((await notices(lecturer)).some((n) => n.startsWith('Yêu cầu gia hạn |')));
 
   const { id } = asked.body.extensionRequest;
@@ -140,13 +137,56 @@ test('bad requests are refused', async () => {
     assert.equal((await ask(task, body)).status, 400, JSON.stringify(body).slice(0, 60));
   }
   assert.equal((await ask('missing')).status, 404);
-  assert.equal((await ask(await newTask('due today', day(0)))).status, 409, 'not overdue');
+  const notDue = await newTask('not due yet', day(5));
+  for (const offset of [3, 5]) {
+    assert.equal((await ask(notDue, { requestedDate: day(offset) })).status, 400, 'not later');
+  }
+  assert.equal((await ask(await newTask('no date', ''))).status, 409, 'nothing to extend');
 
   const sentBack = await newTask('sent back', day(1));
   await submit(sentBack);
   await call('PUT', `/tasks/${sentBack}`, lecturer.token, { status: 'IN_PROGRESS', feedback: 'x' });
   await call('PUT', `/tasks/${sentBack}`, lecturer.token, { dueDate: day(-5) });
   assert.equal((await ask(sentBack)).status, 409, 'sent back work needs no extension');
+});
+
+test('a student asks before the due date, and the lecturer finds the request', async () => {
+  const task = await newTask('early', day(20));
+  const asked = await ask(task, { requestedDate: day(25) });
+  assert.equal(asked.status, 201);
+
+  const isIn = (tasks) => tasks.some((t) => t.id === task);
+  const home = async () => (await call('GET', '/tasks/today', lecturer.token)).body;
+  const listed = async () =>
+    (await call('GET', `/tasks?queue=extension&projectId=${project.id}&limit=100`, lecturer.token))
+      .body.tasks;
+  assert.ok(isIn((await home()).extensions.tasks) || (await home()).extensions.total > 10);
+  assert.ok(isIn(await listed()));
+
+  // Saving the task without moving the date, or an earlier one, is no answer
+  for (const offset of [20, 18]) {
+    await call('PUT', `/tasks/${task}`, lecturer.token, { dueDate: day(offset) });
+    assert.equal((await getTask(task)).extensionRequests[0].approved, null);
+  }
+  const { id } = asked.body.extensionRequest;
+  assert.equal((await decide(task, id, { approved: true })).status, 200);
+  assert.equal((await getTask(task)).dueDate.slice(0, 10), day(25));
+  assert.ok(!isIn(await listed()));
+});
+
+test('an open request can still be answered once the work is in, until it is approved', async () => {
+  const late = await newTask('late and asked');
+  const first = (await ask(late)).body.extensionRequest;
+  assert.equal((await submit(late)).status, 200);
+  assert.equal((await ask(late)).status, 409, 'handed in');
+  assert.equal((await decide(late, first.id, { approved: true })).status, 200);
+  assert.equal((await getTask(late)).dueDate.slice(0, 10), day(3));
+
+  const done = await newTask('approved and asked');
+  const second = (await ask(done)).body.extensionRequest;
+  await submit(done);
+  await call('PUT', `/tasks/${done}`, lecturer.token, { status: 'COMPLETED' });
+  assert.equal((await decide(done, second.id, { approved: true })).status, 409);
 });
 
 test('two clicks at once open one request', async () => {

@@ -733,8 +733,8 @@ const HELP: [category: string, title: string, content: string][] = [
   ],
   [
     'Sinh viên',
-    'Quá hạn mà chưa nộp thì sao?',
-    'Mở nhiệm vụ và bấm Xin gia hạn, chọn hạn mới và ghi lý do.\nKhi giảng viên duyệt, hạn được dời và bạn nộp bài được ngay.',
+    'Không kịp hạn thì sao?',
+    'Mở nhiệm vụ và bấm Xin gia hạn, chọn hạn mới và ghi lý do. Nên xin trước khi tới hạn.\nQuá hạn vẫn nộp được, nhưng bài bị ghi là nộp trễ. Nếu giảng viên dời hạn thì số ngày trễ tính theo hạn mới.',
   ],
   [
     'Giảng viên',

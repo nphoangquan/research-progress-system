@@ -1,10 +1,16 @@
 import { Download } from 'lucide-react';
 import type { TaskSubmission } from '../../types/task';
-import { formatDateTime, formatFileSize, translateTaskStatus } from '../../utils/taskUtils';
+import {
+  formatDateTime,
+  formatFileSize,
+  getDaysLate,
+  translateTaskStatus,
+} from '../../utils/taskUtils';
 import { sanitizeHTML } from '../../utils/sanitize';
 
 interface TaskSubmissionHistoryProps {
   submissions: TaskSubmission[]; // Newest first
+  dueDate: string | null;
   openLatest: boolean;
   onDownload: (attachmentId: string, fileName: string) => void;
 }
@@ -19,6 +25,7 @@ const getResult = (approved: boolean | null, isLatest: boolean) => {
 
 export default function TaskSubmissionHistory({
   submissions,
+  dueDate,
   openLatest,
   onDownload,
 }: TaskSubmissionHistoryProps) {
@@ -28,6 +35,7 @@ export default function TaskSubmissionHistory({
       <div className="space-y-2">
         {submissions.map((submission, index) => {
           const { label, badge } = getResult(submission.approved, index === 0);
+          const daysLate = getDaysLate(submissions, index, dueDate);
           return (
             <details
               key={submission.id}
@@ -39,6 +47,7 @@ export default function TaskSubmissionHistory({
                 {submission.submitter?.fullName || 'không rõ người nộp'},{' '}
                 {formatDateTime(submission.submittedAt)}
                 <span className={`st ${badge} ml-2`}>{label}</span>
+                {daysLate > 0 && <span className="st late ml-2">Nộp trễ {daysLate} ngày</span>}
               </summary>
               <div className="space-y-3 pb-4">
                 {submission.feedback && (

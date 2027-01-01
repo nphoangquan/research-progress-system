@@ -227,7 +227,6 @@ export default function TaskDetail() {
   const { canManageGrade, sentBack, canSubmit } = access;
   const reviewing = access.canReview && !isEditing;
   const canDecideExtension = access.canDecideExtension && !isEditing;
-  const [extension] = task.extensionRequests;
 
   const gradeSummary = (
     <TaskGradeSummary
@@ -241,6 +240,7 @@ export default function TaskDetail() {
   const history = task.submissions.length > 0 && (
     <TaskSubmissionHistory
       submissions={task.submissions}
+      dueDate={task.dueDate}
       openLatest={!(sentBack && user?.role === 'STUDENT')}
       onDownload={handleDownloadFile}
     />
@@ -320,7 +320,7 @@ export default function TaskDetail() {
               onAskLecturer={() => document.getElementById('task-comment')?.focus()}
             />
           )}
-          {canDecideExtension && <ExtensionDecision taskId={task.id} request={extension} />}
+          {canDecideExtension && <ExtensionDecision task={task} />}
           {task.grade && !reviewing && gradeSummary}
 
           {reviewing && (

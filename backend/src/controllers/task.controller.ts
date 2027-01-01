@@ -822,7 +822,9 @@ export const updateTask = async (req: Request, res: Response) => {
     const isExtended = Boolean(
       extension &&
       updateData.dueDate !== undefined &&
-      (!updateData.dueDate || updateData.dueDate >= startOfToday()),
+      (!updateData.dueDate ||
+        !existingTask.dueDate ||
+        (updateData.dueDate > existingTask.dueDate && updateData.dueDate >= startOfToday())),
     );
     if (isExtended) {
       updateData.extensionRequests = {
@@ -1203,14 +1205,12 @@ export const submitTask = async (req: Request, res: Response) => {
       });
     }
 
-    // Work sent back for changes can still be handed in after the deadline.
-    // 36 h after the stored midnight UTC, the due day is over in every time zone.
+    // Late work is accepted and the lecturer is told; a new round of work sent back is not late
     const sentBack = task.submittedAt && task.status !== 'REVIEW';
-    if (task.dueDate && !sentBack && Date.now() > task.dueDate.getTime() + 36 * 60 * 60 * 1000) {
-      return res.status(409).json({
-        error: 'Hạn nộp bài đã qua. Hãy nhờ giảng viên gia hạn',
-      });
-    }
+    const daysLate =
+      task.dueDate && !sentBack
+        ? (startOfToday().getTime() - task.dueDate.getTime()) / (24 * 60 * 60 * 1000)
+        : 0;
 
     const files = Array.isArray(req.files) ? req.files : [];
     const content = req.body.content === '<p></p>' ? '' : req.body.content?.trim() || ''; // <p></p> = empty editor
@@ -1292,7 +1292,9 @@ export const submitTask = async (req: Request, res: Response) => {
       projectId: task.projectId,
       type: 'PROJECT_STATUS_CHANGED',
       title: 'Bài nộp chờ chấm',
-      message: `${submitter?.fullName || 'Ai đó'} đã nộp bài cho task "${task.title}"`,
+      message:
+        `${submitter?.fullName || 'Ai đó'} đã nộp bài cho task "${task.title}"` +
+        (daysLate > 0 ? `, trễ ${daysLate} ngày` : ''),
     });
 
     if (task.assigneeId !== currentUserId && task.assigneeId !== task.project.lecturerId) {

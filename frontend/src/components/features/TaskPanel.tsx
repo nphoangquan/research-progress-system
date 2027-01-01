@@ -183,6 +183,7 @@ function PanelBody({ task, onClose }: { task: TaskData; onClose: () => void }) {
   const history = task.submissions.length > 0 && (
     <TaskSubmissionHistory
       submissions={task.submissions}
+      dueDate={task.dueDate}
       openLatest={!(sentBack && isStudent)}
       onDownload={(id, name) => downloadFile(`/task-attachments/${id}/file`, name)}
     />
@@ -237,9 +238,7 @@ function PanelBody({ task, onClose }: { task: TaskData; onClose: () => void }) {
         {task.description && (
           <p className="whitespace-pre-line break-words text-gray-700">{task.description}</p>
         )}
-        {canDecideExtension && (
-          <ExtensionDecision taskId={task.id} request={task.extensionRequests[0]} />
-        )}
+        {canDecideExtension && <ExtensionDecision task={task} />}
         {canReview && history}
         {canReview && (
           <TaskReviewActions
