@@ -143,10 +143,9 @@ test('bad requests are refused', async () => {
   }
   assert.equal((await ask(await newTask('no date', ''))).status, 409, 'nothing to extend');
 
-  const sentBack = await newTask('sent back', day(1));
+  const sentBack = await newTask('sent back');
   await submit(sentBack);
   await call('PUT', `/tasks/${sentBack}`, lecturer.token, { status: 'IN_PROGRESS', feedback: 'x' });
-  await call('PUT', `/tasks/${sentBack}`, lecturer.token, { dueDate: day(-5) });
   assert.equal((await ask(sentBack)).status, 409, 'sent back work needs no extension');
 });
 
@@ -187,6 +186,11 @@ test('an open request can still be answered once the work is in, until it is app
   await submit(done);
   await call('PUT', `/tasks/${done}`, lecturer.token, { status: 'COMPLETED' });
   assert.equal((await decide(done, second.id, { approved: true })).status, 409);
+
+  // Reopening does not bring the old request back
+  await call('PUT', `/tasks/${done}`, lecturer.token, { status: 'TODO' });
+  assert.equal((await getTask(done)).extensionRequests[0].approved, false);
+  assert.equal((await decide(done, second.id, { approved: true })).status, 409);
 });
 
 test('two clicks at once open one request', async () => {
@@ -218,12 +222,51 @@ test('the home page lists open requests for the lecturer and marks them for the 
   const home = await today(lecturer);
   assert.ok(isIn(home.extensions));
   assert.ok(!isIn(home.overdue), 'in one place only');
+  const listed = async (who) =>
+    (
+      await call('GET', `/tasks?queue=overdue&projectId=${project.id}&limit=100`, who.token)
+    ).body.tasks.some((t) => t.id === task);
+  assert.equal(await listed(lecturer), false, 'the list agrees with the home page');
+  assert.equal(await listed(student), true);
   assert.ok(!isIn((await today(otherLecturer)).extensions));
   const row = (await today(student)).overdue.tasks.find((t) => t.id === task);
   assert.equal(row.extensionRequests.length, 1);
 
   await decide(task, id, { approved: true });
   assert.ok(!isIn((await today(lecturer)).extensions));
+});
+
+test('a request nobody answered in time makes room for a new one', async (t) => {
+  // The API takes no day that has passed, so the request is made old in the database
+  const { PrismaClient } = await import('@prisma/client');
+  const prisma = new PrismaClient();
+  t.after(() => prisma.$disconnect());
+  const task = await newTask('unanswered');
+  const { id } = (await ask(task)).body.extensionRequest;
+  await prisma.extensionRequest.update({
+    where: { id },
+    data: { requestedDate: new Date(day(-1)) },
+  });
+
+  const results = await Promise.all([ask(task), ask(task, {}, teammate)]);
+  assert.deepEqual(results.map((r) => r.status).sort(), [201, 409]);
+  const old = await prisma.extensionRequest.findUnique({ where: { id } });
+  assert.equal(old.approved, false);
+  const [latest] = (await getTask(task)).extensionRequests;
+  assert.equal(latest.approved, null);
+  assert.equal(latest.requestedDate.slice(0, 10), day(3));
+});
+
+test('nobody asks for a day after the project ends', async () => {
+  const task = await newTask('project end');
+  const setEnd = (endDate) => call('PUT', `/projects/${project.id}`, lecturer.token, { endDate });
+  assert.equal((await setEnd(day(6))).status, 200);
+  try {
+    assert.equal((await ask(task, { requestedDate: day(7) })).status, 400);
+    assert.equal((await ask(task, { requestedDate: day(6) })).status, 201);
+  } finally {
+    await setEnd('');
+  }
 });
 
 test('a closed project takes no requests', async () => {

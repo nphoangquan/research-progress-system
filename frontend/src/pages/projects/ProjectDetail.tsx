@@ -101,7 +101,7 @@ export default function ProjectDetail() {
   const { getCurrentUser } = useAuth();
   const user = getCurrentUser();
   const queryClient = useQueryClient();
-  useWebSocketEvents({ projectId: id, enableCommentEvents: false });
+  useWebSocketEvents();
   const { taskId, openTask, closeTask } = useTaskPanel();
   const [personId, setPersonId] = useState<string | null>(null);
   const [overTaskId, setOverTaskId] = useState<string | null>(null);

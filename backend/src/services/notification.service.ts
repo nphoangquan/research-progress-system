@@ -16,7 +16,7 @@ interface CreateNotificationParams {
  */
 export async function createNotification(params: CreateNotificationParams): Promise<void> {
   try {
-    const notification = await prisma.notification.create({
+    await prisma.notification.create({
       data: {
         userId: params.userId,
         projectId: params.projectId || null,
@@ -25,18 +25,7 @@ export async function createNotification(params: CreateNotificationParams): Prom
         message: params.message,
         isRead: false,
       },
-      include: {
-        project: {
-          select: {
-            id: true,
-            title: true,
-          },
-        },
-      },
     });
-
-    // Emit WebSocket event
-    wsService.emitNotification(params.userId, notification);
 
     // Emit updated count
     const unreadCount = await prisma.notification.count({

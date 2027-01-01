@@ -31,7 +31,9 @@ export function ExtensionForm({ task }: TaskExtensionProps) {
     onSettled: () => refreshTask(task.id),
   });
 
-  if (request?.approved === null) {
+  const isWaiting = request?.approved === null;
+  const isExpired = isWaiting && daysUntilDue(request.requestedDate) < 0;
+  if (isWaiting && !isExpired) {
     return (
       <p>
         {request.requester.fullName} đã xin dời hạn đến {formatDueDay(request.requestedDate)} (gửi{' '}
@@ -43,6 +45,16 @@ export function ExtensionForm({ task }: TaskExtensionProps) {
   // Not before today, and after the due date
   const earliest = getDueDateEnd(task.dueDate!);
   earliest.setDate(earliest.getDate() + Math.max(1, -daysUntilDue(task.dueDate!)));
+
+  const { endDate } = task.project;
+  if (endDate && earliest > getDueDateEnd(endDate)) {
+    return (
+      <p>
+        Dự án kết thúc ngày {formatDueDay(endDate)} nên không xin dời hạn thêm được. Cần thêm thời
+        gian thì nhắn giảng viên.
+      </p>
+    );
+  }
 
   const handleSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -58,9 +70,15 @@ export function ExtensionForm({ task }: TaskExtensionProps) {
           {request.response && `: ${request.response}`}
         </p>
       )}
+      {isExpired && (
+        <p>
+          Yêu cầu dời hạn đến {formatDueDay(request.requestedDate)} chưa được trả lời mà ngày đó đã
+          qua. Bạn có thể xin lại.
+        </p>
+      )}
       <details>
         <summary className="btn-secondary w-fit cursor-pointer">
-          {request?.approved === false ? 'Xin gia hạn lại' : 'Xin gia hạn'}
+          {isExpired || request?.approved === false ? 'Xin gia hạn lại' : 'Xin gia hạn'}
         </summary>
         <form onSubmit={handleSubmit} className="mt-3 space-y-3">
           <div>
@@ -72,6 +90,7 @@ export function ExtensionForm({ task }: TaskExtensionProps) {
               type="date"
               required
               min={earliest.toLocaleDateString('en-CA')} // YYYY-MM-DD in local time
+              max={endDate?.slice(0, 10)}
               value={requestedDate}
               onChange={(event) => setRequestedDate(event.target.value)}
               className="input max-w-48 text-gray-900"

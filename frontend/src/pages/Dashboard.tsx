@@ -357,7 +357,7 @@ function VerifyEmailNotice({ email }: { email: string }) {
 export default function Dashboard() {
   const { getCurrentUser } = useAuth();
   const user = getCurrentUser();
-  useWebSocketEvents({ enableCommentEvents: false });
+  useWebSocketEvents();
   const { taskId, openTask, closeTask } = useTaskPanel();
   const [picked, setPicked] = useState<string | null>(null);
 

@@ -12,9 +12,12 @@ const day = (offset) => {
   return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + offset));
 };
 
-// Just enough SMTP: takes every message, except for refused addresses or while it is down
+// Just enough SMTP: takes every message, except for refused addresses, or while it is down or the
+// day's quota is used up
 const inbox = [];
 let isDown = false;
+let isQuotaUsed = false;
+let refusals = 0;
 const mailServer = net.createServer((socket) => {
   let buffer = '';
   let message = null;
@@ -32,14 +35,17 @@ const mailServer = net.createServer((socket) => {
           message += `${line}\n`;
           continue;
         }
-        inbox.push({ to, message });
+        const isRefused = to.includes('spam');
+        if (!isRefused) inbox.push({ to, message });
         message = null;
-        say('250 ok');
+        say(isRefused ? '552 5.7.0 refused' : '250 ok');
       } else if (/^EHLO/i.test(line)) socket.write('250-test\r\n250 AUTH PLAIN\r\n');
       else if (/^AUTH/i.test(line)) say(isDown ? '535 no' : '235 ok');
       else if (/^RCPT/i.test(line)) {
         to = line.match(/<(.*)>/)[1];
-        say(to.includes('refused') ? '550 no such user' : '250 ok');
+        if (isQuotaUsed) refusals++;
+        if (isQuotaUsed) say('550 5.4.5 Daily user sending limit exceeded');
+        else say(to.includes('refused') ? '550 5.1.1 no such user' : '250 ok');
       } else if (/^DATA/i.test(line)) {
         message = '';
         say('354 go');
@@ -100,7 +106,9 @@ before(async () => {
   await add('off', 'STUDENT', { preferences: { dailyEmail: false } });
   await add('unverified', 'STUDENT', { emailVerified: false });
   await add('inactive', 'STUDENT', { isActive: false });
-  await add('refused', 'STUDENT');
+  for (const n of [1, 2, 3, 4]) await add(`refused${n}`, 'STUDENT');
+  await add('spam', 'STUDENT');
+  await add('last', 'STUDENT');
 
   const task = (name, extra) => ({ title: `${name} <b>"task"</b>`, ...extra });
   const late = { dueDate: day(-3) };
@@ -117,9 +125,9 @@ before(async () => {
       },
       tasks: {
         create: [
-          ...['student', 'off', 'unverified', 'inactive', 'refused'].map((name) =>
-            task(name, { ...late, assigneeId: people[name].id }),
-          ),
+          ...Object.keys(people)
+            .filter((name) => !['lecturer', 'idle'].includes(name))
+            .map((name) => task(name, { ...late, assigneeId: people[name].id })),
           task('today', { dueDate: day(0), assigneeId: people.student.id }),
           task('far', { dueDate: day(30), assigneeId: people.student.id }),
           task('waiting', {
@@ -160,12 +168,29 @@ test('while the mail server is down nobody is marked, so the next try reaches th
   assert.equal(marked, 0);
 });
 
+test('a used up quota stops the run early, and the next try reaches everyone', async () => {
+  isQuotaUsed = true;
+  await assert.rejects(sendDailyEmails());
+  isQuotaUsed = false;
+  assert.equal(inbox.length, 0);
+  assert.equal(refusals, 3);
+  const marked = await prisma.user.count({
+    where: {
+      email: { in: [address('student'), address('last')] },
+      dailyEmailSentOn: { not: null },
+    },
+  });
+  assert.equal(marked, 0);
+});
+
+// Four addresses that do not exist and one refused message must not hold up the people after them
 test('everyone with work waiting gets one email, even when two servers send at once', async () => {
   await Promise.all([sendDailyEmails(), sendDailyEmails()]);
   await sendDailyEmails();
   assert.equal(mailTo('student').length, 1);
   assert.equal(mailTo('lecturer').length, 1);
-  for (const name of ['idle', 'off', 'unverified', 'inactive', 'refused']) {
+  assert.equal(mailTo('last').length, 1);
+  for (const name of ['idle', 'off', 'unverified', 'inactive', 'refused1', 'spam']) {
     assert.equal(mailTo(name).length, 0, name);
   }
 });
@@ -185,7 +210,7 @@ test('the email lists the work, says when, and links to it', () => {
   const lecturer = decode(mailTo('lecturer')[0]).text;
   assert.match(lecturer, /Chờ chấm \(1\)\n- waiting .*mới nộp/);
   assert.match(lecturer, /Xin gia hạn \(1\)\n- asking .*xin đến \d\d\/\d\d\)/);
-  assert.match(lecturer, /Quá hạn \(5\)/);
+  assert.match(lecturer, /Quá hạn \(10\)/);
 });
 
 test('the next day brings a new email', async () => {

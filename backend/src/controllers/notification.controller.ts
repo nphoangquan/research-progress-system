@@ -118,7 +118,7 @@ export const markAsRead = async (req: Request, res: Response) => {
         isRead: false,
       },
     });
-    wsService.emitNotificationCount(userId, unreadCount);
+    wsService.emitNotificationCount(userId, unreadCount, req.get('X-Socket-Id'));
 
     res.json({ notification: updated });
   } catch (error) {
@@ -146,7 +146,7 @@ export const markAllAsRead = async (req: Request, res: Response) => {
     });
 
     // Emit updated count
-    wsService.emitNotificationCount(userId, 0);
+    wsService.emitNotificationCount(userId, 0, req.get('X-Socket-Id'));
 
     res.json({ updated: result.count });
   } catch (error) {
@@ -187,7 +187,7 @@ export const deleteNotification = async (req: Request, res: Response) => {
         isRead: false,
       },
     });
-    wsService.emitNotificationCount(userId, unreadCount);
+    wsService.emitNotificationCount(userId, unreadCount, req.get('X-Socket-Id'));
 
     res.json({ message: 'Đã xóa thông báo' });
   } catch (error) {
@@ -217,7 +217,7 @@ export const deleteAllRead = async (req: Request, res: Response) => {
         isRead: false,
       },
     });
-    wsService.emitNotificationCount(userId, unreadCount);
+    wsService.emitNotificationCount(userId, unreadCount, req.get('X-Socket-Id'));
 
     res.json({ deleted: result.count });
   } catch (error) {

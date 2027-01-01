@@ -16,6 +16,7 @@ const CHECK_EVERY_MS = 10 * 60 * 1000;
 const FROM_HOUR = 7;
 const UNTIL_HOUR = 12; // A server that was down all morning does not send a "morning" email at night
 const MAX_ROWS = 5;
+const MAX_REFUSED_IN_A_ROW = 3;
 
 interface Section {
   label: string;
@@ -61,13 +62,9 @@ const getSections = async (user: { id: string; role: Role }): Promise<Section[]>
     ? { students: { some: { studentId: user.id } } }
     : { lecturerId: user.id };
 
-  const getTasks = async (
-    queue: TaskQueue,
-    label: string,
-    extra: Prisma.TaskWhereInput = {},
-  ): Promise<Section> => {
+  const getTasks = async (queue: TaskQueue, label: string): Promise<Section> => {
     const where = {
-      AND: [{ project }, isStudent ? ownWork(user.id) : {}, taskQueueWhere(queue), extra],
+      AND: [{ project }, isStudent ? ownWork(user.id) : {}, taskQueueWhere(queue, !isStudent)],
     };
     const [total, tasks] = await Promise.all([
       prisma.task.count({ where }),
@@ -126,9 +123,7 @@ const getSections = async (user: { id: string; role: Role }): Promise<Section[]>
       : [
           getTasks('to_review', 'Chờ chấm'),
           getTasks('extension', 'Xin gia hạn'),
-          getTasks('overdue', 'Quá hạn', {
-            NOT: { extensionRequests: { some: { approved: null } } },
-          }),
+          getTasks('overdue', 'Quá hạn'),
           getDocuments(),
         ],
   );
@@ -209,6 +204,7 @@ export async function sendDailyEmails(): Promise<number> {
   });
 
   let sent = 0;
+  let refused: string[] = []; // in a row
   for (const user of users) {
     if ((user.preferences as Prisma.JsonObject | null)?.dailyEmail === false) continue;
     // Marked before sending, so a second server or a restart never sends it twice
@@ -223,11 +219,23 @@ export async function sendDailyEmails(): Promise<number> {
       if (sections.length === 0) continue;
       await emailService.sendDailyEmail(user.email, buildEmail(user.fullName, sections));
       sent++;
+      refused = [];
     } catch (error) {
-      // A refused address is skipped. Anything else would fail for everyone: stop, and try again later
-      const cause = error instanceof Error ? error.cause : undefined;
-      if ((cause as { code?: string } | undefined)?.code === 'EENVELOPE') continue;
-      await prisma.user.update({ where: { id: user.id }, data: { dailyEmailSentOn: null } });
+      const { code = '', response = '' } = ((error as Error).cause ?? {}) as {
+        code?: string;
+        response?: string;
+      };
+      // 5.1.x: this address does not exist
+      if (/^\d{3}[ -]5\.1\./.test(response)) continue;
+      // One refused message is skipped. Several in a row (the day's quota), or any other failure,
+      // would go on for everyone: stop, and try these people again later
+      refused.push(user.id);
+      if (['EENVELOPE', 'EMESSAGE'].includes(code) && refused.length < MAX_REFUSED_IN_A_ROW)
+        continue;
+      await prisma.user.updateMany({
+        where: { id: { in: refused } },
+        data: { dailyEmailSentOn: null },
+      });
       throw error;
     }
   }

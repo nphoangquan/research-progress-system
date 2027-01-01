@@ -73,10 +73,9 @@ before(async () => {
   await newTask('due in 8', day(8));
   await newTask('no date', undefined);
   await newTask('teammate late', day(-400), teammate);
-  tasks.sentBack = await newTask('sent back', day(1));
+  tasks.sentBack = await newTask('sent back', day(-3)); // past due, still open to hand in
   await submit(tasks.sentBack.id);
   await setTask(tasks.sentBack.id, { status: 'IN_PROGRESS', feedback: 'Thiếu sơ đồ' });
-  await setTask(tasks.sentBack.id, { dueDate: day(-3) }); // past due, still open to hand in
   tasks.waiting = await newTask('waiting', day(1));
   await submit(tasks.waiting.id);
 });
@@ -210,9 +209,7 @@ test('analytics counts as overdue only what nobody handed in, like the task list
   const { id } = await newTask('handed in, then late', day(3));
   await setTask(id, { dueDate: day(-2) });
   assert.equal(await overdue(), before + 1);
-  await setTask(id, { dueDate: day(3) });
   await submit(id);
-  await setTask(id, { dueDate: day(-2) });
   assert.equal(await overdue(), before);
 });
 

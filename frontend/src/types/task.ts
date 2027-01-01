@@ -97,6 +97,7 @@ export interface TaskData {
     title: string;
     lecturerId?: string;
     status?: string;
+    endDate?: string | null;
   };
   labels?: Label[];
   createdAt: string;

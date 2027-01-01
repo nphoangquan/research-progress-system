@@ -5,16 +5,17 @@ import { prisma } from '../utils/prisma';
 import { findLiveSessions } from './session.service';
 
 const SESSION_CHECK_MS = 15 * 1000;
+const ADMINS = 'admins'; // They follow every project, also ones created after they connected
 
 interface AuthenticatedSocket extends Socket {
   userId?: string;
   userRole?: string;
   token?: string;
+  startRooms?: string[];
 }
 
 export class WebSocketService {
   private io: SocketIOServer;
-  private connectedUsers: Map<string, Set<string>> = new Map(); // userId -> Set of socketIds
 
   constructor(httpServer: HTTPServer) {
     this.io = new SocketIOServer(httpServer, {
@@ -54,10 +55,16 @@ export class WebSocketService {
         socket.token = token;
         socket.userId = user.id;
         socket.userRole = user.role;
+        socket.startRooms = await this.roomsOf(user);
 
         next();
       } catch (error) {
-        next(new Error('Authentication error: Invalid token'));
+        if (error instanceof jwt.JsonWebTokenError) {
+          return next(new Error('Authentication error: Invalid token'));
+        }
+        // The database did not answer. A refused client never tries again; one that is cut off does
+        console.error('Error checking a new socket:', error);
+        socket.conn.close();
       }
     });
   }
@@ -81,95 +88,22 @@ export class WebSocketService {
     this.io.on('connection', (socket: AuthenticatedSocket) => {
       console.log(`User ${socket.userId} connected (${socket.id})`);
 
-      // Track connected user (support multiple sockets per user for multiple tabs)
-      if (socket.userId) {
-        if (!this.connectedUsers.has(socket.userId)) {
-          this.connectedUsers.set(socket.userId, new Set());
-        }
-        this.connectedUsers.get(socket.userId)!.add(socket.id);
+      // Looked up before the client hears it is connected, so it misses nothing from then on
+      socket.join(socket.startRooms!);
 
-        // Join user to their personal room
-        socket.join(`user:${socket.userId}`);
-
-        // Join user to project rooms based on their role
-        this.joinProjectRooms(socket);
-      }
-
-      // Handle disconnection
       socket.on('disconnect', (reason) => {
         console.log(`User ${socket.userId} disconnected (${socket.id}), reason: ${reason}`);
-        if (socket.userId) {
-          const userSockets = this.connectedUsers.get(socket.userId);
-          if (userSockets) {
-            userSockets.delete(socket.id);
-            // Only remove user from map if no more sockets
-            if (userSockets.size === 0) {
-              this.connectedUsers.delete(socket.userId);
-            }
-          }
-        }
-      });
-
-      // Handle joining specific project room
-      socket.on('join-project', async (projectId: string) => {
-        try {
-          if (typeof projectId !== 'string' || !(await this.canAccessProject(socket, projectId)))
-            return;
-          socket.join(`project:${projectId}`);
-          console.log(`User ${socket.userId} joined project room: ${projectId}`);
-        } catch (error) {
-          console.error('Error joining project room:', error);
-        }
       });
     });
   }
 
-  private async canAccessProject(socket: AuthenticatedSocket, projectId: string): Promise<boolean> {
-    if (socket.userRole === 'ADMIN') return true;
-    const project = await prisma.project.findFirst({
-      where: {
-        id: projectId,
-        OR: [{ lecturerId: socket.userId! }, { students: { some: { studentId: socket.userId! } } }],
-      },
+  private async roomsOf({ id, role }: { id: string; role: string }): Promise<string[]> {
+    if (role === 'ADMIN') return [`user:${id}`, ADMINS];
+    const projects = await prisma.project.findMany({
+      where: { OR: [{ lecturerId: id }, { students: { some: { studentId: id } } }] },
       select: { id: true },
     });
-    return project !== null;
-  }
-
-  private async joinProjectRooms(socket: AuthenticatedSocket) {
-    if (!socket.userId) return;
-
-    try {
-      if (socket.userRole === 'ADMIN') {
-        // Admin joins all project rooms
-        const projects = await prisma.project.findMany({
-          select: { id: true },
-        });
-        projects.forEach((project) => {
-          socket.join(`project:${project.id}`);
-        });
-      } else if (socket.userRole === 'LECTURER') {
-        // Lecturer joins their managed projects
-        const projects = await prisma.project.findMany({
-          where: { lecturerId: socket.userId },
-          select: { id: true },
-        });
-        projects.forEach((project) => {
-          socket.join(`project:${project.id}`);
-        });
-      } else if (socket.userRole === 'STUDENT') {
-        // Student joins their assigned projects
-        const projectStudents = await prisma.projectStudent.findMany({
-          where: { studentId: socket.userId },
-          select: { projectId: true },
-        });
-        projectStudents.forEach((ps) => {
-          socket.join(`project:${ps.projectId}`);
-        });
-      }
-    } catch (error) {
-      console.error('Error joining project rooms:', error);
-    }
+    return [`user:${id}`, ...projects.map((project) => `project:${project.id}`)];
   }
 
   // Move open connections when membership changes, so removed users stop receiving events at once
@@ -181,127 +115,42 @@ export class WebSocketService {
     if (joinedIds.length > 0) this.io.in(userRooms(joinedIds)).socketsJoin(`project:${projectId}`);
   }
 
-  // Task Events
-  public emitTaskCreated(task: any, projectId: string) {
-    this.io.to(`project:${projectId}`).emit('task-created', {
-      task,
-      timestamp: new Date().toISOString(),
-    });
-    console.log(`Task created event sent to project ${projectId}`);
+  /**
+   * `from` is the socket id of the tab that made the change (X-Socket-Id): it refreshes itself.
+   * Only ids of open sockets count, as except() would take the name of a whole room too.
+   */
+  private emit(rooms: string[], event: string, data: object, from?: string) {
+    const isSocket = from !== undefined && this.io.sockets.sockets.has(from);
+    this.io
+      .to(rooms)
+      .except(isSocket ? from : [])
+      .emit(event, data);
   }
 
-  public emitTaskUpdated(task: any, projectId: string, changes: any) {
-    this.io.to(`project:${projectId}`).emit('task-updated', {
-      task,
-      changes,
-      timestamp: new Date().toISOString(),
-    });
-    console.log(`Task updated event sent to project ${projectId}`);
+  // Events only say what to load again: who may read it is up to the API
+  public emitTaskCreated(projectId: string, from?: string) {
+    this.emit([`project:${projectId}`, ADMINS], 'task-created', {}, from);
   }
 
-  public emitTaskDeleted(taskId: string, projectId: string) {
-    this.io.to(`project:${projectId}`).emit('task-deleted', {
-      taskId,
-      timestamp: new Date().toISOString(),
-    });
-    console.log(`Task deleted event sent to project ${projectId}`);
+  public emitTaskUpdated(taskId: string, projectId: string, changed: string[], from?: string) {
+    this.emit([`project:${projectId}`, ADMINS], 'task-updated', { taskId, changed }, from);
   }
 
-  public emitTaskStatusChanged(task: any, projectId: string, oldStatus: string, newStatus: string) {
-    this.io.to(`project:${projectId}`).emit('task-status-changed', {
-      task,
-      oldStatus,
-      newStatus,
-      timestamp: new Date().toISOString(),
-    });
-    console.log(
-      `Task status changed event sent to project ${projectId}: ${oldStatus} → ${newStatus}`,
-    );
+  public emitTaskDeleted(taskId: string, projectId: string, from?: string) {
+    this.emit([`project:${projectId}`, ADMINS], 'task-deleted', { taskId }, from);
   }
 
-  // Comment Events
-  public emitCommentAdded(comment: any, taskId: string, projectId: string) {
-    this.io.to(`project:${projectId}`).emit('comment-added', {
-      comment,
-      taskId,
-      timestamp: new Date().toISOString(),
-    });
-    console.log(`Comment added event sent to project ${projectId}`);
+  public emitCommentsChanged(taskId: string, projectId: string, from?: string) {
+    this.emit([`project:${projectId}`, ADMINS], 'comments-changed', { taskId }, from);
   }
 
-  public emitCommentUpdated(comment: any, taskId: string, projectId: string) {
-    this.io.to(`project:${projectId}`).emit('comment-updated', {
-      comment,
-      taskId,
-      timestamp: new Date().toISOString(),
-    });
-    console.log(`Comment updated event sent to project ${projectId}`);
+  public emitNotificationCount(userId: string, count: number, from?: string) {
+    this.emit([`user:${userId}`], 'notification-count', { count }, from);
   }
 
-  public emitCommentDeleted(commentId: string, taskId: string, projectId: string) {
-    this.io.to(`project:${projectId}`).emit('comment-deleted', {
-      commentId,
-      taskId,
-      timestamp: new Date().toISOString(),
-    });
-    console.log(`Comment deleted event sent to project ${projectId}`);
-  }
-
-  // User Presence
-  public emitUserOnline(userId: string) {
-    this.io.emit('user-online', {
-      userId,
-      timestamp: new Date().toISOString(),
-    });
-  }
-
-  public emitUserOffline(userId: string) {
-    this.io.emit('user-offline', {
-      userId,
-      timestamp: new Date().toISOString(),
-    });
-  }
-
-  // Get connected users count
   public getConnectedUsersCount(): number {
-    return this.connectedUsers.size;
-  }
-
-  // Get user's socket IDs (user may have multiple sockets from multiple tabs)
-  public getUserSocketIds(userId: string): string[] {
-    const socketSet = this.connectedUsers.get(userId);
-    return socketSet ? Array.from(socketSet) : [];
-  }
-
-  // Get user's first socket ID (for backward compatibility)
-  public getUserSocketId(userId: string): string | undefined {
-    const socketIds = this.getUserSocketIds(userId);
-    return socketIds.length > 0 ? socketIds[0] : undefined;
-  }
-
-  // Notification Events
-  public emitNotification(userId: string, notification: any) {
-    const userSockets = this.connectedUsers.get(userId);
-    if (userSockets) {
-      userSockets.forEach((socketId) => {
-        this.io.to(socketId).emit('notification', {
-          notification,
-          timestamp: new Date().toISOString(),
-        });
-      });
-    }
-  }
-
-  public emitNotificationCount(userId: string, count: number) {
-    const userSockets = this.connectedUsers.get(userId);
-    if (userSockets) {
-      userSockets.forEach((socketId) => {
-        this.io.to(socketId).emit('notification-count', {
-          count,
-          timestamp: new Date().toISOString(),
-        });
-      });
-    }
+    const sockets = [...this.io.sockets.sockets.values()] as AuthenticatedSocket[];
+    return new Set(sockets.map((socket) => socket.userId)).size;
   }
 }
 

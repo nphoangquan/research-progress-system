@@ -41,7 +41,7 @@ const NO_FILTERS = { assignee: [] as string[], search: '', labelIds: [] as strin
 export default function TaskKanban() {
   const { projectId } = useParams<{ projectId?: string }>();
   const user = useAuth().getCurrentUser();
-  useWebSocketEvents({ projectId, enableTaskEvents: true, enableCommentEvents: false });
+  useWebSocketEvents();
 
   const { filters, query, changeFilters } = useUrlFilters(NO_FILTERS);
   const [showFilters, setShowFilters] = useState(false);
