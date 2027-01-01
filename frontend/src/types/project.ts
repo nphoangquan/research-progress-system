@@ -25,20 +25,3 @@ export interface Project {
     documents: number;
   };
 }
-
-export interface CreateProjectRequest {
-  title: string;
-  description: string;
-  studentIds: string[];
-  lecturerId: string;
-  startDate?: string;
-  endDate?: string;
-}
-
-export interface UpdateProjectRequest {
-  title?: string;
-  description?: string;
-  status?: Project['status'];
-  progress?: number;
-  endDate?: string;
-}

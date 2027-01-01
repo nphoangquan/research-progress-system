@@ -258,59 +258,6 @@ class EmailService {
   }
 
   /**
-   * Send email verification reminder
-   */
-  async sendVerificationReminderEmail(
-    user: { email: string; fullName: string },
-    verificationToken: string,
-  ): Promise<void> {
-    const verificationUrl = `${process.env.FRONTEND_URL || 'http://localhost:5173'}/verify-email/${verificationToken}`;
-
-    const html = `
-      <!DOCTYPE html>
-      <html>
-        <head>
-          <meta charset="utf-8">
-          <style>
-            body { font-family: Arial, sans-serif; line-height: 1.6; color: #333; }
-            .container { max-width: 600px; margin: 0 auto; padding: 20px; }
-            .header { background: #F3F4F6; color: #1F2937; padding: 20px; text-align: center; border-radius: 8px 8px 0 0; }
-            .content { background: #f9fafb; padding: 30px; border-radius: 0 0 8px 8px; }
-            .button { display: inline-block; padding: 12px 24px; background: #F59E0B; color: #ffffff !important; text-decoration: none; border-radius: 6px; margin: 20px 0; font-weight: 500; }
-            .footer { text-align: center; margin-top: 20px; color: #6b7280; font-size: 12px; }
-          </style>
-        </head>
-        <body>
-          <div class="container">
-            <div class="header">
-              <h1>Xác thực Địa chỉ Email của Bạn</h1>
-            </div>
-            <div class="content">
-              <p>Xin chào ${user.fullName},</p>
-              <p>Chúng tôi nhận thấy bạn chưa xác thực địa chỉ email của mình. Vui lòng xác thực email để truy cập đầy đủ các tính năng của Hệ thống Quản lý Tiến độ Nghiên cứu.</p>
-              <div style="text-align: center;">
-                <a href="${verificationUrl}" class="button" style="display: inline-block; padding: 12px 24px; background: #F59E0B; color: #ffffff !important; text-decoration: none; border-radius: 6px; margin: 20px 0; font-weight: 500;">Xác thực Email</a>
-              </div>
-              <p>Hoặc sao chép và dán liên kết này vào trình duyệt của bạn:</p>
-              <p style="word-break: break-all; color: #F59E0B;">${verificationUrl}</p>
-              <p>Liên kết này sẽ hết hạn sau 24 giờ.</p>
-            </div>
-            <div class="footer">
-              <p>© ${new Date().getFullYear()} Hệ thống Quản lý Tiến độ Nghiên cứu. Bảo lưu mọi quyền.</p>
-            </div>
-          </div>
-        </body>
-      </html>
-    `;
-
-    await this.sendEmail({
-      to: user.email,
-      subject: 'Vui lòng xác thực địa chỉ email của bạn',
-      html,
-    });
-  }
-
-  /**
    * Send password changed notification
    */
   async sendPasswordChangedEmail(user: { email: string; fullName: string }): Promise<void> {

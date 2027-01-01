@@ -7,7 +7,6 @@ import {
   deleteUser,
   activateUser,
   resetUserPassword,
-  getUserStats,
   exportUsers,
   bulkImportUsers,
   syncEmbeddings,
@@ -60,14 +59,6 @@ router.get('/users', getUsers);
  * @body    { fullName, email, password, role, studentId?, requireEmailVerification? }
  */
 router.post('/users', validate(adminSchemas.createUser), createUser);
-
-/**
- * @route   GET /api/admin/users/stats
- * @desc    Get user statistics
- * @access  Private (Admin only)
- * @query   timeRange (days, default: 30)
- */
-router.get('/users/stats', getUserStats);
 
 /**
  * @route   GET /api/admin/users/export

@@ -4,7 +4,6 @@ import {
   getFilterPresets,
   updateFilterPreset,
   deleteFilterPreset,
-  applyFilterPreset,
 } from '../controllers/filter.controller';
 import { verifyToken } from '../middleware/auth.middleware';
 
@@ -24,8 +23,5 @@ router.put('/:id', updateFilterPreset);
 
 // Delete a filter preset
 router.delete('/:id', deleteFilterPreset);
-
-// Apply a filter preset to get results
-router.get('/:id/apply', applyFilterPreset);
 
 export default router;

@@ -4,8 +4,6 @@ import Placeholder from '@tiptap/extension-placeholder';
 import TextAlign from '@tiptap/extension-text-align';
 import { TextStyle } from '@tiptap/extension-text-style';
 import { Color } from '@tiptap/extension-color';
-import Underline from '@tiptap/extension-underline';
-import Strike from '@tiptap/extension-strike';
 import {
   AlignCenter,
   AlignJustify,
@@ -18,7 +16,7 @@ import {
   Palette,
   Redo,
   Strikethrough,
-  Underline as UnderlineIcon,
+  Underline,
   Undo,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -71,13 +69,9 @@ export default function RichTextEditor({
 }: RichTextEditorProps) {
   const editor = useEditor({
     extensions: [
-      StarterKit.configure({
-        strike: false, // Disable default strike to use our extension
-      }),
+      StarterKit,
       TextStyle,
       Color,
-      Underline,
-      Strike,
       TextAlign.configure({ types: ['heading', 'paragraph'] }),
       Placeholder.configure({ placeholder }),
     ],
@@ -190,7 +184,7 @@ export default function RichTextEditor({
         />
         <Tool
           label="Gạch chân (Ctrl+U)"
-          icon={UnderlineIcon}
+          icon={Underline}
           onClick={() => run().toggleUnderline().run()}
           isActive={editor.isActive('underline')}
         />

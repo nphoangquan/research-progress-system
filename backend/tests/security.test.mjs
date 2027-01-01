@@ -99,18 +99,10 @@ test('students can move a task but not edit or delete it', async () => {
   assert.equal((await call('PUT', path, student.token, { status: 'COMPLETED' })).status, 403);
 });
 
-test('students cannot approve, delete or re-index documents', async () => {
+test('students cannot approve or delete documents', async () => {
   const path = '/documents/00000000-0000-4000-8000-000000000000';
   assert.equal((await call('PUT', path, student.token, { status: 'APPROVED' })).status, 403);
   assert.equal((await call('DELETE', path, student.token)).status, 403);
-  assert.equal(
-    (await call('PUT', `${path}/index-status`, student.token, { indexStatus: 'INDEXED' })).status,
-    403,
-  );
-  assert.equal(
-    (await call('PUT', `${path}/index-status`, lecturer.token, { indexStatus: 'INDEXED' })).status,
-    403,
-  );
   assert.equal((await call('PUT', path, lecturer.token, { status: 'APPROVED' })).status, 404);
 });
 

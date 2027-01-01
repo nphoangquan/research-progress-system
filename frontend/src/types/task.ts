@@ -46,24 +46,6 @@ export interface Task {
   grade?: TaskGrade | null;
 }
 
-export interface CreateTaskRequest {
-  projectId: string;
-  title: string;
-  description?: string;
-  assigneeId: string;
-  priority?: 'LOW' | 'MEDIUM' | 'HIGH';
-  dueDate?: string;
-}
-
-export interface UpdateTaskRequest {
-  title?: string;
-  description?: string;
-  status?: Task['status'];
-  priority?: Task['priority'];
-  dueDate?: string;
-  assigneeId?: string;
-}
-
 export interface ExtensionRequest {
   id: string;
   requestedDate: string;
