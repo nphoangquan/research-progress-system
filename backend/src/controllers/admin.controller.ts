@@ -9,6 +9,10 @@ import { validatePassword } from '../utils/passwordValidator';
 import { deleteUserSessions } from '../services/session.service';
 import { isIndexerRunning, retryIndexer } from '../services/searchIndexer.service';
 import { removeAvatar } from '../utils/storage';
+import { getPage } from '../utils/pagination';
+import { toCsv } from '../utils/csv';
+
+const ROLE_LABELS = { ADMIN: 'Quản trị viên', LECTURER: 'Giảng viên', STUDENT: 'Sinh viên' };
 
 /**
  * Helper function to log admin actions
@@ -45,8 +49,6 @@ const logAdminAction = async (
 export const getUsers = async (req: Request, res: Response) => {
   try {
     const {
-      page = '1',
-      limit = '20',
       search = '',
       role,
       isActive,
@@ -55,9 +57,7 @@ export const getUsers = async (req: Request, res: Response) => {
       sortOrder = 'desc',
     } = req.query;
 
-    const pageNum = parseInt(page as string, 10);
-    const limitNum = parseInt(limit as string, 10);
-    const skip = (pageNum - 1) * limitNum;
+    const { pageNum, limitNum, skip } = getPage(req.query, 20);
 
     // Build where clause
     const where: any = {};
@@ -971,26 +971,25 @@ export const exportUsers = async (req: Request, res: Response) => {
     });
 
     // Generate CSV
-    let csvData =
-      'Họ tên,Email,Vai trò,Mã sinh viên,Trạng thái,Xác thực email,Ngày tạo,Ngày cập nhật\n';
-    users.forEach((user) => {
-      const roleLabel =
-        user.role === 'ADMIN'
-          ? 'Quản trị viên'
-          : user.role === 'LECTURER'
-            ? 'Giảng viên'
-            : 'Sinh viên';
-      const statusLabel = user.isActive ? 'Hoạt động' : 'Vô hiệu hóa';
-      const verifiedLabel = user.emailVerified ? 'Đã xác thực' : 'Chưa xác thực';
-
-      csvData += `"${user.fullName.replace(/"/g, '""')}","${user.email.replace(/"/g, '""')}","${roleLabel}","${user.studentId || ''}","${statusLabel}","${verifiedLabel}","${user.createdAt.toISOString()}","${user.updatedAt.toISOString()}"\n`;
-    });
+    const csvData = toCsv(
+      'Họ tên,Email,Vai trò,Mã sinh viên,Trạng thái,Xác thực email,Ngày tạo,Ngày cập nhật',
+      users.map((user) => [
+        user.fullName,
+        user.email,
+        ROLE_LABELS[user.role],
+        user.studentId,
+        user.isActive ? 'Hoạt động' : 'Vô hiệu hóa',
+        user.emailVerified ? 'Đã xác thực' : 'Chưa xác thực',
+        user.createdAt,
+        user.updatedAt,
+      ]),
+    );
 
     const filename = `users-export-${new Date().toISOString().split('T')[0]}.csv`;
 
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-    res.send('\ufeff' + csvData); // BOM for Excel UTF-8 support
+    res.send(csvData);
   } catch (error) {
     logger.error('Export users error:', error);
     res.status(500).json({

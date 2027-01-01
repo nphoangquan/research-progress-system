@@ -8,6 +8,7 @@ import ActivityService from '../services/activity.service';
 import { createNotificationsForUsers } from '../services/notification.service';
 import { indexDocument } from '../services/searchIndexer.service';
 import logger from '../utils/logger';
+import { getPage } from '../utils/pagination';
 
 /**
  * Upload document
@@ -223,25 +224,12 @@ export const uploadDocument = async (req: Request, res: Response) => {
  */
 export const getDocuments = async (req: Request, res: Response) => {
   try {
-    const {
-      projectId,
-      status,
-      projectFilter,
-      uploader,
-      fileType,
-      uploadDate,
-      search,
-      category,
-      page = '1',
-      limit = '20',
-    } = req.query;
+    const { projectId, status, projectFilter, uploader, fileType, uploadDate, search, category } =
+      req.query;
     const userId = req.user!.userId;
     const userRole = req.user!.role;
 
-    // Parse pagination parameters
-    const pageNum = parseInt(page as string, 10);
-    const limitNum = parseInt(limit as string, 10);
-    const skip = (pageNum - 1) * limitNum;
+    const { pageNum, limitNum, skip } = getPage(req.query, 20);
 
     const foundIds = search ? await idsContaining('document', String(search)) : [];
 

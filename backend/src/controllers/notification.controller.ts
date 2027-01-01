@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { prisma } from '../utils/prisma';
 import logger from '../utils/logger';
 import { wsService } from '../index';
+import { getPage } from '../utils/pagination';
 
 /**
  * Get user's notifications
@@ -10,11 +11,9 @@ import { wsService } from '../index';
 export const getNotifications = async (req: Request, res: Response) => {
   try {
     const userId = req.user!.userId;
-    const { page = '1', limit = '20', isRead, type } = req.query;
+    const { isRead, type } = req.query;
 
-    const pageNum = parseInt(page as string, 10);
-    const limitNum = Math.min(parseInt(limit as string, 10), 100);
-    const skip = (pageNum - 1) * limitNum;
+    const { pageNum, limitNum, skip } = getPage(req.query, 20);
 
     const where: any = {
       userId,

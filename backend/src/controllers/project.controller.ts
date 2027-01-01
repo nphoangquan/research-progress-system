@@ -6,6 +6,7 @@ import { wsService } from '../index';
 import { createNotificationsForUsers } from '../services/notification.service';
 import { PROJECT_STATUS_LABELS } from '../utils/projectStatus';
 import { findStoredFiles, removeFiles } from '../utils/storage';
+import { getPage } from '../utils/pagination';
 
 const notifyAddedToProject = (userIds: string[], project: { id: string; title: string }) =>
   createNotificationsForUsers(userIds, {
@@ -231,8 +232,6 @@ export const getProjects = async (req: Request, res: Response) => {
       includeArchived = false,
       view, // 'names' leaves out the pages and everything a selector does not show
       withTasks, // 'true' adds each task's state and due date, for the progress track
-      page = 1,
-      limit = 10,
     } = req.query;
 
     const whereClause: any = { isSystemProject: false };
@@ -342,7 +341,7 @@ export const getProjects = async (req: Request, res: Response) => {
       return res.json({ projects });
     }
 
-    const skip = (Number(page) - 1) * Number(limit);
+    const { pageNum, limitNum, skip } = getPage(req.query, 10);
 
     const [projects, total] = await Promise.all([
       prisma.project.findMany({
@@ -379,7 +378,7 @@ export const getProjects = async (req: Request, res: Response) => {
         },
         orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
         skip,
-        take: Number(limit),
+        take: limitNum,
       }),
       prisma.project.count({ where: whereClause }),
     ]);
@@ -388,10 +387,10 @@ export const getProjects = async (req: Request, res: Response) => {
       message: 'Projects retrieved successfully',
       projects,
       pagination: {
-        page: Number(page),
-        limit: Number(limit),
+        page: pageNum,
+        limit: limitNum,
         total,
-        pages: Math.ceil(total / Number(limit)),
+        pages: Math.ceil(total / limitNum),
       },
     });
   } catch (error) {
@@ -827,7 +826,7 @@ export const getArchivedProjects = async (req: Request, res: Response) => {
   try {
     const currentUserId = req.user!.userId;
     const currentUserRole = req.user!.role;
-    const { page = 1, limit = 10, search } = req.query;
+    const { search } = req.query;
 
     const whereClause: any = {
       isSystemProject: false,
@@ -852,7 +851,7 @@ export const getArchivedProjects = async (req: Request, res: Response) => {
     }
     // ADMIN can see all archived projects
 
-    const skip = (Number(page) - 1) * Number(limit);
+    const { pageNum, limitNum, skip } = getPage(req.query, 10);
 
     const [projects, total] = await Promise.all([
       prisma.project.findMany({
@@ -885,7 +884,7 @@ export const getArchivedProjects = async (req: Request, res: Response) => {
         },
         orderBy: { updatedAt: 'desc' },
         skip,
-        take: Number(limit),
+        take: limitNum,
       }),
       prisma.project.count({ where: whereClause }),
     ]);
@@ -894,10 +893,10 @@ export const getArchivedProjects = async (req: Request, res: Response) => {
       message: 'Archived projects retrieved successfully',
       projects,
       pagination: {
-        page: Number(page),
-        limit: Number(limit),
+        page: pageNum,
+        limit: limitNum,
         total,
-        pages: Math.ceil(total / Number(limit)),
+        pages: Math.ceil(total / limitNum),
       },
     });
   } catch (error) {
