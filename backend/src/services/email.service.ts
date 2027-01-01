@@ -413,6 +413,16 @@ class EmailService {
   }
 
   /**
+   * Send the morning summary of waiting work
+   */
+  async sendDailyEmail(
+    to: string,
+    content: { subject: string; html: string; text: string },
+  ): Promise<void> {
+    await this.sendEmail({ to, ...content });
+  }
+
+  /**
    * Send test email (for admin testing SMTP configuration)
    */
   async sendTestEmail(to: string, html: string): Promise<void> {

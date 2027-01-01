@@ -24,6 +24,7 @@ import WebSocketService from './services/websocket.service';
 import { checkMaintenanceMode } from './middleware/maintenance.middleware';
 import { setupPeriodicCleanup } from './services/cleanup.service';
 import { startIndexer } from './services/searchIndexer.service';
+import { startDailyEmails } from './services/dailyEmail.service';
 import { AVATARS_DIR } from './utils/storage';
 
 // Load environment variables
@@ -163,6 +164,7 @@ server.listen(PORT, HOST, () => {
   logger.info('Periodic cleanup tasks initialized (cleanup: every hour)');
 
   startIndexer();
+  startDailyEmails();
 });
 
 // Export WebSocket service for use in controllers

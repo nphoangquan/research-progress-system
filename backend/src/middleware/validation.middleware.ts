@@ -250,6 +250,7 @@ export const userSchemas = {
     timezone: z.string().optional(),
     language: z.string().optional(),
     theme: z.enum(['light', 'dark', 'auto']).optional(),
+    dailyEmail: z.boolean().optional(),
   }),
 };
 

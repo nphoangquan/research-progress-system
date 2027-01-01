@@ -10,19 +10,21 @@ datasource db {
 // USERS & AUTHENTICATION
 
 model User {
-  id            String   @id @default(uuid())
-  email         String   @unique
-  passwordHash  String   @map("password_hash")
-  fullName      String   @map("full_name")
-  role          Role     @default(STUDENT)
-  studentId     String?  @unique @map("student_id")
+  id               String    @id @default(uuid())
+  email            String    @unique
+  passwordHash     String    @map("password_hash")
+  fullName         String    @map("full_name")
+  role             Role      @default(STUDENT)
+  studentId        String?   @unique @map("student_id")
   /// Path under the API, see src/utils/storage.ts
-  avatarUrl     String?  @map("avatar_url")
-  preferences   Json?    @default("{}") @map("preferences")
-  isActive      Boolean  @default(true) @map("is_active")
-  emailVerified Boolean  @default(false) @map("email_verified")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
+  avatarUrl        String?   @map("avatar_url")
+  preferences      Json?     @default("{}") @map("preferences")
+  isActive         Boolean   @default(true) @map("is_active")
+  emailVerified    Boolean   @default(false) @map("email_verified")
+  /// Day of the last morning email, see src/services/dailyEmail.service.ts
+  dailyEmailSentOn DateTime? @map("daily_email_sent_on") @db.Date
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
 
   // Relations
   projectsAsLecturer      Project[]                @relation("LecturerProjects")

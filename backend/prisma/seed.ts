@@ -776,7 +776,12 @@ async function seedPeople(): Promise<Ids> {
         studentId:
           person.role === 'STUDENT' ? `SV${String(++students).padStart(3, '0')}` : undefined,
         emailVerified: true,
-        preferences: { theme: 'light', language: 'vi', timezone: 'Asia/Ho_Chi_Minh' },
+        preferences: {
+          theme: 'light',
+          language: 'vi',
+          timezone: 'Asia/Ho_Chi_Minh',
+          dailyEmail: false,
+        }, // gmail.com addresses may belong to someone
         createdAt: at(-250),
       },
     });
