@@ -46,6 +46,31 @@ docker compose -f docker-compose.prod.yml exec backend node dist/src/scripts/mak
 
 Chi tiết image tag xem comment đầu `docker-compose.prod.yml`.
 
+**Theo dõi:** cho công cụ kiểm tra uptime gọi `https://<tên miền>/api/health`. Trả về 200 khi chạy tốt, 503 khi không nối được database.
+
+### Sao lưu
+
+Bản production tự sao lưu database và tệp tải lên mỗi ngày vào thư mục `backups/`, giữ 7 ngày gần nhất. `docker compose -f docker-compose.prod.yml ps` báo `backup` là `unhealthy` nếu hơn 26 giờ chưa có bản mới.
+
+Đặt trong file `.env` ở thư mục gốc nếu muốn đổi:
+
+- `BACKUP_DIR`: nơi lưu. Nên trỏ sang ổ khác hoặc thư mục được đồng bộ đi nơi khác, vì hỏng ổ đĩa là mất cả dữ liệu lẫn bản sao lưu.
+- `BACKUP_KEEP_DAYS`: số ngày giữ lại.
+
+Bản sao lưu chứa toàn bộ dữ liệu người dùng và không được mã hóa, nên chỉ để ở nơi riêng tư.
+
+```bash
+# Sao lưu ngay, ví dụ trước khi cập nhật
+docker compose -f docker-compose.prod.yml run --rm backup now
+
+# Khôi phục: dừng backend, khôi phục, rồi chạy lại. Bỏ tên bản sao lưu để xem danh sách
+docker compose -f docker-compose.prod.yml stop backend
+docker compose -f docker-compose.prod.yml run --rm backup restore 2027-01-02_000312
+docker compose -f docker-compose.prod.yml start backend
+```
+
+Database bị thay vẫn được giữ với tên `..._before_<thời điểm>`, tệp đang có không bị xóa.
+
 ## Cài đặt local (không Docker)
 
 ### Yêu cầu
@@ -90,7 +115,7 @@ Nếu dùng `yarn db:up`, user/mật khẩu/tên database trong `DATABASE_URL` p
 | `yarn docker:up`, `docker:down`, `docker:logs` | Bật, tắt, xem log toàn bộ hệ thống bằng Docker                                                  |
 | `yarn docker:prod`                             | Build và chạy bằng `docker-compose.prod.yml`                                                    |
 
-**Tệp tải lên** nằm trong thư mục `UPLOAD_DIR` (mặc định `backend/uploads`; khi chạy Docker là volume `backend_uploads`). Hãy sao lưu thư mục này cùng lúc với database: thiếu một trong hai là mất tệp.
+**Tệp tải lên** nằm trong thư mục `UPLOAD_DIR` (mặc định `backend/uploads`; khi chạy Docker là volume `backend_uploads`). Nếu không chạy bằng `docker-compose.prod.yml` thì hãy tự sao lưu thư mục này cùng lúc với database: thiếu một trong hai là mất tệp.
 
 Thêm gói: `yarn workspace backend add <gói>` hoặc `yarn workspace frontend add <gói>`.
 

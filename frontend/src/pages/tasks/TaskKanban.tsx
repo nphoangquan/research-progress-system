@@ -33,6 +33,7 @@ type Task = TrackTask & {
 };
 
 const CARDS_PER_STEP = 30;
+const MAX_CARDS = 300; // In one column; the API gives no more at once
 const LABELS_PER_CARD = 2;
 
 // Named like the task list's, so they come along when switching to it
@@ -212,7 +213,12 @@ function Column({ status, title, query, projectId, canDrop, onDrop, ...card }: C
               {query ? 'Không có việc nào khớp.' : 'Không có nhiệm vụ.'}
             </li>
           )}
-          {hidden > 0 && (
+          {hidden > 0 && limit >= MAX_CARDS && (
+            <li className="px-1 pb-2 text-sm text-gray-600">
+              Còn {formatNumber(hidden)} việc nữa. Lọc bớt hoặc mở danh sách để xem.
+            </li>
+          )}
+          {hidden > 0 && limit < MAX_CARDS && (
             <li>
               <button
                 type="button"

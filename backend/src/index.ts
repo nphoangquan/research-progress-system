@@ -25,6 +25,7 @@ import { checkMaintenanceMode } from './middleware/maintenance.middleware';
 import { setupPeriodicCleanup } from './services/cleanup.service';
 import { startIndexer } from './services/searchIndexer.service';
 import { startDailyEmails } from './services/dailyEmail.service';
+import { isDatabaseUp } from './utils/prisma';
 import { AVATARS_DIR } from './utils/storage';
 
 // Load environment variables
@@ -66,6 +67,7 @@ logger.info(
 );
 
 const app = express();
+app.disable('x-powered-by');
 const server = createServer(app);
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST ?? '0.0.0.0';
@@ -88,11 +90,10 @@ app.use(
   }),
 );
 
-// Security headers (basic)
+// Security headers of the API; the web pages get theirs from frontend/nginx.conf
 app.use((req, res, next) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('X-Frame-Options', 'DENY');
-  res.setHeader('X-XSS-Protection', '1; mode=block');
   next();
 });
 
@@ -114,12 +115,12 @@ app.use('/api', (req, res, next) => {
   apiLimiter(req, res, next);
 });
 
-// Health check endpoint (no rate limiting)
-app.get('/health', (req, res) => {
-  res.json({
-    status: 'OK',
+// /health for Docker, /api/health for a monitor outside: nginx only passes /api on
+app.get(['/health', '/api/health'], async (req, res) => {
+  const isUp = await isDatabaseUp();
+  res.status(isUp ? 200 : 503).json({
+    status: isUp ? 'OK' : 'DATABASE_DOWN',
     timestamp: new Date().toISOString(),
-    message: 'Research Progress System API is running',
   });
 });
 

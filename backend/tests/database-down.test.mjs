@@ -4,13 +4,14 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import jwt from 'jsonwebtoken';
 
-let verifyToken, WebSocketService, token;
+let verifyToken, WebSocketService, isDatabaseUp, token;
 
 before(async () => {
   process.env.DATABASE_URL = 'postgresql://x:x@127.0.0.1:1/x?connect_timeout=1';
   process.env.JWT_SECRET = 'only-for-this-test';
   ({ verifyToken } = await import('../dist/src/middleware/auth.middleware.js'));
   ({ WebSocketService } = await import('../dist/src/services/websocket.service.js'));
+  ({ isDatabaseUp } = await import('../dist/src/utils/prisma.js'));
   token = jwt.sign({ userId: 'u', role: 'STUDENT', email: 'u@example.com' }, 'only-for-this-test');
 });
 
@@ -25,6 +26,10 @@ const statusFor = (bearer) =>
 test('the API answers 503, not the 401 that makes the web app log out', async () => {
   assert.equal(await statusFor(token), 503);
   assert.equal(await statusFor('not a token'), 401);
+});
+
+test('the health check sees that the database is gone', async () => {
+  assert.equal(await isDatabaseUp(), false);
 });
 
 test('a realtime connection is cut, so the client tries again, and only a bad token is refused', async (t) => {
