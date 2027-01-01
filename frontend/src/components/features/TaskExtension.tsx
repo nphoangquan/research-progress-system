@@ -4,38 +4,54 @@ import { useMutation } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import api from '../../lib/axios';
 import { refreshTask } from '../../lib/queryClient';
-import type { ExtensionRequest } from '../../types/task';
+import type { TaskData } from '../../types/task';
 import { getErrorMessage } from '../../utils/errorUtils';
 import { daysUntilDue, formatDay, formatDaysAgo, getDueDateEnd } from '../../utils/taskUtils';
 
 const formatDueDay = (date: string) => formatDay(getDueDateEnd(date));
 
 interface TaskExtensionProps {
-  taskId: string;
-  request?: ExtensionRequest; // The latest one
+  task: TaskData;
 }
 
-/** Student side, inside the "overdue" notice: ask for a later due date, or see the answer */
-export function ExtensionForm({ taskId, request }: TaskExtensionProps) {
+/** Student side, until the work is handed in: ask for a later due date, or see the answer */
+export function ExtensionForm({ task }: TaskExtensionProps) {
+  const [request] = task.extensionRequests;
   const [requestedDate, setRequestedDate] = useState('');
   const [reason, setReason] = useState('');
 
   const requestMutation = useMutation({
     mutationFn: () =>
-      api.post(`/tasks/${taskId}/extensions`, { requestedDate, reason: reason.trim() }),
+      api.post(`/tasks/${task.id}/extensions`, { requestedDate, reason: reason.trim() }),
     onSuccess: () => toast.success('Đã gửi yêu cầu gia hạn'),
     onError: (error: any) => {
       toast.error(getErrorMessage(error, 'Không gửi được yêu cầu gia hạn'));
     },
     // Also after an error: a group member may have asked first
-    onSettled: () => refreshTask(taskId),
+    onSettled: () => refreshTask(task.id),
   });
 
-  if (request?.approved === null) {
+  const isWaiting = request?.approved === null;
+  const isExpired = isWaiting && daysUntilDue(request.requestedDate) < 0;
+  if (isWaiting && !isExpired) {
     return (
       <p>
         {request.requester.fullName} đã xin dời hạn đến {formatDueDay(request.requestedDate)} (gửi{' '}
         {formatDaysAgo(request.createdAt)}), đang chờ giảng viên duyệt.
+      </p>
+    );
+  }
+
+  // Not before today, and after the due date
+  const earliest = getDueDateEnd(task.dueDate!);
+  earliest.setDate(earliest.getDate() + Math.max(1, -daysUntilDue(task.dueDate!)));
+
+  const { endDate } = task.project;
+  if (endDate && earliest > getDueDateEnd(endDate)) {
+    return (
+      <p>
+        Dự án kết thúc ngày {formatDueDay(endDate)} nên không xin dời hạn thêm được. Cần thêm thời
+        gian thì nhắn giảng viên.
       </p>
     );
   }
@@ -54,9 +70,15 @@ export function ExtensionForm({ taskId, request }: TaskExtensionProps) {
           {request.response && `: ${request.response}`}
         </p>
       )}
+      {isExpired && (
+        <p>
+          Yêu cầu dời hạn đến {formatDueDay(request.requestedDate)} chưa được trả lời mà ngày đó đã
+          qua. Bạn có thể xin lại.
+        </p>
+      )}
       <details>
         <summary className="btn-secondary w-fit cursor-pointer">
-          {request?.approved === false ? 'Xin gia hạn lại' : 'Xin gia hạn'}
+          {isExpired || request?.approved === false ? 'Xin gia hạn lại' : 'Xin gia hạn'}
         </summary>
         <form onSubmit={handleSubmit} className="mt-3 space-y-3">
           <div>
@@ -67,7 +89,8 @@ export function ExtensionForm({ taskId, request }: TaskExtensionProps) {
               id="extension-date"
               type="date"
               required
-              min={new Date().toLocaleDateString('en-CA')} // YYYY-MM-DD in local time
+              min={earliest.toLocaleDateString('en-CA')} // YYYY-MM-DD in local time
+              max={endDate?.slice(0, 10)}
               value={requestedDate}
               onChange={(event) => setRequestedDate(event.target.value)}
               className="input max-w-48 text-gray-900"
@@ -101,13 +124,14 @@ export function ExtensionForm({ taskId, request }: TaskExtensionProps) {
 }
 
 /** Lecturer side: approve or reject the open request */
-export function ExtensionDecision({ taskId, request }: Required<TaskExtensionProps>) {
+export function ExtensionDecision({ task }: TaskExtensionProps) {
+  const [request] = task.extensionRequests;
   const [response, setResponse] = useState('');
-  const isPast = daysUntilDue(request.requestedDate) < 0;
+  const isPast = !task.submittedAt && daysUntilDue(request.requestedDate) < 0;
 
   const decideMutation = useMutation({
     mutationFn: (approved: boolean) =>
-      api.put(`/tasks/${taskId}/extensions/${request.id}`, {
+      api.put(`/tasks/${task.id}/extensions/${request.id}`, {
         approved,
         response: response.trim(),
       }),
@@ -118,7 +142,7 @@ export function ExtensionDecision({ taskId, request }: Required<TaskExtensionPro
       toast.error(getErrorMessage(error, 'Không lưu được quyết định gia hạn'));
     },
     // Also after an error: someone else may have answered first
-    onSettled: () => refreshTask(taskId),
+    onSettled: () => refreshTask(task.id),
   });
 
   return (

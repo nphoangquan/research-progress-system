@@ -62,22 +62,26 @@ export default function StudentNotice({ task, onAskLecturer }: StudentNoticeProp
         <p className="whitespace-pre-line break-words">
           {latest.feedback || 'Chưa có nhận xét kèm theo. Hãy hỏi giảng viên ở phần bình luận.'}
         </p>
-        {isOverdue(task.dueDate, task.status) && <p>Bài bị trả vẫn nộp lại được sau hạn.</p>}
+        {isOverdue(task.dueDate, task.status) && <p>Nộp lại sau hạn không bị tính trễ.</p>}
       </Notice>
     );
   }
   if (isOverdue(task.dueDate, task.status)) {
     return (
-      <Notice
-        tone="error"
-        title={`Đã đóng nộp bài, ${formatDue(task.dueDate!).toLocaleLowerCase('vi')}`}
-      >
-        <p>Giảng viên cần dời hạn thì bạn mới nộp được.</p>
-        <ExtensionForm taskId={task.id} request={task.extensionRequests[0]} />
+      <Notice tone="error" title={formatDue(task.dueDate!)}>
+        <p>Bạn vẫn nộp được, bài sẽ được ghi là nộp trễ.</p>
+        <ExtensionForm task={task} />
         <button type="button" onClick={onAskLecturer} className="btn-secondary">
           Nhắn giảng viên
         </button>
       </Notice>
+    );
+  }
+  if (task.dueDate) {
+    return (
+      <div className="space-y-2">
+        <ExtensionForm task={task} />
+      </div>
     );
   }
   return null;

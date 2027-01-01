@@ -8,6 +8,8 @@ import { createNotification, createNotificationsForUsers } from '../services/not
 import { findStoredFiles, removeFiles, storeFile } from '../utils/storage';
 import { isProjectClosed, PROJECT_CLOSED_ERROR } from '../utils/projectStatus';
 import {
+  dayOf,
+  formatDay,
   isTaskQueue,
   ownWork,
   startOfToday,
@@ -15,6 +17,14 @@ import {
   taskQueueWhere,
 } from '../utils/taskQueue';
 import { taskTrackRelations } from '../utils/taskTrack';
+
+const NEWER_HAND_IN_ERROR = 'Sinh viên vừa nộp bản mới. Hãy xem bản mới rồi chấm lại.';
+const APPROVED_ERROR = 'Nhiệm vụ đã được duyệt, không thể nộp lại';
+
+/** Until the transaction ends, no hand-in or review of this task can come in between */
+const lockTask = async (tx: Prisma.TransactionClient, id: string) => {
+  await tx.$queryRaw`SELECT 1 FROM tasks WHERE id = ${id} FOR UPDATE`;
+};
 
 const taskListRelations = {
   ...taskTrackRelations,
@@ -203,7 +213,7 @@ export const createTask = async (req: Request, res: Response) => {
     }
 
     // Emit WebSocket event for task creation
-    wsService.emitTaskCreated(task, projectId);
+    wsService.emitTaskCreated(projectId, req.get('X-Socket-Id'));
 
     // Log activity
     await ActivityService.logActivity({
@@ -359,7 +369,7 @@ export const getTasks = async (req: Request, res: Response) => {
 
       if (isTaskQueue(queue)) {
         const isStudent = currentUserRole === 'STUDENT';
-        filters.AND = [taskQueueWhere(queue), isStudent ? ownWork(currentUserId) : {}];
+        filters.AND = [taskQueueWhere(queue, !isStudent), isStudent ? ownWork(currentUserId) : {}];
       }
 
       return filters;
@@ -559,6 +569,7 @@ export const getTaskById = async (req: Request, res: Response) => {
             title: true,
             status: true,
             lecturerId: true,
+            endDate: true,
             students: {
               select: {
                 studentId: true,
@@ -779,9 +790,7 @@ export const updateTask = async (req: Request, res: Response) => {
     // The hand-in the reviewer was reading: a newer one must not be approved unread
     const [submission] = existingTask.submissions;
     if (submissionId !== undefined && submissionId !== (submission?.id ?? null)) {
-      return res.status(409).json({
-        error: 'Sinh viên vừa nộp bản mới. Hãy xem bản mới rồi chấm lại.',
-      });
+      return res.status(409).json({ error: NEWER_HAND_IN_ERROR });
     }
 
     // Validate assignee if provided
@@ -817,18 +826,49 @@ export const updateTask = async (req: Request, res: Response) => {
     if (dueDate !== undefined) updateData.dueDate = dueDate ? new Date(dueDate) : null;
     if (assigneeId) updateData.assigneeId = assigneeId;
 
+    const isDueDateMoved =
+      updateData.dueDate !== undefined &&
+      updateData.dueDate?.getTime() !== existingTask.dueDate?.getTime();
+    // Work that came in on time must not turn late afterwards
+    if (
+      isDueDateMoved &&
+      updateData.dueDate &&
+      existingTask.submittedAt &&
+      updateData.dueDate < dayOf(existingTask.submittedAt) &&
+      (!existingTask.dueDate || updateData.dueDate < existingTask.dueDate)
+    ) {
+      return res.status(409).json({
+        error: `Bài đã nộp ngày ${formatDay(dayOf(existingTask.submittedAt))}, hạn mới không thể sớm hơn ngày đó`,
+      });
+    }
+
     // Moving the due date by hand answers an open extension request too
     const [extension] = existingTask.extensionRequests;
     const isExtended = Boolean(
       extension &&
       updateData.dueDate !== undefined &&
-      (!updateData.dueDate || updateData.dueDate >= startOfToday()),
+      (!updateData.dueDate ||
+        !existingTask.dueDate ||
+        (updateData.dueDate > existingTask.dueDate && updateData.dueDate >= startOfToday())),
     );
     if (isExtended) {
       updateData.extensionRequests = {
         updateMany: {
           where: { approved: null },
           data: { approved: true, decidedAt: new Date(), decidedBy: currentUserId },
+        },
+      };
+    } else if (isApproval) {
+      // Nothing left to extend; left open, the request would come back if the task is reopened
+      updateData.extensionRequests = {
+        updateMany: {
+          where: { approved: null },
+          data: {
+            approved: false,
+            response: 'Nhiệm vụ đã được duyệt',
+            decidedAt: new Date(),
+            decidedBy: currentUserId,
+          },
         },
       };
     }
@@ -872,25 +912,40 @@ export const updateTask = async (req: Request, res: Response) => {
       };
     }
 
-    const updatedTask = await prisma.task.update({
-      where: { id },
-      data: updateData,
-      include: {
-        project: {
-          select: {
-            id: true,
-            title: true,
+    const updatedTask = await prisma.$transaction(async (tx) => {
+      await lockTask(tx, id);
+      // Checked again under the lock: a hand-in may have arrived since the task was read
+      if (status) {
+        const latest = await tx.taskSubmission.findFirst({
+          where: { taskId: id },
+          orderBy: { submittedAt: 'desc' },
+          select: { id: true },
+        });
+        if (latest?.id !== submission?.id) return null;
+      }
+      return tx.task.update({
+        where: { id },
+        data: updateData,
+        include: {
+          project: {
+            select: {
+              id: true,
+              title: true,
+            },
+          },
+          assignee: {
+            select: {
+              id: true,
+              fullName: true,
+              email: true,
+            },
           },
         },
-        assignee: {
-          select: {
-            id: true,
-            fullName: true,
-            email: true,
-          },
-        },
-      },
+      });
     });
+    if (!updatedTask) {
+      return res.status(409).json({ error: NEWER_HAND_IN_ERROR });
+    }
 
     if (isExtended) {
       await createNotification({
@@ -899,6 +954,26 @@ export const updateTask = async (req: Request, res: Response) => {
         type: 'PROJECT_STATUS_CHANGED',
         title: 'Đã được gia hạn',
         message: `Giảng viên đã dời hạn của task "${existingTask.title}"`,
+      });
+    }
+
+    // The assignee hears about a new due date, unless they moved it or were just told above
+    const { assigneeId: owner } = existingTask;
+    if (
+      isDueDateMoved &&
+      updatedTask.status !== 'COMPLETED' &&
+      updatedTask.assigneeId === owner &&
+      owner !== currentUserId &&
+      !(isExtended && owner === extension.requestedBy)
+    ) {
+      await createNotification({
+        userId: owner,
+        projectId: existingTask.projectId,
+        type: 'PROJECT_STATUS_CHANGED',
+        title: 'Hạn nộp đã đổi',
+        message: updateData.dueDate
+          ? `Hạn mới của task "${updatedTask.title}" là ${formatDay(updateData.dueDate)}`
+          : `Task "${updatedTask.title}" không còn hạn nộp`,
       });
     }
 
@@ -982,14 +1057,6 @@ export const updateTask = async (req: Request, res: Response) => {
               : `Giảng viên đã mở lại task "${existingTask.title}"`,
         });
       }
-
-      // Emit WebSocket event for status change
-      wsService.emitTaskStatusChanged(
-        updatedTask,
-        existingTask.projectId,
-        existingTask.status,
-        status,
-      );
     }
 
     // Create notification if assignee changed
@@ -1020,7 +1087,10 @@ export const updateTask = async (req: Request, res: Response) => {
       assigneeId: assigneeId ? { old: existingTask.assigneeId, new: assigneeId } : undefined,
     };
 
-    wsService.emitTaskUpdated(updatedTask, existingTask.projectId, changes);
+    const changed = (['title', 'status', 'assigneeId'] as const).filter(
+      (field) => updatedTask[field] !== existingTask[field],
+    );
+    wsService.emitTaskUpdated(id, existingTask.projectId, changed, req.get('X-Socket-Id'));
 
     // Log activity
     await ActivityService.logActivity({
@@ -1125,7 +1195,7 @@ export const deleteTask = async (req: Request, res: Response) => {
     await recalculateProjectProgress(existingTask.projectId);
 
     // Emit WebSocket event for task deletion
-    wsService.emitTaskDeleted(id, existingTask.projectId);
+    wsService.emitTaskDeleted(id, existingTask.projectId, req.get('X-Socket-Id'));
 
     res.json({
       message: 'Task deleted successfully',
@@ -1198,19 +1268,15 @@ export const submitTask = async (req: Request, res: Response) => {
     }
 
     if (task.status === 'COMPLETED') {
-      return res.status(409).json({
-        error: 'Nhiệm vụ đã được duyệt, không thể nộp lại',
-      });
+      return res.status(409).json({ error: APPROVED_ERROR });
     }
 
-    // Work sent back for changes can still be handed in after the deadline.
-    // 36 h after the stored midnight UTC, the due day is over in every time zone.
+    // Late work is accepted and the lecturer is told; a new round of work sent back is not late
     const sentBack = task.submittedAt && task.status !== 'REVIEW';
-    if (task.dueDate && !sentBack && Date.now() > task.dueDate.getTime() + 36 * 60 * 60 * 1000) {
-      return res.status(409).json({
-        error: 'Hạn nộp bài đã qua. Hãy nhờ giảng viên gia hạn',
-      });
-    }
+    const daysLate =
+      task.dueDate && !sentBack
+        ? (startOfToday().getTime() - task.dueDate.getTime()) / (24 * 60 * 60 * 1000)
+        : 0;
 
     const files = Array.isArray(req.files) ? req.files : [];
     const content = req.body.content === '<p></p>' ? '' : req.body.content?.trim() || ''; // <p></p> = empty editor
@@ -1235,52 +1301,62 @@ export const submitTask = async (req: Request, res: Response) => {
     const submittedAt = new Date();
     let updatedTask;
     try {
-      updatedTask = await prisma.task.update({
-        where: { id: taskId },
-        data: {
-          status: 'REVIEW',
-          submissionContent: content,
-          submittedAt,
-          submittedBy: currentUserId,
-          submissions: {
-            create: {
-              content,
-              submittedAt,
-              submittedBy: currentUserId,
-              attachments: {
-                create: files.map((file, i) => ({
-                  taskId,
-                  fileName: file.originalname,
-                  fileUrl: stored[i],
-                  fileSize: file.size,
-                  mimeType: file.mimetype,
-                  uploadedBy: currentUserId,
-                  description: 'Tệp nộp bài',
-                })),
+      updatedTask = await prisma.$transaction(async (tx) => {
+        await lockTask(tx, taskId);
+        // Checked again under the lock: the review may have come while the files were stored
+        const now = await tx.task.findUnique({ where: { id: taskId }, select: { status: true } });
+        if (now?.status === 'COMPLETED') return null;
+        return tx.task.update({
+          where: { id: taskId },
+          data: {
+            status: 'REVIEW',
+            submissionContent: content,
+            submittedAt,
+            submittedBy: currentUserId,
+            submissions: {
+              create: {
+                content,
+                submittedAt,
+                submittedBy: currentUserId,
+                attachments: {
+                  create: files.map((file, i) => ({
+                    taskId,
+                    fileName: file.originalname,
+                    fileUrl: stored[i],
+                    fileSize: file.size,
+                    mimeType: file.mimetype,
+                    uploadedBy: currentUserId,
+                    description: 'Tệp nộp bài',
+                  })),
+                },
               },
             },
           },
-        },
-        include: {
-          assignee: {
-            select: {
-              id: true,
-              fullName: true,
-              email: true,
+          include: {
+            assignee: {
+              select: {
+                id: true,
+                fullName: true,
+                email: true,
+              },
             },
-          },
-          project: {
-            select: {
-              id: true,
-              title: true,
+            project: {
+              select: {
+                id: true,
+                title: true,
+              },
             },
+            attachments: true,
           },
-          attachments: true,
-        },
+        });
       });
     } catch (dbError) {
       await removeFiles(stored);
       throw dbError;
+    }
+    if (!updatedTask) {
+      await removeFiles(stored);
+      return res.status(409).json({ error: APPROVED_ERROR });
     }
 
     const submitter = await prisma.user.findUnique({
@@ -1292,7 +1368,9 @@ export const submitTask = async (req: Request, res: Response) => {
       projectId: task.projectId,
       type: 'PROJECT_STATUS_CHANGED',
       title: 'Bài nộp chờ chấm',
-      message: `${submitter?.fullName || 'Ai đó'} đã nộp bài cho task "${task.title}"`,
+      message:
+        `${submitter?.fullName || 'Ai đó'} đã nộp bài cho task "${task.title}"` +
+        (daysLate > 0 ? `, trễ ${daysLate} ngày` : ''),
     });
 
     if (task.assigneeId !== currentUserId && task.assigneeId !== task.project.lecturerId) {
@@ -1307,10 +1385,8 @@ export const submitTask = async (req: Request, res: Response) => {
 
     await recalculateProjectProgress(task.projectId);
 
-    if (task.status !== 'REVIEW') {
-      wsService.emitTaskStatusChanged(updatedTask, task.projectId, task.status, 'REVIEW');
-    }
-    wsService.emitTaskUpdated(updatedTask, task.projectId, {});
+    const changed = task.status === 'REVIEW' ? [] : ['status'];
+    wsService.emitTaskUpdated(taskId, task.projectId, changed, req.get('X-Socket-Id'));
 
     // Log activity
     await ActivityService.logActivity({

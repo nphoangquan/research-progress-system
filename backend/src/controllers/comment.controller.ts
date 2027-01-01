@@ -186,7 +186,7 @@ export const addComment = async (req: Request, res: Response) => {
     });
 
     // Emit WebSocket event for comment addition
-    wsService.emitCommentAdded(comment, taskId, task.projectId);
+    wsService.emitCommentsChanged(taskId, task.projectId, req.get('X-Socket-Id'));
 
     // Log activity
     await ActivityService.logActivity({
@@ -292,10 +292,10 @@ export const updateComment = async (req: Request, res: Response) => {
     });
 
     // Emit WebSocket event for comment update
-    wsService.emitCommentUpdated(
-      updatedComment,
+    wsService.emitCommentsChanged(
       existingComment.taskId,
       existingComment.task.projectId,
+      req.get('X-Socket-Id'),
     );
 
     res.json({
@@ -369,7 +369,11 @@ export const deleteComment = async (req: Request, res: Response) => {
     });
 
     // Emit WebSocket event for comment deletion
-    wsService.emitCommentDeleted(commentId, existingComment.taskId, existingComment.task.projectId);
+    wsService.emitCommentsChanged(
+      existingComment.taskId,
+      existingComment.task.projectId,
+      req.get('X-Socket-Id'),
+    );
 
     res.json({
       message: 'Comment deleted successfully',

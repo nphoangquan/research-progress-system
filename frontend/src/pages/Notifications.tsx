@@ -8,7 +8,6 @@ import Pagination from '../components/ui/Pagination';
 import Segmented from '../components/ui/Segmented';
 import SelectDropdown from '../components/ui/SelectDropdown';
 import { useNotificationCount } from '../hooks/useNotificationCount';
-import { useWebSocketEvents } from '../hooks/useWebSocketEvents';
 import api from '../lib/axios';
 import { getErrorMessage } from '../utils/errorUtils';
 import { formatTimeAgo } from '../utils/taskUtils';
@@ -52,13 +51,6 @@ export default function Notifications() {
   const { data: unreadCount = 0 } = useNotificationCount();
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['notifications'] });
-
-  useWebSocketEvents({
-    onNotification: refresh,
-    onNotificationCount: (count: number) => {
-      queryClient.setQueryData(['notifications', 'unread-count'], count);
-    },
-  });
 
   const { data, isError, refetch } = useQuery<{
     notifications: Notification[];

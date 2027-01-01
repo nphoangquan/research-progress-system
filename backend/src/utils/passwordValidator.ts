@@ -68,37 +68,3 @@ export async function validatePassword(password: string): Promise<PasswordValida
     };
   }
 }
-
-/**
- * Get password requirements message for frontend
- */
-export async function getPasswordRequirements(): Promise<string[]> {
-  const requirements: string[] = [];
-
-  try {
-    const securitySettings = await getSecuritySettings();
-
-    requirements.push(`Độ dài tối thiểu: ${securitySettings.passwordMinLength} ký tự`);
-
-    if (securitySettings.passwordRequireUppercase) {
-      requirements.push('Chứa ít nhất một chữ cái viết hoa (A-Z)');
-    }
-
-    if (securitySettings.passwordRequireLowercase) {
-      requirements.push('Chứa ít nhất một chữ cái viết thường (a-z)');
-    }
-
-    if (securitySettings.passwordRequireNumbers) {
-      requirements.push('Chứa ít nhất một chữ số (0-9)');
-    }
-
-    if (securitySettings.passwordRequireSpecialChars) {
-      requirements.push('Chứa ít nhất một ký tự đặc biệt (!@#$%^&*...)');
-    }
-  } catch (error) {
-    logger.error('Error getting password requirements:', error);
-    requirements.push('Độ dài tối thiểu: 6 ký tự');
-  }
-
-  return requirements;
-}

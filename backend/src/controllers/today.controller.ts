@@ -26,11 +26,15 @@ export const getToday = async (req: Request, res: Response) => {
     };
 
     const queueWhere = (queue: TaskQueue): Prisma.TaskWhereInput => ({
-      AND: [{ project: projectAccess }, isStudent ? ownWork(userId) : {}, taskQueueWhere(queue)],
+      AND: [
+        { project: projectAccess },
+        isStudent ? ownWork(userId) : {},
+        taskQueueWhere(queue, !isStudent),
+      ],
     });
 
-    const getQueue = async (queue: TaskQueue, extra: Prisma.TaskWhereInput = {}) => {
-      const where: Prisma.TaskWhereInput = { AND: [queueWhere(queue), extra] };
+    const getQueue = async (queue: TaskQueue) => {
+      const where = queueWhere(queue);
       const [total, tasks] = await Promise.all([
         prisma.task.count({ where }),
         prisma.task.findMany({
@@ -102,12 +106,10 @@ export const getToday = async (req: Request, res: Response) => {
       return { total, items };
     };
 
-    // Late work that asks for more time waits for the lecturer, the rest for the student
-    const askedForTime: Prisma.TaskWhereInput = { extensionRequests: { some: { approved: null } } };
     const [toReview, extensions, overdue, dueSoon, documents, projects] = await Promise.all([
       getQueue('to_review'),
-      getQueue('overdue', askedForTime),
-      getQueue('overdue', { NOT: askedForTime }),
+      getQueue('extension'),
+      getQueue('overdue'),
       getQueue('due_soon'),
       getPendingDocuments(),
       getProjects(),

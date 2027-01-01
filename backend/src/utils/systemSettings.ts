@@ -5,7 +5,10 @@ import logger from './logger';
  * Get all settings for a category
  * For email category, filters out sensitive SMTP credentials
  */
-async function getCategorySettings(category: string): Promise<Record<string, any>> {
+async function getCategorySettings(
+  category: string,
+  { orThrow = false } = {},
+): Promise<Record<string, any>> {
   try {
     const settings = await prisma.systemSetting.findMany({
       where: { category },
@@ -37,6 +40,7 @@ async function getCategorySettings(category: string): Promise<Record<string, any
     return result;
   } catch (error) {
     logger.error(`Error fetching category settings ${category}:`, error);
+    if (orThrow) throw error;
     return {};
   }
 }
@@ -198,7 +202,8 @@ export async function getSecuritySettings(): Promise<{
     requireEmailVerification: false,
   };
 
-  const settings = await getCategorySettings('security');
+  // No falling back to the defaults: they may end sessions early or switch a protection off
+  const settings = await getCategorySettings('security', { orThrow: true });
 
   return {
     passwordMinLength: settings.passwordMinLength ?? defaults.passwordMinLength,

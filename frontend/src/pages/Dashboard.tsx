@@ -130,7 +130,7 @@ const getKinds = (today: Today, isStudent: boolean): Kind[] => {
             when: last?.reviewedAt ? `Trả ${formatDaysAgo(last.reviewedAt)}` : undefined,
           }),
         ),
-        build({ ...overdue, action: 'Xem' }, today.overdue),
+        build({ ...overdue, action: 'Nộp bài', primary: true }, today.overdue),
         build({ ...dueSoon, action: 'Nộp bài', primary: true }, today.dueSoon),
         build({ ...review, label: 'Chờ chấm', action: 'Xem' }, today.toReview, waited),
       ]
@@ -146,7 +146,7 @@ const getKinds = (today: Today, isStudent: boolean): Kind[] => {
             label: 'Xin gia hạn',
             action: 'Trả lời',
             primary: true,
-            allLink: '/tasks?queue=overdue',
+            allLink: '/tasks?queue=extension',
           },
           today.extensions,
           ({ extensionRequests: [request] }) => ({
@@ -357,7 +357,7 @@ function VerifyEmailNotice({ email }: { email: string }) {
 export default function Dashboard() {
   const { getCurrentUser } = useAuth();
   const user = getCurrentUser();
-  useWebSocketEvents({ enableCommentEvents: false });
+  useWebSocketEvents();
   const { taskId, openTask, closeTask } = useTaskPanel();
   const [picked, setPicked] = useState<string | null>(null);
 

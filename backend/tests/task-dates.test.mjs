@@ -5,6 +5,7 @@ import {
   daysUntilDue,
   formatDaysAgo,
   formatDue,
+  getDaysLate,
   getDue,
 } from '../../frontend/src/utils/taskUtils.ts';
 
@@ -40,4 +41,20 @@ test('work that was handed in or finished is never late', () => {
   for (const change of [{ status: 'COMPLETED' }, { status: 'REVIEW' }, { submittedAt: due(-6) }])
     assert.match(getDue({ ...task, ...change }).when, /^Hạn \d/);
   assert.deepEqual(getDue({ ...task, dueDate: null }), {});
+});
+
+test('a hand-in after the due day is late, unless it answers a review', () => {
+  const at = (offset, approved = null) => {
+    const date = new Date();
+    date.setDate(date.getDate() + offset);
+    return { submittedAt: date.toISOString(), approved };
+  };
+  assert.equal(getDaysLate([at(0)], 0, due(0)), 0);
+  assert.equal(getDaysLate([at(0)], 0, due(-2)), 2);
+  assert.equal(getDaysLate([at(0)], 0, null), 0);
+  const rounds = [at(0), at(-1, false), at(-4)];
+  assert.deepEqual(
+    rounds.map((_, index) => getDaysLate(rounds, index, due(-3))),
+    [0, 2, 0],
+  );
 });

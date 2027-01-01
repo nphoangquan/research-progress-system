@@ -24,6 +24,7 @@ import WebSocketService from './services/websocket.service';
 import { checkMaintenanceMode } from './middleware/maintenance.middleware';
 import { setupPeriodicCleanup } from './services/cleanup.service';
 import { startIndexer } from './services/searchIndexer.service';
+import { startDailyEmails } from './services/dailyEmail.service';
 import { AVATARS_DIR } from './utils/storage';
 
 // Load environment variables
@@ -82,7 +83,7 @@ app.use(
     origin: process.env.FRONTEND_URL || 'http://localhost:5173',
     credentials: true,
     methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-Socket-Id'],
     maxAge: 86400, // 24 hours
   }),
 );
@@ -163,6 +164,7 @@ server.listen(PORT, HOST, () => {
   logger.info('Periodic cleanup tasks initialized (cleanup: every hour)');
 
   startIndexer();
+  startDailyEmails();
 });
 
 // Export WebSocket service for use in controllers

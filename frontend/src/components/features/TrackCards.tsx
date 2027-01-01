@@ -44,7 +44,7 @@ export function TaskCard({ task, lecturer, isFull }: TaskCardProps) {
   const [extension] = task.extensionRequests;
   const [review] = task.submissions;
   const rounds = task._count.submissions;
-  const isAsking = extension?.approved === null;
+  const isAsking = extension?.approved === null && state !== 'done';
   const turn =
     state === 'done'
       ? STATE_LABELS.done

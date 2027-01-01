@@ -10,7 +10,7 @@ Hệ thống quản lý tiến độ nghiên cứu khoa học (dự án, nhiệm
 - **Người dùng:** đăng ký/đăng nhập, JWT, vai trò (admin / giảng viên / sinh viên)
 - **Admin:** quản lý user, import/export, cài đặt hệ thống (email, storage, bảo trì), nhật ký/audit
 - **Real-time:** thông báo qua Socket.io
-- **Khác:** analytics/báo cáo, bộ lọc nâng cao, chế độ bảo trì, rate limit, gửi mail (SMTP tùy chọn)
+- **Khác:** analytics/báo cáo, bộ lọc nâng cao, chế độ bảo trì, rate limit, gửi mail (SMTP tùy chọn), email tóm tắt việc mỗi sáng
 
 ## Công nghệ
 

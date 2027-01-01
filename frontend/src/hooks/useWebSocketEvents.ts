@@ -1,190 +1,52 @@
-import { useEffect } from 'react';
-import { useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef } from 'react';
 import { toast } from 'react-hot-toast';
 import { useWebSocket } from '../contexts/WebSocketContext';
+import { queryClient, refreshTask } from '../lib/queryClient';
 
-interface UseWebSocketEventsProps {
-  projectId?: string;
-  taskId?: string;
-  enableTaskEvents?: boolean;
-  enableCommentEvents?: boolean;
-  onNotification?: (notification: any) => void;
-  onNotificationCount?: (count: number) => void;
-}
+const refreshComments = (taskId?: string) =>
+  queryClient.invalidateQueries({ queryKey: ['task-comments', taskId].filter(Boolean) });
 
-export const useWebSocketEvents = ({
-  projectId,
-  taskId,
-  enableTaskEvents = true,
-  enableCommentEvents = true,
-  onNotification,
-  onNotificationCount,
-}: UseWebSocketEventsProps) => {
-  const { socket, isConnected, joinProject } = useWebSocket();
-  const queryClient = useQueryClient();
+/** Keeps the tasks and comments on a page current while other people work on them */
+export const useWebSocketEvents = () => {
+  const { socket, reconnects } = useWebSocket();
 
-  // Never left again: the same room also feeds the pages that show every project
   useEffect(() => {
-    if (projectId && isConnected) joinProject(projectId);
-  }, [projectId, isConnected, joinProject]);
+    if (!socket) return;
 
-  // Task events handler
-  useEffect(() => {
-    if (!socket || !enableTaskEvents || !isConnected) return;
-
-    // Task created
-    const handleTaskCreated = (data: any) => {
-      console.log('Task created:', data);
-
-      // Invalidate queries to refresh data
-      queryClient.invalidateQueries({ queryKey: ['tasks'] });
-      queryClient.invalidateQueries({ queryKey: ['projects'] });
-      queryClient.invalidateQueries({ queryKey: ['project'] });
-      queryClient.invalidateQueries({ queryKey: ['task'] });
-
-      // Show notification
-      toast.success('Có nhiệm vụ mới', {
-        duration: 3000,
-      });
+    const handlers = {
+      'task-created': () => {
+        refreshTask();
+        toast.success('Có nhiệm vụ mới', { duration: 3000 });
+      },
+      'task-updated': ({ taskId, changed }: { taskId: string; changed: string[] }) => {
+        refreshTask(taskId);
+        if (changed.length === 0) return;
+        toast.success(
+          changed.includes('status')
+            ? 'Trạng thái nhiệm vụ đã thay đổi'
+            : 'Nhiệm vụ đã được cập nhật',
+          { duration: 3000 },
+        );
+      },
+      'task-deleted': ({ taskId }: { taskId: string }) => {
+        refreshTask(taskId);
+        toast.success('Một nhiệm vụ đã bị xóa', { duration: 3000 });
+      },
+      'comments-changed': ({ taskId }: { taskId: string }) => void refreshComments(taskId),
     };
-
-    // Task updated
-    const handleTaskUpdated = (data: any) => {
-      console.log('Task updated:', data);
-
-      // Invalidate queries
-      queryClient.invalidateQueries({ queryKey: ['tasks'] });
-      queryClient.invalidateQueries({ queryKey: ['task'] });
-      queryClient.invalidateQueries({ queryKey: ['projects'] });
-      queryClient.invalidateQueries({ queryKey: ['project'] });
-
-      // Show notification for significant changes
-      if (data.changes?.title || data.changes?.assigneeId) {
-        toast.success('Nhiệm vụ đã được cập nhật', {
-          duration: 3000,
-        });
-      }
-    };
-
-    // Task status changed
-    const handleTaskStatusChanged = (data: any) => {
-      console.log('Task status changed:', data);
-
-      // Invalidate queries
-      queryClient.invalidateQueries({ queryKey: ['tasks'] });
-      queryClient.invalidateQueries({ queryKey: ['task'] });
-      queryClient.invalidateQueries({ queryKey: ['projects'] });
-      queryClient.invalidateQueries({ queryKey: ['project'] });
-
-      // Show notification
-      toast.success('Trạng thái nhiệm vụ đã thay đổi', {
-        duration: 3000,
-      });
-    };
-
-    // Task deleted
-    const handleTaskDeleted = (data: any) => {
-      console.log('Task deleted:', data);
-
-      // Invalidate queries
-      queryClient.invalidateQueries({ queryKey: ['tasks'] });
-      queryClient.invalidateQueries({ queryKey: ['task'] });
-      queryClient.invalidateQueries({ queryKey: ['projects'] });
-      queryClient.invalidateQueries({ queryKey: ['project'] });
-
-      // Show notification
-      toast.success('Một nhiệm vụ đã bị xóa', {
-        duration: 3000,
-      });
-    };
-
-    // Register event listeners
-    socket.on('task-created', handleTaskCreated);
-    socket.on('task-updated', handleTaskUpdated);
-    socket.on('task-status-changed', handleTaskStatusChanged);
-    socket.on('task-deleted', handleTaskDeleted);
-
-    // Cleanup function
+    for (const [event, handler] of Object.entries(handlers)) socket.on(event, handler);
     return () => {
-      socket.off('task-created', handleTaskCreated);
-      socket.off('task-updated', handleTaskUpdated);
-      socket.off('task-status-changed', handleTaskStatusChanged);
-      socket.off('task-deleted', handleTaskDeleted);
+      for (const [event, handler] of Object.entries(handlers)) socket.off(event, handler);
     };
-  }, [socket, enableTaskEvents, isConnected, queryClient, taskId]);
+  }, [socket]);
 
-  // Comment events handler
+  // Events sent while the connection was down never arrive
+  const seen = useRef(reconnects);
   useEffect(() => {
-    if (!socket || !enableCommentEvents || !isConnected) return;
-
-    // Comment added
-    const handleCommentAdded = (data: any) => {
-      console.log('Comment added:', data);
-
-      // Invalidate queries
-      queryClient.invalidateQueries({ queryKey: ['task-comments'] });
-    };
-
-    // Comment updated
-    const handleCommentUpdated = (data: any) => {
-      console.log('Comment updated:', data);
-
-      // Invalidate queries
-      queryClient.invalidateQueries({ queryKey: ['task-comments'] });
-    };
-
-    // Comment deleted
-    const handleCommentDeleted = (data: any) => {
-      console.log('Comment deleted:', data);
-
-      // Invalidate queries
-      queryClient.invalidateQueries({ queryKey: ['task-comments'] });
-    };
-
-    // Register event listeners
-    socket.on('comment-added', handleCommentAdded);
-    socket.on('comment-updated', handleCommentUpdated);
-    socket.on('comment-deleted', handleCommentDeleted);
-
-    // Cleanup function
-    return () => {
-      socket.off('comment-added', handleCommentAdded);
-      socket.off('comment-updated', handleCommentUpdated);
-      socket.off('comment-deleted', handleCommentDeleted);
-    };
-  }, [socket, enableCommentEvents, isConnected, queryClient, taskId]);
-
-  // Notification events handler
-  useEffect(() => {
-    if (!socket || !isConnected) return;
-
-    const handleNotification = (data: any) => {
-      console.log('Notification received:', data);
-      if (onNotification) {
-        onNotification(data.notification);
-      }
-    };
-
-    const handleNotificationCount = (data: any) => {
-      console.log('Notification count updated:', data);
-      if (onNotificationCount) {
-        onNotificationCount(data.count);
-      }
-    };
-
-    socket.on('notification', handleNotification);
-    socket.on('notification-count', handleNotificationCount);
-
-    return () => {
-      socket.off('notification', handleNotification);
-      socket.off('notification-count', handleNotificationCount);
-    };
-  }, [socket, isConnected, onNotification, onNotificationCount]);
-
-  return {
-    socket,
-    isConnected,
-  };
+    if (seen.current === reconnects) return;
+    seen.current = reconnects;
+    refreshTask();
+    void queryClient.invalidateQueries({ queryKey: ['task'] });
+    void refreshComments();
+  }, [reconnects]);
 };
-
-export default useWebSocketEvents;

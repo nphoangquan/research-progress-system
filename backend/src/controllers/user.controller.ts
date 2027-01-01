@@ -413,7 +413,7 @@ export const updateUserPreferences = async (req: Request, res: Response) => {
     const { id } = req.params;
     const currentUserId = req.user!.userId;
     const currentUserRole = req.user!.role;
-    const { preferences } = req.body;
+    const { timezone, language, theme, dailyEmail } = req.body;
 
     if (currentUserRole !== 'ADMIN' && id !== currentUserId) {
       return res.status(403).json({
@@ -423,7 +423,7 @@ export const updateUserPreferences = async (req: Request, res: Response) => {
 
     const user = await prisma.user.findUnique({
       where: { id },
-      select: { id: true },
+      select: { preferences: true },
     });
 
     if (!user) {
@@ -435,7 +435,11 @@ export const updateUserPreferences = async (req: Request, res: Response) => {
     const updatedUser = await prisma.user.update({
       where: { id },
       data: {
-        preferences: preferences ?? {},
+        // Fields that were not sent keep their value
+        preferences: {
+          ...(user.preferences as Prisma.JsonObject | null),
+          ...JSON.parse(JSON.stringify({ timezone, language, theme, dailyEmail })),
+        },
       },
       select: {
         id: true,
