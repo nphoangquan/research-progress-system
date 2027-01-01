@@ -20,6 +20,13 @@ const login = async (email, password) => {
   return { token: body.token, id: body.user.id };
 };
 const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+// Calendar day as the server (same machine) sees it
+const localDay = (offset) => {
+  const now = new Date();
+  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + offset))
+    .toISOString()
+    .slice(0, 10);
+};
 
 let admin, lecturer, s1, s2, s3, project;
 const users = [];
@@ -118,14 +125,24 @@ test('the assignee hears when the lecturer completes a task nobody submitted', a
   assert.equal(await count(s1, 'Nhiệm vụ đã được duyệt'), 1);
 });
 
-test('late work is refused unless the lecturer sent it back', async () => {
-  assert.equal((await submit((await newTask({ dueDate: day(-3) })).id)).status, 409);
-  const task = await newTask();
-  assert.equal((await submit(task.id)).status, 200);
-  await setTask(task.id, { dueDate: day(-3) });
-  assert.equal((await submit(task.id)).status, 409);
-  await setTask(task.id, { status: 'IN_PROGRESS' });
-  assert.equal((await submit(task.id)).status, 200);
+test('late work is accepted and the lecturer hears how late it is', async () => {
+  const messages = async (title) =>
+    (await call('GET', '/notifications?limit=100', lecturer.token)).body.notifications
+      .map((n) => n.message)
+      .filter((message) => message.includes(`"${title}"`));
+
+  const late = await newTask({ title: 'late work', dueDate: localDay(-3) });
+  assert.equal((await submit(late.id)).status, 200);
+  assert.match((await messages('late work'))[0], /, trễ 3 ngày$/);
+
+  // A new round of work that was sent back is not late
+  await setTask(late.id, { status: 'IN_PROGRESS' });
+  assert.equal((await submit(late.id)).status, 200);
+  assert.doesNotMatch((await messages('late work'))[0], /trễ/);
+
+  const inTime = await newTask({ title: 'in time', dueDate: localDay(0) });
+  assert.equal((await submit(inTime.id)).status, 200);
+  assert.doesNotMatch((await messages('in time'))[0], /trễ/);
 });
 
 test('a project closes only when its tasks are done, and then takes no more work', async () => {

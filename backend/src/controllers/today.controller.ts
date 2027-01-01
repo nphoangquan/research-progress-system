@@ -102,13 +102,13 @@ export const getToday = async (req: Request, res: Response) => {
       return { total, items };
     };
 
-    // Late work that asks for more time waits for the lecturer, the rest for the student
+    // Work that asks for more time waits for the lecturer, the rest for the student
     const askedForTime: Prisma.TaskWhereInput = { extensionRequests: { some: { approved: null } } };
     const [toReview, extensions, overdue, dueSoon, documents, projects] = await Promise.all([
       getQueue('to_review'),
-      getQueue('overdue', askedForTime),
+      getQueue('extension'),
       getQueue('overdue', { NOT: askedForTime }),
-      getQueue('due_soon'),
+      getQueue('due_soon', { NOT: askedForTime }),
       getPendingDocuments(),
       getProjects(),
     ]);

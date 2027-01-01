@@ -48,6 +48,18 @@ const dayNumber = (date: Date) =>
 export const daysUntilDue = (dueDate: string): number =>
   dayNumber(getDueDateEnd(dueDate)) - dayNumber(new Date());
 
+/** Days a hand-in came after the due date, 0 when in time. A new round of reviewed work is not late */
+export const getDaysLate = (
+  submissions: { submittedAt: string; approved: boolean | null }[], // Newest first
+  index: number,
+  dueDate: string | null,
+): number => {
+  const isNewRound = typeof submissions[index + 1]?.approved === 'boolean';
+  if (!dueDate || isNewRound) return 0;
+  const submittedOn = dayNumber(new Date(submissions[index].submittedAt));
+  return Math.max(0, submittedOn - dayNumber(getDueDateEnd(dueDate)));
+};
+
 /** Calendar days since a moment in time */
 export const daysSince = (timestamp: string): number =>
   dayNumber(new Date()) - dayNumber(new Date(timestamp));

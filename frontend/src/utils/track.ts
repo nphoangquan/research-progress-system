@@ -12,7 +12,7 @@ export const STATE_LABELS: Record<TaskState, string> = {
   todo: translateTaskStatus('TODO'),
 };
 
-/** Same rule as the server's queues: work that was sent back can still be handed in, so it is never late */
+/** Same rule as the server's queues: work that was sent back was handed in before, so it is never late */
 export const getTaskState = (
   task: Pick<TrackTask, 'status' | 'submittedAt' | 'dueDate'>,
 ): TaskState => {

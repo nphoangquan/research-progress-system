@@ -4,7 +4,7 @@ import { wsService } from '../index';
 import ActivityService from '../services/activity.service';
 import { createNotification, createNotificationsForUsers } from '../services/notification.service';
 import { isProjectClosed, PROJECT_CLOSED_ERROR } from '../utils/projectStatus';
-import { startOfToday, taskQueueWhere } from '../utils/taskQueue';
+import { startOfToday } from '../utils/taskQueue';
 
 // Due dates are stored as midnight UTC of the chosen day
 const formatDay = (date: Date) =>
@@ -21,7 +21,9 @@ const findTask = (id: string) =>
     select: {
       id: true,
       title: true,
+      status: true,
       dueDate: true,
+      submittedAt: true,
       projectId: true,
       assigneeId: true,
       project: {
@@ -29,10 +31,6 @@ const findTask = (id: string) =>
       },
     },
   });
-
-// The deadline only blocks work that is overdue and was never handed in
-const isBlocked = async (id: string) =>
-  (await prisma.task.count({ where: { AND: [{ id }, taskQueueWhere('overdue')] } })) > 0;
 
 /**
  * A student asks for a later due date
@@ -60,13 +58,16 @@ export const requestExtension = async (req: Request, res: Response) => {
     if (isProjectClosed(task.project.status)) {
       return res.status(409).json({ error: PROJECT_CLOSED_ERROR });
     }
-    if (!(await isBlocked(task.id))) {
+    if (!task.dueDate || task.submittedAt || !['TODO', 'IN_PROGRESS'].includes(task.status)) {
       return res
         .status(409)
-        .json({ error: 'Chỉ xin gia hạn được khi nhiệm vụ đã quá hạn và chưa nộp bài' });
+        .json({ error: 'Chỉ xin gia hạn được khi nhiệm vụ có hạn nộp và chưa nộp bài' });
     }
     if (requestedDate < startOfToday()) {
       return res.status(400).json({ error: 'Hạn mới phải từ hôm nay trở đi' });
+    }
+    if (requestedDate <= task.dueDate) {
+      return res.status(400).json({ error: 'Hạn mới phải sau hạn hiện tại' });
     }
 
     const created = await prisma.$transaction(async (tx) => {
@@ -124,10 +125,11 @@ export const decideExtension = async (req: Request, res: Response) => {
     if (isProjectClosed(task.project.status)) {
       return res.status(409).json({ error: PROJECT_CLOSED_ERROR });
     }
-    if (request.approved !== null || !(await isBlocked(task.id))) {
+    if (request.approved !== null || task.status === 'COMPLETED') {
       return res.status(409).json({ error: 'Yêu cầu gia hạn này không còn chờ duyệt' });
     }
-    if (approved && request.requestedDate < startOfToday()) {
+    // Work that is already in can still be excused with a day that has passed
+    if (approved && !task.submittedAt && request.requestedDate < startOfToday()) {
       return res.status(409).json({
         error: 'Ngày xin gia hạn đã qua. Hãy từ chối hoặc sửa hạn chót của nhiệm vụ',
       });

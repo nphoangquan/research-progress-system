@@ -23,7 +23,7 @@ import type { Label } from '../../types/label';
 import type { TrackTask } from '../../types/track';
 import toast from 'react-hot-toast';
 import { getErrorMessage } from '../../utils/errorUtils';
-import { TASK_STATUSES, formatDaysAgo, getDue, isOverdue } from '../../utils/taskUtils';
+import { TASK_STATUSES, formatDaysAgo, getDue } from '../../utils/taskUtils';
 import { STATE_LABELS, getTaskState } from '../../utils/track';
 import { translatePriority } from '../analytics/utils';
 import { Edit, Trash2 } from 'lucide-react';
@@ -61,6 +61,7 @@ const STUDENT_QUEUES = [
 const LECTURER_QUEUES = [
   { value: '', label: 'Tất cả' },
   { value: 'to_review', label: 'Chờ chấm' },
+  { value: 'extension', label: 'Xin gia hạn' },
   { value: 'overdue', label: 'Quá hạn' },
   { value: 'due_soon', label: 'Đến hạn 7 ngày' },
   { value: 'sent_back', label: 'Cần sửa lại' },
@@ -144,8 +145,7 @@ export default function TaskList() {
   const getAction = (task: Task) => {
     if (!isStudent) return task.status === 'REVIEW' ? 'Chấm' : 'Xem';
     if (task.assignee.id !== user.id || ['REVIEW', 'COMPLETED'].includes(task.status)) return 'Xem';
-    if (task.submittedAt) return 'Sửa và nộp';
-    return isOverdue(task.dueDate, task.status) ? 'Xem' : 'Nộp bài';
+    return task.submittedAt ? 'Sửa và nộp' : 'Nộp bài';
   };
 
   const renderTask = (task: Task) => {
