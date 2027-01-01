@@ -66,57 +66,40 @@ export async function createSession(params: CreateSessionParams): Promise<void> 
 }
 
 /**
- * Verify session and update last activity
+ * Verify session and update last activity.
+ * Throws when the database cannot answer: that says nothing about the session, and "invalid" logs people out
  */
 export async function verifySession(token: string): Promise<{ valid: boolean; userId?: string }> {
-  try {
-    const session = await prisma.session.findUnique({
-      where: { token },
-      include: { user: { select: { isActive: true } } },
-    });
+  const session = await prisma.session.findUnique({
+    where: { token },
+    include: { user: { select: { isActive: true } } },
+  });
 
-    if (!session) {
-      return { valid: false };
-    }
-
-    // Check if session expired
-    if (session.expiresAt < new Date()) {
-      // Delete expired session
-      await prisma.session.delete({ where: { id: session.id } });
-      return { valid: false };
-    }
-
-    // Check if user is still active
-    if (!session.user.isActive) {
-      // Delete session for inactive user
-      await prisma.session.delete({ where: { id: session.id } });
-      return { valid: false };
-    }
-
-    // Check session timeout based on last activity before updating
-    const securitySettings = await getSecuritySettings();
-    const lastActivity = session.lastActivityAt;
-    const timeoutMs = Math.max(1, securitySettings.sessionTimeout) * 60 * 1000; // Ensure positive
-    const now = new Date();
-
-    // Check both expiresAt (absolute) and lastActivityAt (inactivity timeout)
-    if (now.getTime() - lastActivity.getTime() > timeoutMs) {
-      // Session timed out based on inactivity
-      await prisma.session.delete({ where: { id: session.id } });
-      return { valid: false };
-    }
-
-    // Update last activity
-    await prisma.session.update({
-      where: { id: session.id },
-      data: { lastActivityAt: new Date() },
-    });
-
-    return { valid: true, userId: session.userId };
-  } catch (error) {
-    logger.error('Error verifying session:', error);
+  if (!session) {
     return { valid: false };
   }
+
+  const { sessionTimeout } = await getSecuritySettings();
+  const timeoutMs = Math.max(1, sessionTimeout) * 60 * 1000; // Ensure positive
+  const now = new Date();
+
+  // Check both expiresAt (absolute) and lastActivityAt (inactivity timeout)
+  if (
+    session.expiresAt < now ||
+    now.getTime() - session.lastActivityAt.getTime() > timeoutMs ||
+    !session.user.isActive
+  ) {
+    await prisma.session.deleteMany({ where: { id: session.id } });
+    return { valid: false };
+  }
+
+  // Update last activity; no row left means a logout came in between
+  const { count } = await prisma.session.updateMany({
+    where: { id: session.id },
+    data: { lastActivityAt: now },
+  });
+
+  return count > 0 ? { valid: true, userId: session.userId } : { valid: false };
 }
 
 /**

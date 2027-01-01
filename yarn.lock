@@ -1263,7 +1263,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tiptap/extension-strike@npm:3.35.3, @tiptap/extension-strike@npm:^3.7.2":
+"@tiptap/extension-strike@npm:3.35.3":
   version: 3.35.3
   resolution: "@tiptap/extension-strike@npm:3.35.3"
   peerDependencies:
@@ -1299,7 +1299,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tiptap/extension-underline@npm:3.35.3, @tiptap/extension-underline@npm:^3.7.2":
+"@tiptap/extension-underline@npm:3.35.3":
   version: 3.35.3
   resolution: "@tiptap/extension-underline@npm:3.35.3"
   peerDependencies:
@@ -3353,10 +3353,8 @@ __metadata:
     "@tanstack/react-query": "npm:^5.90.2"
     "@tiptap/extension-color": "npm:^3.7.2"
     "@tiptap/extension-placeholder": "npm:^3.7.2"
-    "@tiptap/extension-strike": "npm:^3.7.2"
     "@tiptap/extension-text-align": "npm:^3.7.2"
     "@tiptap/extension-text-style": "npm:^3.7.2"
-    "@tiptap/extension-underline": "npm:^3.7.2"
     "@tiptap/pm": "npm:^3.7.2"
     "@tiptap/react": "npm:^3.7.2"
     "@tiptap/starter-kit": "npm:^3.7.2"

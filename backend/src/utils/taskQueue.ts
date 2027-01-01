@@ -9,21 +9,33 @@ export type TaskQueue = (typeof TASK_QUEUES)[number];
 export const isTaskQueue = (value: unknown): value is TaskQueue =>
   TASK_QUEUES.includes(value as TaskQueue);
 
-/** Due dates are calendar days stored at midnight UTC */
-export const startOfToday = () => {
-  const now = new Date();
-  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()));
-};
+/** The calendar day of a moment, stored like due dates: at midnight UTC */
+export const dayOf = (moment: Date) =>
+  new Date(Date.UTC(moment.getFullYear(), moment.getMonth(), moment.getDate()));
+
+export const startOfToday = () => dayOf(new Date());
+
+/** dd/mm/yyyy of a due date */
+export const formatDay = (date: Date) =>
+  date.toLocaleDateString('vi-VN', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 
 /**
  * What needs doing next. The home page and the task list share this, so their numbers agree,
  * and no task is in two queues: work that was sent back was handed in before, so it is never
- * "overdue". Only 'extension', open requests for more time, overlaps with the others.
+ * "overdue". Work that asks for more time waits for the lecturer: in their queues (forLecturer)
+ * it is only in 'extension', while the student still sees it as due.
  */
-export const taskQueueWhere = (queue: TaskQueue): Prisma.TaskWhereInput => {
+export const taskQueueWhere = (queue: TaskQueue, forLecturer = false): Prisma.TaskWhereInput => {
   const today = startOfToday();
   const project: Prisma.ProjectWhereInput = { status: { notIn: CLOSED_PROJECT_STATUSES } };
   const status: Prisma.EnumTaskStatusFilter = { in: ['TODO', 'IN_PROGRESS'] };
+  const askedForTime: Prisma.TaskWhereInput = { extensionRequests: { some: { approved: null } } };
+  const notAsked = forLecturer ? { NOT: askedForTime } : {};
 
   switch (queue) {
     case 'to_review':
@@ -31,15 +43,16 @@ export const taskQueueWhere = (queue: TaskQueue): Prisma.TaskWhereInput => {
     case 'sent_back':
       return { project, status, submittedAt: { not: null } };
     case 'extension':
-      return { project, status, extensionRequests: { some: { approved: null } } };
+      return { project, status, ...askedForTime };
     case 'overdue':
-      return { project, status, submittedAt: null, dueDate: { lt: today } };
+      return { project, status, submittedAt: null, dueDate: { lt: today }, ...notAsked };
     case 'due_soon':
       return {
         project,
         status,
         submittedAt: null,
         dueDate: { gte: today, lte: new Date(today.getTime() + 7 * DAY_MS) },
+        ...notAsked,
       };
   }
 };

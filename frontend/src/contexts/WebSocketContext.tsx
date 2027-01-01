@@ -4,17 +4,18 @@ import React, {
   useEffect,
   useState,
   ReactNode,
-  useCallback,
   useMemo,
   useSyncExternalStore,
 } from 'react';
 import { io, Socket } from 'socket.io-client';
+import api from '../lib/axios';
+import { queryClient } from '../lib/queryClient';
 
 interface WebSocketContextType {
   socket: Socket | null;
   isConnected: boolean;
-  connectedUsers: string[];
-  joinProject: (projectId: string) => void;
+  /** How many times the connection came back: what happened in between has to be loaded again */
+  reconnects: number;
 }
 
 const subscribeToToken = (onChange: () => void) => {
@@ -36,17 +37,12 @@ interface WebSocketProviderProps {
 export const WebSocketProvider: React.FC<WebSocketProviderProps> = ({ children }) => {
   const [socket, setSocket] = useState<Socket | null>(null);
   const [isConnected, setIsConnected] = useState(false);
-  const [connectedUsers, setConnectedUsers] = useState<string[]>([]);
+  const [reconnects, setReconnects] = useState(0);
   const token = useSyncExternalStore(subscribeToToken, readToken);
 
   // One connection per login: it closes on logout and never outlives its user
   useEffect(() => {
-    if (!token) {
-      console.log('No token found, skipping WebSocket initialization');
-      return;
-    }
-
-    console.log('Initializing WebSocket connection...');
+    if (!token) return;
 
     const rawWs = import.meta.env.VITE_WS_URL as string | undefined;
     const wsBase =
@@ -60,16 +56,23 @@ export const WebSocketProvider: React.FC<WebSocketProviderProps> = ({ children }
       reconnection: true,
       reconnectionDelay: 1000,
     });
+    const { common } = api.defaults.headers;
+    let isFirst = true;
 
-    // Connection events
     newSocket.on('connect', () => {
-      console.log('WebSocket connected:', newSocket.id);
       setIsConnected(true);
+      // The server leaves this tab out of the events about its own changes
+      common['X-Socket-Id'] = newSocket.id;
+      if (!isFirst) {
+        setReconnects((count) => count + 1);
+        void queryClient.invalidateQueries({ queryKey: ['notifications'] });
+      }
+      isFirst = false;
     });
 
-    newSocket.on('disconnect', (reason) => {
-      console.log('WebSocket disconnected:', reason);
+    newSocket.on('disconnect', () => {
       setIsConnected(false);
+      delete common['X-Socket-Id'];
     });
 
     newSocket.on('connect_error', (error) => {
@@ -77,53 +80,32 @@ export const WebSocketProvider: React.FC<WebSocketProviderProps> = ({ children }
       setIsConnected(false);
     });
 
-    // User presence events
-    newSocket.on('user-online', (data) => {
-      console.log('User online:', data.userId);
-      setConnectedUsers((prev) => {
-        if (!prev.includes(data.userId)) {
-          return [...prev, data.userId];
-        }
-        return prev;
+    // The bell, on every page; the list is loaded again only where it is open
+    newSocket.on('notification-count', ({ count }: { count: number }) => {
+      const countKey = ['notifications', 'unread-count'];
+      void queryClient.cancelQueries({ queryKey: countKey }); // An older answer must not win
+      queryClient.setQueryData(countKey, count);
+      void queryClient.invalidateQueries({
+        queryKey: ['notifications'],
+        predicate: ({ queryKey }) => queryKey[1] !== 'unread-count',
       });
-    });
-
-    newSocket.on('user-offline', (data) => {
-      console.log('User offline:', data.userId);
-      setConnectedUsers((prev) => prev.filter((id) => id !== data.userId));
     });
 
     setSocket(newSocket);
 
     // Cleanup on unmount
     return () => {
-      console.log('Cleaning up WebSocket connection...');
       newSocket.removeAllListeners();
       newSocket.close();
+      delete common['X-Socket-Id'];
       setSocket(null);
       setIsConnected(false);
-      setConnectedUsers([]);
     };
   }, [token]);
 
-  const joinProject = useCallback(
-    (projectId: string) => {
-      if (socket && isConnected) {
-        socket.emit('join-project', projectId);
-        console.log(`Joined project room: ${projectId}`);
-      }
-    },
-    [socket, isConnected],
-  );
-
   const value: WebSocketContextType = useMemo(
-    () => ({
-      socket,
-      isConnected,
-      connectedUsers,
-      joinProject,
-    }),
-    [socket, isConnected, connectedUsers, joinProject],
+    () => ({ socket, isConnected, reconnects }),
+    [socket, isConnected, reconnects],
   );
 
   return <WebSocketContext.Provider value={value}>{children}</WebSocketContext.Provider>;

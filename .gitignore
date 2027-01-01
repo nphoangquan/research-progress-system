@@ -1,12 +1,6 @@
 # Dependencies
 node_modules/
 .yarn/
-venv/
-__pycache__/
-*.pyc
-*.pyo
-*.pyd
-.Python
 
 # Environment variables
 .env
@@ -40,16 +34,11 @@ Desktop.ini
 
 # Uploads & Data
 uploads/
-chroma_data/
 *.db
 *.sqlite
 
 # Testing
 coverage/
-.pytest_cache/
-.coverage
-htmlcov/
-.tox/
 .nyc_output
 
 # Misc

@@ -4,16 +4,7 @@ import { wsService } from '../index';
 import ActivityService from '../services/activity.service';
 import { createNotification, createNotificationsForUsers } from '../services/notification.service';
 import { isProjectClosed, PROJECT_CLOSED_ERROR } from '../utils/projectStatus';
-import { startOfToday } from '../utils/taskQueue';
-
-// Due dates are stored as midnight UTC of the chosen day
-const formatDay = (date: Date) =>
-  date.toLocaleDateString('vi-VN', {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    timeZone: 'UTC',
-  });
+import { formatDay, startOfToday } from '../utils/taskQueue';
 
 const findTask = (id: string) =>
   prisma.task.findUnique({
@@ -27,7 +18,12 @@ const findTask = (id: string) =>
       projectId: true,
       assigneeId: true,
       project: {
-        select: { status: true, lecturerId: true, students: { select: { studentId: true } } },
+        select: {
+          status: true,
+          lecturerId: true,
+          endDate: true,
+          students: { select: { studentId: true } },
+        },
       },
     },
   });
@@ -69,10 +65,21 @@ export const requestExtension = async (req: Request, res: Response) => {
     if (requestedDate <= task.dueDate) {
       return res.status(400).json({ error: 'Hạn mới phải sau hạn hiện tại' });
     }
+    const { endDate } = task.project;
+    if (endDate && requestedDate > endDate) {
+      return res.status(400).json({
+        error: `Dự án kết thúc ngày ${formatDay(endDate)}, hạn mới không thể sau ngày đó`,
+      });
+    }
 
     const created = await prisma.$transaction(async (tx) => {
       // Lock the task, so two group members cannot both open a request
       await tx.$queryRaw`SELECT 1 FROM tasks WHERE id = ${task.id} FOR UPDATE`;
+      // A request nobody answered in time makes room for a new one
+      await tx.extensionRequest.updateMany({
+        where: { taskId: task.id, approved: null, requestedDate: { lt: startOfToday() } },
+        data: { approved: false, response: 'Ngày xin đã qua', decidedAt: new Date() },
+      });
       if (await tx.extensionRequest.count({ where: { taskId: task.id, approved: null } })) {
         return null;
       }
@@ -92,7 +99,7 @@ export const requestExtension = async (req: Request, res: Response) => {
       title: 'Yêu cầu gia hạn',
       message: `${created.requester.fullName} xin dời hạn task "${task.title}" đến ${formatDay(requestedDate)}`,
     });
-    wsService.emitTaskUpdated({ id: task.id }, task.projectId, {});
+    wsService.emitTaskUpdated(task.id, task.projectId, [], req.get('X-Socket-Id'));
 
     res.status(201).json({ extensionRequest: created });
   } catch (error) {
@@ -161,11 +168,7 @@ export const decideExtension = async (req: Request, res: Response) => {
           : `Hạn của task "${task.title}" không được dời đến ${newDueDate}`) +
         (response ? `: ${response.length > 200 ? response.slice(0, 200) + '...' : response}` : ''),
     });
-    wsService.emitTaskUpdated(
-      { id: task.id },
-      task.projectId,
-      approved ? { dueDate: { old: task.dueDate, new: request.requestedDate } } : {},
-    );
+    wsService.emitTaskUpdated(task.id, task.projectId, [], req.get('X-Socket-Id'));
     if (approved) {
       await ActivityService.logActivity({
         userId,

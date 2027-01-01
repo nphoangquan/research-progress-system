@@ -766,36 +766,6 @@ export const deleteDocument = async (req: Request, res: Response) => {
 };
 
 /**
- * Update document index status (for AI service)
- */
-export const updateIndexStatus = async (req: Request, res: Response) => {
-  try {
-    const { id } = req.params;
-    const { indexStatus, chunkCount, errorMessage } = req.body;
-
-    const document = await prisma.document.update({
-      where: { id },
-      data: {
-        indexStatus,
-        chunkCount,
-        errorMessage,
-        indexedAt: ['PROCESSING', 'INDEXED'].includes(indexStatus) ? new Date() : null,
-      },
-    });
-
-    res.json({
-      message: 'Document index status updated successfully',
-      document,
-    });
-  } catch (error) {
-    console.error('Update index status error:', error);
-    res.status(500).json({
-      error: 'Failed to update index status',
-    });
-  }
-};
-
-/**
  * Get document statistics by category
  */
 export const getDocumentStats = async (req: Request, res: Response) => {

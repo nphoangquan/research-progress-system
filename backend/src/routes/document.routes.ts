@@ -6,10 +6,9 @@ import {
   downloadDocument,
   updateDocument,
   deleteDocument,
-  updateIndexStatus,
   getDocumentStats,
 } from '../controllers/document.controller';
-import { verifyToken, requireAdmin, requireLecturer } from '../middleware/auth.middleware';
+import { verifyToken, requireLecturer } from '../middleware/auth.middleware';
 import {
   upload,
   handleUploadError,
@@ -35,6 +34,5 @@ router.get('/:id', getDocumentById);
 router.get('/:id/file', downloadDocument);
 router.put('/:id', requireLecturer, validate(documentSchemas.update), updateDocument);
 router.delete('/:id', requireLecturer, deleteDocument);
-router.put('/:id/index-status', requireAdmin, updateIndexStatus);
 
 export default router;

@@ -10,19 +10,21 @@ datasource db {
 // USERS & AUTHENTICATION
 
 model User {
-  id            String   @id @default(uuid())
-  email         String   @unique
-  passwordHash  String   @map("password_hash")
-  fullName      String   @map("full_name")
-  role          Role     @default(STUDENT)
-  studentId     String?  @unique @map("student_id")
+  id               String    @id @default(uuid())
+  email            String    @unique
+  passwordHash     String    @map("password_hash")
+  fullName         String    @map("full_name")
+  role             Role      @default(STUDENT)
+  studentId        String?   @unique @map("student_id")
   /// Path under the API, see src/utils/storage.ts
-  avatarUrl     String?  @map("avatar_url")
-  preferences   Json?    @default("{}") @map("preferences")
-  isActive      Boolean  @default(true) @map("is_active")
-  emailVerified Boolean  @default(false) @map("email_verified")
-  createdAt     DateTime @default(now()) @map("created_at")
-  updatedAt     DateTime @updatedAt @map("updated_at")
+  avatarUrl        String?   @map("avatar_url")
+  preferences      Json?     @default("{}") @map("preferences")
+  isActive         Boolean   @default(true) @map("is_active")
+  emailVerified    Boolean   @default(false) @map("email_verified")
+  /// Day of the last morning email, see src/services/dailyEmail.service.ts
+  dailyEmailSentOn DateTime? @map("daily_email_sent_on") @db.Date
+  createdAt        DateTime  @default(now()) @map("created_at")
+  updatedAt        DateTime  @updatedAt @map("updated_at")
 
   // Relations
   projectsAsLecturer      Project[]                @relation("LecturerProjects")
@@ -32,7 +34,6 @@ model User {
   submissions             TaskSubmission[]         @relation("SubmissionAuthor")
   reviewedSubmissions     TaskSubmission[]         @relation("SubmissionReviewer")
   notifications           Notification[]
-  aiQueries               AIQuery[]
   comments                Comment[]
   taskAttachments         TaskAttachment[]
   documents               Document[]
@@ -81,7 +82,6 @@ model Project {
   students      ProjectStudent[]
   tasks         Task[]
   documents     Document[]
-  aiQueries     AIQuery[]
   notifications Notification[]
   activities    Activity[]
   labels        Label[]
@@ -295,9 +295,8 @@ model Document {
   updatedAt DateTime @default(now()) @map("updated_at")
 
   // Relations
-  project    Project         @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  uploader   User            @relation(fields: [uploadedBy], references: [id], onDelete: Cascade)
-  chunks     DocumentChunk[]
+  project    Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  uploader   User       @relation(fields: [uploadedBy], references: [id], onDelete: Cascade)
   activities Activity[]
 
   @@index([projectId])
@@ -338,23 +337,6 @@ enum AccessLevel {
 
 // DOCUMENT CHUNKS (For RAG)
 
-model DocumentChunk {
-  id         String   @id @default(uuid())
-  documentId String   @map("document_id")
-  content    String   @db.Text
-  chunkIndex Int      @map("chunk_index")
-  vectorId   String   @map("vector_id")
-  metadata   Json?
-  createdAt  DateTime @default(now()) @map("created_at")
-
-  // Relations
-  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
-
-  @@unique([documentId, chunkIndex])
-  @@index([documentId])
-  @@map("document_chunks")
-}
-
 // SEARCH
 
 /// Search index. Database triggers keep position 0 in step with projects, tasks and documents;
@@ -378,34 +360,6 @@ model SearchEntry {
   @@index([projectId])
   @@index([words], type: Gin)
   @@map("search_entries")
-}
-
-// AI QUERIES & RESPONSES
-
-model AIQuery {
-  id              String    @id @default(uuid())
-  projectId       String    @map("project_id")
-  userId          String    @map("user_id")
-  question        String    @db.Text
-  answer          String    @db.Text
-  sources         Json
-  responseTime    Int       @map("response_time")
-  feedback        Feedback?
-  feedbackComment String?   @map("feedback_comment") @db.Text
-  createdAt       DateTime  @default(now()) @map("created_at")
-
-  // Relations
-  project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  user    User    @relation(fields: [userId], references: [id], onDelete: Cascade)
-
-  @@index([projectId])
-  @@index([userId])
-  @@map("ai_queries")
-}
-
-enum Feedback {
-  HELPFUL
-  NOT_HELPFUL
 }
 
 // NOTIFICATIONS

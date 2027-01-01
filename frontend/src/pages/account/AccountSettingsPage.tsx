@@ -3,7 +3,7 @@ import type { FormEvent } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import Avatar from '../../components/ui/Avatar';
-import { Field } from '../../components/ui/Field';
+import { Check, Field } from '../../components/ui/Field';
 import { LoadError, LoadingRows, PageHeader } from '../../components/ui/Page';
 import PasswordField from '../../components/ui/PasswordField';
 import { useAuth } from '../../hooks/useAuth';
@@ -48,6 +48,7 @@ export default function AccountSettingsPage() {
         <div className="space-y-12">
           <AvatarSection profile={profile} />
           <ProfileForm profile={profile} />
+          {profile.role !== 'ADMIN' && <EmailSection userId={profile.id} />}
           <PasswordForm userId={profile.id} />
         </div>
       )}
@@ -216,6 +217,40 @@ function ProfileForm({ profile }: { profile: Profile }) {
         {saveMutation.isPending ? 'Đang lưu...' : 'Lưu hồ sơ'}
       </button>
     </form>
+  );
+}
+
+function EmailSection({ userId }: { userId: string }) {
+  const queryClient = useQueryClient();
+  const path = `/users/${userId}/preferences`;
+  const { data, isError } = useQuery<{ dailyEmail?: boolean }>({
+    queryKey: ['preferences', userId],
+    queryFn: async () => (await api.get(path)).data.preferences,
+  });
+  const saveMutation = useMutation({
+    mutationFn: (dailyEmail: boolean) => api.put(path, { dailyEmail }),
+    onSuccess: (_, dailyEmail) =>
+      toast.success(dailyEmail ? 'Đã bật email mỗi sáng' : 'Đã tắt email mỗi sáng'),
+    onError: (error) => toast.error(getErrorMessage(error, 'Không thể lưu lựa chọn')),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ['preferences', userId] }),
+  });
+
+  return (
+    <section className="form card">
+      <h2 className="text-[17px] font-semibold">Email nhắc việc</h2>
+      <Check
+        checked={saveMutation.isPending ? saveMutation.variables : data?.dailyEmail !== false}
+        disabled={!data || saveMutation.isPending}
+        onChange={(dailyEmail) => saveMutation.mutate(dailyEmail)}
+      >
+        Gửi tóm tắt việc đang đợi mỗi sáng
+        <span className="block text-sm text-gray-500">
+          {isError
+            ? 'Không tải được lựa chọn hiện tại. Hãy tải lại trang.'
+            : 'Chỉ gửi vào hôm có việc, tới email đã xác minh.'}
+        </span>
+      </Check>
+    </section>
   );
 }
 

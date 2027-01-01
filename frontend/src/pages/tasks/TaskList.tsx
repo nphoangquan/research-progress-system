@@ -76,11 +76,7 @@ export default function TaskList() {
   const queryClient = useQueryClient();
 
   // WebSocket integration
-  useWebSocketEvents({
-    projectId: projectId,
-    enableTaskEvents: true,
-    enableCommentEvents: false,
-  });
+  useWebSocketEvents();
 
   const {
     filters: { queue, ...filters },

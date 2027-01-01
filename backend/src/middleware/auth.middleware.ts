@@ -100,8 +100,8 @@ export const verifyToken = async (req: Request, res: Response, next: NextFunctio
     }
 
     logger.error('Token verification failed:', { error, path: req.path });
-    return res.status(500).json({
-      error: 'Token verification failed.',
+    return res.status(503).json({
+      error: 'Máy chủ tạm thời không đọc được dữ liệu. Vui lòng thử lại sau giây lát.',
     });
   }
 };

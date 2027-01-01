@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useRef, useState } from 'react';
 import { Link, useParams, useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../hooks/useAuth';
@@ -65,11 +65,7 @@ export default function TaskDetail() {
   const queryClient = useQueryClient();
 
   // WebSocket integration
-  useWebSocketEvents({
-    taskId: id,
-    enableTaskEvents: true,
-    enableCommentEvents: true,
-  });
+  useWebSocketEvents();
 
   const [isEditing, setIsEditing] = useState(false);
   const [showUploadModal, setShowUploadModal] = useState(false);
@@ -82,6 +78,7 @@ export default function TaskDetail() {
     assigneeId: '',
     dueDate: '',
   });
+  const startData = useRef(editData); // As it was when editing began
 
   // Fetch task data
   const { data: task, isLoading, isError, refetch } = useQuery(taskQuery(id));
@@ -153,20 +150,6 @@ export default function TaskDetail() {
     },
   });
 
-  // Populate editData when task is loaded
-  useEffect(() => {
-    if (task) {
-      setEditData({
-        title: task.title || '',
-        description: task.description || '',
-        status: task.status || '',
-        priority: task.priority || '',
-        assigneeId: task.assignee?.id || '',
-        dueDate: task.dueDate ? new Date(task.dueDate).toISOString().split('T')[0] : '',
-      });
-    }
-  }, [task]);
-
   const deleteAttachmentMutation = useMutation({
     mutationFn: async (attachmentId: string) => {
       await api.delete(`/task-attachments/${attachmentId}`);
@@ -182,20 +165,26 @@ export default function TaskDetail() {
 
   const handleEdit = () => {
     if (task) {
-      setEditData({
+      startData.current = {
         title: task.title,
         description: task.description || '',
         status: task.status,
         priority: task.priority,
         assigneeId: task.assignee?.id || '',
         dueDate: task.dueDate ? new Date(task.dueDate).toISOString().split('T')[0] : '',
-      });
+      };
+      setEditData(startData.current);
       setIsEditing(true);
     }
   };
 
   const handleSave = () => {
-    updateTaskMutation.mutate(editData);
+    // Only what was edited: someone else may have changed the rest meanwhile
+    const edited = (Object.keys(editData) as (keyof typeof editData)[]).filter(
+      (field) => editData[field] !== startData.current[field],
+    );
+    if (edited.length === 0) return setIsEditing(false);
+    updateTaskMutation.mutate(Object.fromEntries(edited.map((field) => [field, editData[field]])));
   };
 
   const handleDeleteAttachment = async (attachmentId: string) => {

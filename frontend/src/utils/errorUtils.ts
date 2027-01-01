@@ -58,16 +58,6 @@ export function getErrorMessage(error: any, fallback = 'Đã xảy ra lỗi'): s
 }
 
 /**
- * Extract error code from API error response
- *
- * @param error - The error object from API call
- * @returns Error code string or null
- */
-export function getErrorCode(error: any): string | null {
-  return error?.response?.data?.error?.code ?? null;
-}
-
-/**
  * Extract error details from API error response
  * Usually contains validation field errors
  *

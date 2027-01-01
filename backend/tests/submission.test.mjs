@@ -36,6 +36,12 @@ const progress = async () =>
   (await call('GET', `/projects/${project.id}`, lecturer.token)).body.project.progress;
 const setStatus = (id, status, who = lecturer) =>
   call('PUT', `/tasks/${id}`, who.token, { status });
+const day = (offset) => {
+  const now = new Date();
+  return new Date(Date.UTC(now.getFullYear(), now.getMonth(), now.getDate() + offset))
+    .toISOString()
+    .slice(0, 10);
+};
 const submit = (taskId, content, files = []) => {
   const form = new FormData();
   form.append('taskId', taskId);
@@ -199,4 +205,42 @@ test('a review of an older hand-in is refused once a newer one came in', async (
 
   assert.equal(await review(await latest(), { status: 'COMPLETED', score: 9 }), 200);
   assert.equal((await getTask(task.id)).status, 'COMPLETED');
+});
+
+test('a hand-in and an approval at the same moment never leave work approved unread', async () => {
+  for (let round = 0; round < 8; round++) {
+    const task = await newTask();
+    await submit(task.id, 'bản một');
+    const submissionId = (await getTask(task.id)).submissions[0].id;
+    const [review, handIn] = await Promise.all([
+      call('PUT', `/tasks/${task.id}`, lecturer.token, { status: 'COMPLETED', submissionId }),
+      submit(task.id, 'bản hai'),
+    ]);
+    assert.deepEqual([review.status, handIn.status].sort(), [200, 409]);
+    const after = await getTask(task.id);
+    assert.equal(after.status, review.status === 200 ? 'COMPLETED' : 'REVIEW');
+    assert.equal(after.submissions.length, review.status === 200 ? 1 : 2);
+  }
+});
+
+test('the student hears about a new due date, and work that came in on time stays on time', async () => {
+  const task = await newTask();
+  const put = (body) => call('PUT', `/tasks/${task.id}`, lecturer.token, body);
+  const told = async () =>
+    (await call('GET', '/notifications?limit=100', student.token)).body.notifications.filter(
+      ({ title, project: about }) => title === 'Hạn nộp đã đổi' && about?.id === project.id,
+    ).length;
+
+  assert.equal((await put({ dueDate: day(10) })).status, 200);
+  assert.equal(await told(), 1);
+  await put({ dueDate: day(10), title: 'same day' });
+  assert.equal(await told(), 1, 'the day did not change');
+  await put({ dueDate: '' });
+  assert.equal(await told(), 2);
+
+  await put({ dueDate: day(5) });
+  await submit(task.id, 'đúng hạn');
+  assert.equal((await put({ dueDate: day(-1) })).status, 409);
+  assert.equal((await getTask(task.id)).dueDate.slice(0, 10), day(5));
+  assert.equal((await put({ dueDate: day(0) })).status, 200);
 });
