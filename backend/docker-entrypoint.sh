@@ -1,6 +1,17 @@
 #!/bin/sh
 set -e
 
+# The server runs as the user "node". Only root can hand over the volumes, and the files in them
+# that an older version or a restored backup left to root
+if [ "$(id -u)" = 0 ]; then
+  for dir in "${UPLOAD_DIR:-/app/uploads}" "${LOG_DIR:-/app/logs}"; do
+    mkdir -p "$dir"
+    find "$dir" ! -user node -exec chown node:node {} +
+  done
+  export HOME=/home/node
+  exec setpriv --reuid=node --regid=node --init-groups /bin/sh "$0" "$@"
+fi
+
 export PGPASSWORD="${POSTGRES_PASSWORD:-postgres}"
 PGUSER="${POSTGRES_USER:-postgres}"
 DB_NAME="${POSTGRES_DB:-research_progress}"

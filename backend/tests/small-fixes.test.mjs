@@ -252,3 +252,28 @@ test('the health check is open to a monitor and says nothing but the state', asy
   assert.equal(status, 200);
   assert.deepEqual(Object.keys(body).sort(), ['status', 'timestamp']);
 });
+
+test('an exported file holds no formulas', async () => {
+  const name = '=HYPERLINK("http://x.example","Bấm")';
+  const email = `+small-csv-${Date.now()}@example.com`;
+  const created = await call('POST', '/admin/users', admin.token, {
+    fullName: name,
+    email,
+    password: 'Newcomer1!',
+    role: 'STUDENT',
+    studentId: `+${Date.now()}`,
+  });
+  assert.equal(created.status, 201);
+  users.push(created.body.user.id);
+  await call('POST', '/auth/login', null, { email, password: 'wrong' });
+
+  const csv = async (path) =>
+    (await fetch(API + path, { headers: { Authorization: `Bearer ${admin.token}` } })).text();
+  const exported = await csv('/admin/users/export?search=small-csv');
+  assert.ok(exported.includes(`"'${name.replaceAll('"', '""')}"`));
+  // Anyone can write in this one, without an account
+  const attempts = await csv('/admin/logs/export?type=login-attempts');
+  assert.ok(attempts.includes(`"'${email}"`));
+  for (const file of [exported, attempts]) assert.doesNotMatch(file, /(^|,|\n)"[=+@-]/);
+  assert.match(exported, /^Họ tên,Email/); // text() takes the byte order mark off
+});

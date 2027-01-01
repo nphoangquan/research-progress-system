@@ -24,8 +24,8 @@ import WebSocketService from './services/websocket.service';
 import { checkMaintenanceMode } from './middleware/maintenance.middleware';
 import { setupPeriodicCleanup } from './services/cleanup.service';
 import { startIndexer } from './services/searchIndexer.service';
-import { startDailyEmails } from './services/dailyEmail.service';
-import { isDatabaseUp } from './utils/prisma';
+import { startDailyEmails, stopDailyEmails } from './services/dailyEmail.service';
+import { isDatabaseUp, prisma } from './utils/prisma';
 import { AVATARS_DIR } from './utils/storage';
 
 // Load environment variables
@@ -167,6 +167,20 @@ server.listen(PORT, HOST, () => {
   startIndexer();
   startDailyEmails();
 });
+
+const STOP_WITHIN_MS = 25_000; // Shorter than stop_grace_period in the compose files
+
+// An update or a restart: no new requests, but the ones being worked on get their answer
+const stop = async (signal: string) => {
+  logger.info(`${signal}: stopping`);
+  setTimeout(() => process.exit(1), STOP_WITHIN_MS).unref();
+  await Promise.all([wsService.close(), stopDailyEmails()]);
+  await prisma.$disconnect();
+  process.exit(0);
+};
+// Once: a second Ctrl+C stops at once
+process.once('SIGTERM', stop);
+process.once('SIGINT', stop);
 
 // Export WebSocket service for use in controllers
 export { wsService };

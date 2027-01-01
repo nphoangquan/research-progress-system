@@ -148,6 +148,11 @@ export class WebSocketService {
     this.emit([`user:${userId}`], 'notification-count', { count }, from);
   }
 
+  /** Cuts every connection, and waits until the HTTP server has answered the requests it is working on */
+  public close(): Promise<void> {
+    return this.io.close();
+  }
+
   public getConnectedUsersCount(): number {
     const sockets = [...this.io.sockets.sockets.values()] as AuthenticatedSocket[];
     return new Set(sockets.map((socket) => socket.userId)).size;

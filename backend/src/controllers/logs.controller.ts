@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { ActivityType } from '@prisma/client';
 import { prisma } from '../utils/prisma';
 import logger from '../utils/logger';
+import { toCsv } from '../utils/csv';
 import fs from 'fs';
 import path from 'path';
 
@@ -471,10 +472,16 @@ export const exportLogs = async (req: Request, res: Response) => {
           take: 10000, // Limit export to 10k records
         });
 
-        csvData = 'Thời gian,Loại,Mô tả,Người dùng,Dự án\n';
-        activities.forEach((activity) => {
-          csvData += `"${activity.createdAt.toISOString()}","${activity.type}","${activity.description.replace(/"/g, '""')}","${activity.user?.email || 'N/A'}","${activity.projectId || ''}"\n`;
-        });
+        csvData = toCsv(
+          'Thời gian,Loại,Mô tả,Người dùng,Dự án',
+          activities.map((activity) => [
+            activity.createdAt,
+            activity.type,
+            activity.description,
+            activity.user?.email || 'N/A',
+            activity.projectId,
+          ]),
+        );
 
         filename = `activity-logs-${new Date().toISOString().split('T')[0]}.csv`;
         break;
@@ -505,10 +512,18 @@ export const exportLogs = async (req: Request, res: Response) => {
           take: 10000,
         });
 
-        csvData = 'Thời gian,Hành động,Loại thực thể,ID thực thể,Người dùng,IP,Thay đổi\n';
-        auditLogs.forEach((log) => {
-          csvData += `"${log.createdAt.toISOString()}","${log.action}","${log.entityType}","${log.entityId || ''}","${log.user?.email || ''}","${log.ipAddress || ''}","${JSON.stringify(log.changes).replace(/"/g, '""')}"\n`;
-        });
+        csvData = toCsv(
+          'Thời gian,Hành động,Loại thực thể,ID thực thể,Người dùng,IP,Thay đổi',
+          auditLogs.map((log) => [
+            log.createdAt,
+            log.action,
+            log.entityType,
+            log.entityId,
+            log.user?.email,
+            log.ipAddress,
+            JSON.stringify(log.changes),
+          ]),
+        );
 
         filename = `audit-logs-${new Date().toISOString().split('T')[0]}.csv`;
         break;
@@ -530,10 +545,16 @@ export const exportLogs = async (req: Request, res: Response) => {
           take: 10000,
         });
 
-        csvData = 'Thời gian,Email,Thành công,IP,User Agent\n';
-        attempts.forEach((attempt) => {
-          csvData += `"${attempt.failedAt.toISOString()}","${attempt.email}","${attempt.success}","${attempt.ipAddress || ''}","${(attempt.userAgent || '').replace(/"/g, '""')}"\n`;
-        });
+        csvData = toCsv(
+          'Thời gian,Email,Thành công,IP,User Agent',
+          attempts.map((attempt) => [
+            attempt.failedAt,
+            attempt.email,
+            attempt.success,
+            attempt.ipAddress,
+            attempt.userAgent,
+          ]),
+        );
 
         filename = `login-attempts-${new Date().toISOString().split('T')[0]}.csv`;
         break;
@@ -569,11 +590,18 @@ export const exportLogs = async (req: Request, res: Response) => {
           take: 10000,
         });
 
-        csvData = 'Thời gian tạo,Người dùng,IP,User Agent,Hết hạn,Hoạt động cuối,Trạng thái\n';
-        sessions.forEach((session) => {
-          const isActive = new Date(session.expiresAt) > new Date();
-          csvData += `"${session.createdAt.toISOString()}","${session.user?.email || ''}","${session.ipAddress || ''}","${(session.userAgent || '').replace(/"/g, '""')}","${session.expiresAt.toISOString()}","${session.lastActivityAt.toISOString()}","${isActive ? 'Hoạt động' : 'Hết hạn'}"\n`;
-        });
+        csvData = toCsv(
+          'Thời gian tạo,Người dùng,IP,User Agent,Hết hạn,Hoạt động cuối,Trạng thái',
+          sessions.map((session) => [
+            session.createdAt,
+            session.user?.email,
+            session.ipAddress,
+            session.userAgent,
+            session.expiresAt,
+            session.lastActivityAt,
+            session.expiresAt > new Date() ? 'Hoạt động' : 'Hết hạn',
+          ]),
+        );
 
         filename = `session-logs-${new Date().toISOString().split('T')[0]}.csv`;
         break;
@@ -592,7 +620,7 @@ export const exportLogs = async (req: Request, res: Response) => {
 
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
-    res.send('\ufeff' + csvData); // BOM for Excel UTF-8 support
+    res.send(csvData);
   } catch (error) {
     logger.error('Error exporting logs:', error);
     res.status(500).json({ error: 'Không thể xuất nhật ký' });
