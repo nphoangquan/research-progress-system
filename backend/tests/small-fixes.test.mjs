@@ -225,3 +225,30 @@ test('the library is not a project anyone can list, change or delete', async () 
   const docs = await call('GET', '/documents?projectId=system-library-project', admin.token);
   assert.ok(docs.body.documents.length > 0);
 });
+
+test('a list never gives more rows than its cap, whatever is asked for', async () => {
+  const limitOf = async (path, query) => {
+    const { status, body } = await call('GET', `${path}?${query}`, admin.token);
+    assert.equal(status, 200, `${path}?${query}`);
+    return body.pagination.limit;
+  };
+  const caps = {
+    '/tasks': 300,
+    '/projects': 100,
+    '/projects/archived': 100,
+    '/documents': 100,
+    '/admin/users': 100,
+    '/notifications': 100,
+  };
+  for (const [path, cap] of Object.entries(caps)) {
+    assert.equal(await limitOf(path, 'limit=1000000'), cap, path);
+    assert.equal(await limitOf(path, 'limit=-5&page=0'), 1, path);
+    assert.ok((await limitOf(path, 'limit=abc&page=abc')) >= 10, path);
+  }
+});
+
+test('the health check is open to a monitor and says nothing but the state', async () => {
+  const { status, body } = await call('GET', '/health');
+  assert.equal(status, 200);
+  assert.deepEqual(Object.keys(body).sort(), ['status', 'timestamp']);
+});

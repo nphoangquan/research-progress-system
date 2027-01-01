@@ -9,6 +9,7 @@ import { validatePassword } from '../utils/passwordValidator';
 import { deleteUserSessions } from '../services/session.service';
 import { isIndexerRunning, retryIndexer } from '../services/searchIndexer.service';
 import { removeAvatar } from '../utils/storage';
+import { getPage } from '../utils/pagination';
 
 /**
  * Helper function to log admin actions
@@ -45,8 +46,6 @@ const logAdminAction = async (
 export const getUsers = async (req: Request, res: Response) => {
   try {
     const {
-      page = '1',
-      limit = '20',
       search = '',
       role,
       isActive,
@@ -55,9 +54,7 @@ export const getUsers = async (req: Request, res: Response) => {
       sortOrder = 'desc',
     } = req.query;
 
-    const pageNum = parseInt(page as string, 10);
-    const limitNum = parseInt(limit as string, 10);
-    const skip = (pageNum - 1) * limitNum;
+    const { pageNum, limitNum, skip } = getPage(req.query, 20);
 
     // Build where clause
     const where: any = {};

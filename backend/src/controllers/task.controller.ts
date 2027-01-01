@@ -17,6 +17,7 @@ import {
   taskQueueWhere,
 } from '../utils/taskQueue';
 import { taskTrackRelations } from '../utils/taskTrack';
+import { getPage } from '../utils/pagination';
 
 const NEWER_HAND_IN_ERROR = 'Sinh viên vừa nộp bản mới. Hãy xem bản mới rồi chấm lại.';
 const APPROVED_ERROR = 'Nhiệm vụ đã được duyệt, không thể nộp lại';
@@ -246,26 +247,13 @@ export const createTask = async (req: Request, res: Response) => {
  */
 export const getTasks = async (req: Request, res: Response) => {
   try {
-    const {
-      projectId,
-      status,
-      priority,
-      assignee,
-      dueDate,
-      search,
-      labelIds,
-      gradeStatus,
-      queue,
-      page = '1',
-      limit = '20',
-    } = req.query;
+    const { projectId, status, priority, assignee, dueDate, search, labelIds, gradeStatus, queue } =
+      req.query;
     const currentUserId = req.user!.userId;
     const currentUserRole = req.user!.role;
 
-    // Parse pagination parameters
-    const pageNum = parseInt(page as string, 10);
-    const limitNum = parseInt(limit as string, 10);
-    const skip = (pageNum - 1) * limitNum;
+    // The board asks for a whole column at once, up to MAX_CARDS in TaskKanban.tsx
+    const { pageNum, limitNum, skip } = getPage(req.query, 20, 300);
 
     const orderBy: Prisma.TaskOrderByWithRelationInput[] = isTaskQueue(queue)
       ? taskQueueOrder(queue)
