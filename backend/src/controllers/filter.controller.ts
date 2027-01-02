@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { prisma } from '../utils/prisma';
+import logger from '../utils/logger';
 
 /**
  * Save a filter preset
@@ -53,7 +54,7 @@ export const saveFilterPreset = async (req: Request, res: Response) => {
       },
     });
   } catch (error) {
-    console.error('Save filter preset error:', error);
+    logger.error('Save filter preset error:', error);
     res.status(500).json({
       error: 'Failed to save filter preset',
     });
@@ -106,7 +107,7 @@ export const getFilterPresets = async (req: Request, res: Response) => {
       presets: formattedPresets,
     });
   } catch (error) {
-    console.error('Get filter presets error:', error);
+    logger.error('Get filter presets error:', error);
     res.status(500).json({
       error: 'Failed to retrieve filter presets',
     });
@@ -157,7 +158,7 @@ export const updateFilterPreset = async (req: Request, res: Response) => {
       },
     });
   } catch (error) {
-    console.error('Update filter preset error:', error);
+    logger.error('Update filter preset error:', error);
     res.status(500).json({
       error: 'Failed to update filter preset',
     });
@@ -194,7 +195,7 @@ export const deleteFilterPreset = async (req: Request, res: Response) => {
       message: 'Filter preset deleted successfully',
     });
   } catch (error) {
-    console.error('Delete filter preset error:', error);
+    logger.error('Delete filter preset error:', error);
     res.status(500).json({
       error: 'Failed to delete filter preset',
     });

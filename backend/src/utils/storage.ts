@@ -5,6 +5,7 @@ import path from 'path';
 import { Response } from 'express';
 import { Prisma } from '@prisma/client';
 import { prisma } from './prisma';
+import logger from './logger';
 
 // Every uploaded file goes through here, so moving to S3 or R2 later changes only this file.
 
@@ -77,7 +78,7 @@ const remove = (dir: string, names: string[]) =>
     names.map((name) =>
       fs
         .rm(path.join(dir, path.basename(name)), { force: true })
-        .catch((error) => console.error(`Could not remove file ${name}:`, error)),
+        .catch((error) => logger.error(`Could not remove file ${name}:`, error)),
     ),
   );
 export const removeFiles = (names: string[]) => remove(FILES_DIR, names);

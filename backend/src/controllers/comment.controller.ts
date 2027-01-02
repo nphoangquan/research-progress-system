@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { prisma } from '../utils/prisma';
+import logger from '../utils/logger';
 import { wsService } from '../index';
 import ActivityService from '../services/activity.service';
 import { createNotificationsForUsers } from '../services/notification.service';
@@ -79,7 +80,7 @@ export const getComments = async (req: Request, res: Response) => {
       comments,
     });
   } catch (error) {
-    console.error('Get comments error:', error);
+    logger.error('Get comments error:', error);
     res.status(500).json({
       error: 'Failed to retrieve comments',
     });
@@ -206,7 +207,7 @@ export const addComment = async (req: Request, res: Response) => {
       comment,
     });
   } catch (error) {
-    console.error('Add comment error:', error);
+    logger.error('Add comment error:', error);
     res.status(500).json({
       error: 'Failed to add comment',
     });
@@ -303,7 +304,7 @@ export const updateComment = async (req: Request, res: Response) => {
       comment: updatedComment,
     });
   } catch (error) {
-    console.error('Update comment error:', error);
+    logger.error('Update comment error:', error);
     res.status(500).json({
       error: 'Failed to update comment',
     });
@@ -379,7 +380,7 @@ export const deleteComment = async (req: Request, res: Response) => {
       message: 'Comment deleted successfully',
     });
   } catch (error) {
-    console.error('Delete comment error:', error);
+    logger.error('Delete comment error:', error);
     res.status(500).json({
       error: 'Failed to delete comment',
     });

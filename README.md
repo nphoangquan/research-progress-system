@@ -48,6 +48,8 @@ Chi tiết image tag xem comment đầu `docker-compose.prod.yml`.
 
 **Theo dõi:** cho công cụ kiểm tra uptime gọi `https://<tên miền>/api/health`. Trả về 200 khi chạy tốt, 503 khi không nối được database.
 
+**Báo lỗi:** mọi lỗi, kể cả lỗi trên trình duyệt của người đã đăng nhập, nằm trong trang Nhật ký, mục Hệ thống. Muốn nhận email khi có lỗi mới thì tạo project Node.js trên [Sentry](https://sentry.io) rồi đặt `SENTRY_DSN` trong `.env.docker`. Mỗi lỗi giống nhau chỉ gửi một lần mỗi giờ.
+
 ### Sao lưu
 
 Bản production tự sao lưu database và tệp tải lên mỗi ngày vào thư mục `backups/`, giữ 7 ngày gần nhất. `docker compose -f docker-compose.prod.yml ps` báo `backup` là `unhealthy` nếu hơn 26 giờ chưa có bản mới.

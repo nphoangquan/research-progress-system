@@ -1,5 +1,6 @@
 import { Prisma, ActivityType } from '@prisma/client';
 import { prisma } from '../utils/prisma';
+import logger from '../utils/logger';
 
 export interface ActivityLogData {
   userId: string;
@@ -57,7 +58,7 @@ export class ActivityService {
 
       return activity;
     } catch (error) {
-      console.error('Error logging activity:', error);
+      logger.error('Error logging activity:', error);
       throw error;
     }
   }
