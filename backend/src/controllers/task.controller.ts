@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { Prisma } from '@prisma/client';
 import { idsContaining } from '../utils/idsContaining';
 import { prisma } from '../utils/prisma';
+import logger from '../utils/logger';
 import { wsService } from '../index';
 import ActivityService from '../services/activity.service';
 import { createNotification, createNotificationsForUsers } from '../services/notification.service';
@@ -235,7 +236,7 @@ export const createTask = async (req: Request, res: Response) => {
       task,
     });
   } catch (error) {
-    console.error('Create task error:', error);
+    logger.error('Create task error:', error);
     res.status(500).json({
       error: 'Failed to create task',
     });
@@ -532,7 +533,7 @@ export const getTasks = async (req: Request, res: Response) => {
       },
     });
   } catch (error) {
-    console.error('Get tasks error:', error);
+    logger.error('Get tasks error:', error);
     res.status(500).json({
       error: 'Failed to retrieve tasks',
     });
@@ -666,7 +667,7 @@ export const getTaskById = async (req: Request, res: Response) => {
       },
     });
   } catch (error) {
-    console.error('Get task by ID error:', error);
+    logger.error('Get task by ID error:', error);
     res.status(500).json({
       error: 'Failed to retrieve task',
     });
@@ -1109,7 +1110,7 @@ export const updateTask = async (req: Request, res: Response) => {
       task: updatedTask,
     });
   } catch (error) {
-    console.error('Update task error:', error);
+    logger.error('Update task error:', error);
     res.status(500).json({
       error: 'Failed to update task',
     });
@@ -1189,7 +1190,7 @@ export const deleteTask = async (req: Request, res: Response) => {
       message: 'Task deleted successfully',
     });
   } catch (error) {
-    console.error('Delete task error:', error);
+    logger.error('Delete task error:', error);
     res.status(500).json({
       error: 'Failed to delete task',
     });
@@ -1396,7 +1397,7 @@ export const submitTask = async (req: Request, res: Response) => {
       task: updatedTask,
     });
   } catch (error) {
-    console.error('Submit task error:', error);
+    logger.error('Submit task error:', error);
     res.status(500).json({
       error: 'Failed to submit task',
     });

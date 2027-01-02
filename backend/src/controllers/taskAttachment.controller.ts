@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { prisma } from '../utils/prisma';
+import logger from '../utils/logger';
 import { removeFiles, sendStoredFile, storeFile } from '../utils/storage';
 import { isProjectClosed, PROJECT_CLOSED_ERROR } from '../utils/projectStatus';
 
@@ -119,7 +120,10 @@ export const uploadMultipleAttachments = async (req: Request, res: Response) => 
           });
         uploadedAttachments.push(attachment);
       } catch (uploadError) {
-        console.error('Upload error for file:', file.originalname, uploadError);
+        logger.error('Upload attachment error:', {
+          error: uploadError,
+          fileName: file.originalname,
+        });
         failedUploads.push({
           fileName: file.originalname,
           error: 'Upload failed',
@@ -133,7 +137,7 @@ export const uploadMultipleAttachments = async (req: Request, res: Response) => 
       failedUploads: failedUploads.length > 0 ? failedUploads : undefined,
     });
   } catch (error) {
-    console.error('Upload multiple attachments error:', error);
+    logger.error('Upload multiple attachments error:', error);
     res.status(500).json({
       error: 'Failed to upload attachments',
     });
@@ -235,7 +239,7 @@ export const uploadAttachment = async (req: Request, res: Response) => {
       attachment,
     });
   } catch (error) {
-    console.error('Upload attachment error:', error);
+    logger.error('Upload attachment error:', error);
     res.status(500).json({
       error: 'Failed to upload attachment',
     });
@@ -314,7 +318,7 @@ export const getAttachments = async (req: Request, res: Response) => {
       attachments,
     });
   } catch (error) {
-    console.error('Get attachments error:', error);
+    logger.error('Get attachments error:', error);
     res.status(500).json({
       error: 'Failed to retrieve attachments',
     });
@@ -424,7 +428,7 @@ export const deleteAttachment = async (req: Request, res: Response) => {
       message: 'Attachment deleted successfully',
     });
   } catch (error) {
-    console.error('Delete attachment error:', error);
+    logger.error('Delete attachment error:', error);
     res.status(500).json({
       error: 'Failed to delete attachment',
     });
@@ -507,7 +511,7 @@ export const updateAttachment = async (req: Request, res: Response) => {
       attachment: updatedAttachment,
     });
   } catch (error) {
-    console.error('Update attachment error:', error);
+    logger.error('Update attachment error:', error);
     res.status(500).json({
       error: 'Failed to update attachment',
     });

@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../utils/prisma';
+import logger from '../utils/logger';
 import { isLate } from '../utils/taskQueue';
 import ActivityService from '../services/activity.service';
 
@@ -355,7 +356,7 @@ export const getAnalytics = async (req: Request, res: Response) => {
       ...analyticsData,
     });
   } catch (error) {
-    console.error('Get analytics error:', error);
+    logger.error('Get analytics error:', error);
     res.status(500).json({
       error: 'Failed to retrieve analytics data',
     });
@@ -450,7 +451,7 @@ export const getUserActivity = async (req: Request, res: Response) => {
       })),
     });
   } catch (error) {
-    console.error('Get user activity error:', error);
+    logger.error('Get user activity error:', error);
     res.status(500).json({
       error: 'Failed to retrieve user activity data',
     });

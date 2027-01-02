@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../utils/prisma';
+import logger from '../utils/logger';
 import { CLOSED_PROJECT_STATUSES } from '../utils/projectStatus';
 import { taskTrackOrder, taskTrackSelect } from '../utils/taskTrack';
 import { ownWork, TaskQueue, taskQueueOrder, taskQueueWhere } from '../utils/taskQueue';
@@ -116,7 +117,7 @@ export const getToday = async (req: Request, res: Response) => {
     ]);
     res.json({ toReview, extensions, overdue, dueSoon, documents, projects });
   } catch (error) {
-    console.error('Get today error:', error);
+    logger.error('Get today error:', error);
     res.status(500).json({ error: 'Không thể tải việc hôm nay' });
   }
 };

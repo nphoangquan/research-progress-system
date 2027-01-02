@@ -211,7 +211,7 @@ export const uploadDocument = async (req: Request, res: Response) => {
       document,
     });
   } catch (error) {
-    console.error('Upload document error:', error);
+    logger.error('Upload document error:', error);
 
     res.status(500).json({
       error: 'Upload failed. Please try again.',
@@ -464,7 +464,7 @@ export const getDocuments = async (req: Request, res: Response) => {
       },
     });
   } catch (error) {
-    console.error('Get documents error:', error);
+    logger.error('Get documents error:', error);
     res.status(500).json({
       error: 'Failed to retrieve documents',
     });
@@ -547,7 +547,7 @@ export const getDocumentById = async (req: Request, res: Response) => {
       document,
     });
   } catch (error) {
-    console.error('Get document by ID error:', error);
+    logger.error('Get document by ID error:', error);
     res.status(500).json({
       error: 'Failed to retrieve document',
     });
@@ -679,7 +679,7 @@ export const updateDocument = async (req: Request, res: Response) => {
       document: updatedDocument,
     });
   } catch (error) {
-    console.error('Update document error:', error);
+    logger.error('Update document error:', error);
     res.status(500).json({
       error: 'Failed to update document',
     });
@@ -746,7 +746,7 @@ export const deleteDocument = async (req: Request, res: Response) => {
       message: 'Document deleted successfully',
     });
   } catch (error) {
-    console.error('Delete document error:', error);
+    logger.error('Delete document error:', error);
     res.status(500).json({
       error: 'Failed to delete document',
     });
@@ -852,7 +852,7 @@ export const getDocumentStats = async (req: Request, res: Response) => {
       categoryStats: completeStats,
     });
   } catch (error) {
-    console.error('Get document stats error:', error);
+    logger.error('Get document stats error:', error);
     res.status(500).json({
       error: 'Failed to get document statistics',
     });

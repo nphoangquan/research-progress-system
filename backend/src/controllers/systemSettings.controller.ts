@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import { prisma } from '../utils/prisma';
-import logger from '../utils/logger';
+import logger, { countErrorsSince } from '../utils/logger';
 import {
   getMaintenanceSettings as readMaintenanceSettings,
   getSecuritySettings as readSecuritySettings,
@@ -830,19 +830,8 @@ export const getSystemHealth = async (req: Request, res: Response) => {
       health.activeUsers = 0;
     }
 
-    // Get recent errors from audit logs
     try {
-      const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
-      health.recentErrors = await prisma.auditLog.count({
-        where: {
-          action: {
-            contains: 'ERROR',
-          },
-          createdAt: {
-            gte: oneDayAgo,
-          },
-        },
-      });
+      health.recentErrors = await countErrorsSince(new Date(Date.now() - 24 * 60 * 60 * 1000));
     } catch (error) {
       logger.error('Error counting recent errors:', error);
     }

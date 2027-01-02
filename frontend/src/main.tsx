@@ -1,5 +1,6 @@
 import ReactDOM from 'react-dom/client';
 import App from './App.tsx';
+import { reportError } from './lib/reportError';
 import './index.css';
 import './design.css';
 
@@ -11,5 +12,8 @@ window.addEventListener('vite:preloadError', (event) => {
   event.preventDefault();
   window.location.reload();
 });
+
+window.addEventListener('error', (event) => reportError(event.error));
+window.addEventListener('unhandledrejection', (event) => reportError(event.reason));
 
 ReactDOM.createRoot(document.getElementById('root')!).render(<App />);

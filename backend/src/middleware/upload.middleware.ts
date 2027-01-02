@@ -1,3 +1,4 @@
+import logger from '../utils/logger';
 import multer from 'multer';
 import { randomUUID } from 'crypto';
 import fs from 'fs';
@@ -336,6 +337,6 @@ const cleanupLocalFile = (filePath: string) => {
       fs.unlinkSync(filePath);
     }
   } catch (error) {
-    console.error('Error cleaning up local file:', error);
+    logger.error('Error cleaning up local file:', error);
   }
 };

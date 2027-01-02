@@ -1,6 +1,7 @@
 import { Request, Response } from 'express';
 import { idsContaining } from '../utils/idsContaining';
 import { prisma } from '../utils/prisma';
+import logger from '../utils/logger';
 import { taskTrackOrder, taskTrackRelations, taskTrackSelect } from '../utils/taskTrack';
 import { wsService } from '../index';
 import { createNotificationsForUsers } from '../services/notification.service';
@@ -207,7 +208,7 @@ export const createProject = async (req: Request, res: Response) => {
       project,
     });
   } catch (error) {
-    console.error('Create project error:', error);
+    logger.error('Create project error:', error);
     res.status(500).json({
       error: 'Failed to create project',
     });
@@ -394,7 +395,7 @@ export const getProjects = async (req: Request, res: Response) => {
       },
     });
   } catch (error) {
-    console.error('Get projects error:', error);
+    logger.error('Get projects error:', error);
     res.status(500).json({
       error: 'Failed to retrieve projects',
     });
@@ -486,7 +487,7 @@ export const getProjectById = async (req: Request, res: Response) => {
       project,
     });
   } catch (error) {
-    console.error('Get project by ID error:', error);
+    logger.error('Get project by ID error:', error);
     res.status(500).json({
       error: 'Failed to retrieve project',
     });
@@ -754,7 +755,7 @@ export const updateProject = async (req: Request, res: Response) => {
       project: updatedProject,
     });
   } catch (error) {
-    console.error('Update project error:', error);
+    logger.error('Update project error:', error);
     res.status(500).json({
       error: 'Failed to update project',
     });
@@ -812,7 +813,7 @@ export const deleteProject = async (req: Request, res: Response) => {
       message: 'Project deleted successfully',
     });
   } catch (error) {
-    console.error('Delete project error:', error);
+    logger.error('Delete project error:', error);
     res.status(500).json({
       error: 'Failed to delete project',
     });
@@ -900,7 +901,7 @@ export const getArchivedProjects = async (req: Request, res: Response) => {
       },
     });
   } catch (error) {
-    console.error('Get archived projects error:', error);
+    logger.error('Get archived projects error:', error);
     res.status(500).json({
       error: 'Failed to retrieve archived projects',
     });

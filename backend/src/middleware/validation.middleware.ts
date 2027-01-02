@@ -399,3 +399,10 @@ export const systemSettingsSchemas = {
     testEmail: z.string().email('Địa chỉ email test không hợp lệ'),
   }),
 };
+
+export const clientErrorSchema = z.object({
+  name: z.string().max(100),
+  message: z.string().max(1000),
+  stack: z.string().max(5000),
+  path: z.string().max(500),
+});

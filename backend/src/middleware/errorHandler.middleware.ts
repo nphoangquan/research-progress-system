@@ -85,10 +85,17 @@ export const errorHandler = (
     });
   }
 
+  // Requests Express itself could not read, such as broken JSON or a body that is too big
+  const { status } = err as { status?: number };
+  if (status && status >= 400 && status < 500) {
+    return res.status(status).json({
+      error: { code: ErrorCode.VALIDATION_ERROR, message: 'Yêu cầu không hợp lệ' },
+    });
+  }
+
   // Default to 500 server error
   logger.error('Unhandled error:', {
-    error: err.message,
-    stack: err.stack,
+    error: err,
     path: req.path,
     method: req.method,
   });

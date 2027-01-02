@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
 import { createServer } from 'http';
+import { setTimeout as wait } from 'timers/promises';
 import { apiLimiter } from './middleware/rateLimit.middleware';
 import { errorHandler } from './middleware/errorHandler.middleware';
 import logger from './utils/logger';
@@ -20,6 +21,7 @@ import settingsRoutes from './routes/settings.routes';
 import adminRoutes from './routes/admin.routes';
 import notificationRoutes from './routes/notification.routes';
 import helpRoutes from './routes/help.routes';
+import clientErrorRoutes from './routes/clientError.routes';
 import WebSocketService from './services/websocket.service';
 import { checkMaintenanceMode } from './middleware/maintenance.middleware';
 import { setupPeriodicCleanup } from './services/cleanup.service';
@@ -27,9 +29,19 @@ import { startIndexer } from './services/searchIndexer.service';
 import { startDailyEmails, stopDailyEmails } from './services/dailyEmail.service';
 import { isDatabaseUp, prisma } from './utils/prisma';
 import { AVATARS_DIR } from './utils/storage';
+import { flushErrors, startErrorTracking } from './utils/errorTracking';
 
 // Load environment variables
 dotenv.config();
+startErrorTracking();
+
+// The process may be in any state now: note what happened and let Docker start a new one.
+// Promises nobody waits for end up here too.
+process.once('uncaughtException', async (error) => {
+  logger.error('Crash:', error);
+  await Promise.all([flushErrors(), wait(500)]); // The log file is written in the background
+  process.exit(1);
+});
 
 // Validate required environment variables
 const requiredEnvVars = ['JWT_SECRET', 'DATABASE_URL'];
@@ -130,6 +142,7 @@ app.use('/api/projects', projectRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/notifications', notificationRoutes);
 app.use('/api/help', helpRoutes);
+app.use('/api/client-errors', clientErrorRoutes);
 app.use('/api/documents', documentRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/comments', commentRoutes);
@@ -175,7 +188,7 @@ const stop = async (signal: string) => {
   logger.info(`${signal}: stopping`);
   setTimeout(() => process.exit(1), STOP_WITHIN_MS).unref();
   await Promise.all([wsService.close(), stopDailyEmails()]);
-  await prisma.$disconnect();
+  await Promise.all([prisma.$disconnect(), flushErrors()]);
   process.exit(0);
 };
 // Once: a second Ctrl+C stops at once
