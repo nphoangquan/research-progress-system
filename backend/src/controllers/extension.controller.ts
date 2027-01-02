@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { prisma } from '../utils/prisma';
+import logger from '../utils/logger';
 import { wsService } from '../index';
 import ActivityService from '../services/activity.service';
 import { createNotification, createNotificationsForUsers } from '../services/notification.service';
@@ -103,7 +104,7 @@ export const requestExtension = async (req: Request, res: Response) => {
 
     res.status(201).json({ extensionRequest: created });
   } catch (error) {
-    console.error('Request extension error:', error);
+    logger.error('Request extension error:', error);
     res.status(500).json({ error: 'Không thể gửi yêu cầu gia hạn' });
   }
 };
@@ -181,7 +182,7 @@ export const decideExtension = async (req: Request, res: Response) => {
 
     res.json({ message: approved ? 'Đã gia hạn' : 'Đã từ chối gia hạn' });
   } catch (error) {
-    console.error('Decide extension error:', error);
+    logger.error('Decide extension error:', error);
     res.status(500).json({ error: 'Không thể duyệt yêu cầu gia hạn' });
   }
 };

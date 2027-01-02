@@ -50,6 +50,13 @@ export const emailVerificationLimiter = limiter({
   message: 'Quá nhiều yêu cầu gửi lại email xác minh, vui lòng thử lại sau 15 phút.',
 });
 
+/** Errors browsers report: each one is a line in our log */
+export const clientErrorLimiter = limiter({
+  limit: 20,
+  keyGenerator: byUser,
+  message: 'Quá nhiều báo lỗi.',
+});
+
 /** Everything else */
 export const apiLimiter = limiter({
   windowMs: 5 * 60 * 1000,

@@ -40,7 +40,7 @@ export const getUsers = async (req: Request, res: Response) => {
       users,
     });
   } catch (error) {
-    console.error('Get users error:', error);
+    logger.error('Get users error:', error);
     res.status(500).json({
       error: 'Failed to retrieve users',
     });
@@ -121,7 +121,7 @@ export const getProjectMembers = async (req: Request, res: Response) => {
       users: projectMembers,
     });
   } catch (error) {
-    console.error('Get project members error:', error);
+    logger.error('Get project members error:', error);
     res.status(500).json({
       error: 'Failed to retrieve project members',
     });
@@ -169,7 +169,7 @@ export const getUserById = async (req: Request, res: Response) => {
       user,
     });
   } catch (error) {
-    console.error('Get user by ID error:', error);
+    logger.error('Get user by ID error:', error);
     res.status(500).json({
       error: 'Failed to retrieve user',
     });
@@ -216,7 +216,7 @@ export const getUserSummary = async (req: Request, res: Response) => {
     }
     res.json({ user: { ...user, projects, tasks: { total, done, waiting, late, sentBack } } });
   } catch (error) {
-    console.error('Get user summary error:', error);
+    logger.error('Get user summary error:', error);
     res.status(500).json({ error: 'Failed to retrieve user' });
   }
 };
@@ -278,7 +278,7 @@ export const updateUser = async (req: Request, res: Response) => {
     if (error.code === 'P2002') {
       return res.status(409).json({ error: 'Email hoặc mã sinh viên này đã có người dùng' });
     }
-    console.error('Update user error:', error);
+    logger.error('Update user error:', error);
     res.status(500).json({
       error: 'Failed to update user',
     });
@@ -357,7 +357,7 @@ export const changePassword = async (req: Request, res: Response) => {
       message: 'Password changed successfully. Please login again with your new password.',
     });
   } catch (error) {
-    console.error('Change password error:', error);
+    logger.error('Change password error:', error);
     res.status(500).json({
       error: 'Failed to change password',
     });
@@ -398,7 +398,7 @@ export const getUserPreferences = async (req: Request, res: Response) => {
       preferences: user.preferences ?? {},
     });
   } catch (error) {
-    console.error('Get user preferences error:', error);
+    logger.error('Get user preferences error:', error);
     res.status(500).json({
       error: 'Failed to retrieve user preferences',
     });
@@ -453,7 +453,7 @@ export const updateUserPreferences = async (req: Request, res: Response) => {
       preferences: updatedUser.preferences ?? {},
     });
   } catch (error) {
-    console.error('Update user preferences error:', error);
+    logger.error('Update user preferences error:', error);
     res.status(500).json({
       error: 'Failed to update user preferences',
     });
@@ -531,7 +531,7 @@ export const uploadAvatar = async (req: Request, res: Response) => {
       user: updatedUser,
     });
   } catch (error) {
-    console.error('Upload avatar error:', error);
+    logger.error('Upload avatar error:', error);
 
     res.status(500).json({
       error: 'Upload failed. Please try again.',

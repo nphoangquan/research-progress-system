@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { prisma } from '../utils/prisma';
+import logger from '../utils/logger';
 
 /**
  * Get labels
@@ -168,7 +169,7 @@ export const getLabels = async (req: Request, res: Response) => {
 
     res.json(labels);
   } catch (error: any) {
-    console.error('Error fetching labels:', error);
+    logger.error('Error fetching labels:', error);
     res.status(500).json({
       error: 'Failed to fetch labels',
       message: error.message,
@@ -345,7 +346,7 @@ export const createLabel = async (req: Request, res: Response) => {
 
     res.status(201).json(label);
   } catch (error: any) {
-    console.error('Error creating label:', error);
+    logger.error('Error creating label:', error);
 
     // Handle unique constraint violation
     if (error.code === 'P2002') {
@@ -486,7 +487,7 @@ export const updateLabel = async (req: Request, res: Response) => {
 
     res.json(updatedLabel);
   } catch (error: any) {
-    console.error('Error updating label:', error);
+    logger.error('Error updating label:', error);
 
     if (error.code === 'P2002') {
       return res.status(409).json({
@@ -557,7 +558,7 @@ export const deleteLabel = async (req: Request, res: Response) => {
 
     res.json({ message: 'Label deleted successfully' });
   } catch (error: any) {
-    console.error('Error deleting label:', error);
+    logger.error('Error deleting label:', error);
     res.status(500).json({
       error: 'Failed to delete label',
       message: error.message,
@@ -644,7 +645,7 @@ export const getTaskLabels = async (req: Request, res: Response) => {
 
     res.json(taskLabels.map((tl) => tl.label));
   } catch (error: any) {
-    console.error('Error fetching task labels:', error);
+    logger.error('Error fetching task labels:', error);
     res.status(500).json({
       error: 'Failed to fetch task labels',
       message: error.message,
@@ -774,7 +775,7 @@ export const addLabelToTask = async (req: Request, res: Response) => {
 
     res.status(201).json(taskLabel.label);
   } catch (error: any) {
-    console.error('Error adding label to task:', error);
+    logger.error('Error adding label to task:', error);
 
     if (error.code === 'P2002') {
       return res.status(409).json({
@@ -868,7 +869,7 @@ export const removeLabelFromTask = async (req: Request, res: Response) => {
 
     res.json({ message: 'Label removed from task successfully' });
   } catch (error: any) {
-    console.error('Error removing label from task:', error);
+    logger.error('Error removing label from task:', error);
     res.status(500).json({
       error: 'Failed to remove label from task',
       message: error.message,

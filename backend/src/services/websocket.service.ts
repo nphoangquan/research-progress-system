@@ -2,6 +2,7 @@ import { Server as SocketIOServer, Socket } from 'socket.io';
 import { Server as HTTPServer } from 'http';
 import jwt from 'jsonwebtoken';
 import { prisma } from '../utils/prisma';
+import logger from '../utils/logger';
 import { findLiveSessions } from './session.service';
 
 const SESSION_CHECK_MS = 15 * 1000;
@@ -63,7 +64,7 @@ export class WebSocketService {
           return next(new Error('Authentication error: Invalid token'));
         }
         // The database did not answer. A refused client never tries again; one that is cut off does
-        console.error('Error checking a new socket:', error);
+        logger.error('Error checking a new socket:', error);
         socket.conn.close();
       }
     });
@@ -80,7 +81,7 @@ export class WebSocketService {
         if (live.get(socket.token!)?.role !== socket.userRole) socket.conn.close();
       }
     } catch (error) {
-      console.error('Error checking socket sessions:', error);
+      logger.error('Error checking socket sessions:', error);
     }
   }
 
